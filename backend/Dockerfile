@@ -32,14 +32,14 @@ ENV DATABASE_URL="postgresql://postgres:password@localhost:5432/llm_assistant"
 RUN chmod +x /app/docker-entrypoint.sh \
   && npx prisma generate --config prisma/prisma.config.ts \
   && npm run build \
-  && mkdir -p /app/logs /app/uploads/chat-temp \
-  && addgroup -S appgroup && adduser -S appuser -G appgroup \
-  && chown -R appuser:appgroup /app
+  && addgroup -S appgroup && adduser -S -h /home/appuser appuser -G appgroup \
+  && mkdir -p /home/appuser /app/logs /app/uploads/chat-temp \
+  && chown -R appuser:appgroup /home/appuser /app
 
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-  CMD node -e "require('http').get('http://127.0.0.1:5000/api/health',(r)=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+  CMD node -e "const req=require('http').get('http://127.0.0.1:'+(process.env.PORT||5000)+'/api/health',(r)=>process.exit(r.statusCode===200?0:1));req.on('error',()=>process.exit(1));req.setTimeout(8000,()=>{req.destroy();process.exit(1);});"
 
 ENTRYPOINT ["/bin/sh", "/app/docker-entrypoint.sh"]
 
@@ -57,21 +57,22 @@ RUN npm install -g npm@12.2.2 \
   && npm ci --omit=dev \
   && PRISMA_VERSION="$(node -p "require('./package-lock.json').packages['node_modules/prisma'].version")" \
   && npm install --no-save --omit=dev "prisma@${PRISMA_VERSION}" \
+  && rm -rf node_modules/typescript node_modules/.bin/tsc node_modules/.bin/tsserver \
   && npm cache clean --force
 
 COPY --from=build /app/dist ./dist
 COPY prisma ./prisma
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh \
-  && mkdir -p /app/logs /app/uploads/chat-temp \
-  && addgroup -S appgroup && adduser -S appuser -G appgroup \
-  && chown -R appuser:appgroup /app
+  && addgroup -S appgroup && adduser -S -h /home/appuser appuser -G appgroup \
+  && mkdir -p /home/appuser /app/logs /app/uploads/chat-temp \
+  && chown -R appuser:appgroup /home/appuser /app
 
 USER root
 
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-  CMD node -e "require('http').get('http://127.0.0.1:5000/api/health',(r)=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+  CMD node -e "const req=require('http').get('http://127.0.0.1:'+(process.env.PORT||5000)+'/api/health',(r)=>process.exit(r.statusCode===200?0:1));req.on('error',()=>process.exit(1));req.setTimeout(8000,()=>{req.destroy();process.exit(1);});"
 
 ENTRYPOINT ["/bin/sh", "/app/docker-entrypoint.sh"]

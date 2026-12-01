@@ -5,13 +5,15 @@
   "description": "Electron shell for LLM Assistant Studio",
   "main": "dist/main.js",
   "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "build:ts": "tsc -p tsconfig.json",
-    "test": "npm run build:ts && node --test dist/backendUrl.test.js dist/uiPaths.test.js dist/security.test.js dist/deepLinks.test.js dist/ipc.test.js dist/asyncFire.test.js dist/externalLinks.test.js dist/uiServer.test.js dist/updateFeed.test.js dist/startupError.test.js",
+    "build:prod": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "test": "npm run build:ts && node --test dist/backendUrl.test.js dist/uiPaths.test.js dist/security.test.js dist/deepLinks.test.js dist/ipc.test.js dist/asyncFire.test.js dist/externalLinks.test.js dist/uiServer.test.js dist/updateFeed.test.js dist/updaterLogic.test.js dist/startupError.test.js",
     "dev": "npm run build:ts && cross-env ELECTRON_DEV=1 electron .",
     "start": "npm run build:ts && electron .",
-    "pack": "npm run build:ts && electron-builder --dir",
-    "pack:ci": "npm run build:ts && electron-builder --dir --linux",
-    "dist": "npm run build:ts && electron-builder --win",
+    "pack": "npm run build:prod && electron-builder --dir",
+    "pack:ci": "npm run build:prod && electron-builder --dir --linux",
+    "dist": "npm run build:prod && electron-builder --win",
     "audit:ci": "node ../scripts/npm-audit-allowlist.mjs . ../scripts/audit-allowlists/desktop.json"
   },
   "build": {

@@ -52,7 +52,10 @@ export function resolveProxyTarget(url: string, backendOrigin: string): URL {
   return target;
 }
 
-function safeJoin(root: string, reqPath: string): string | null {
+function safeJoin(
+  root: string,
+  reqPath: string
+): { full: string; rel: string } | null {
   let decoded: string;
   try {
     decoded = decodeURIComponent(reqPath.split('?')[0]);
@@ -60,12 +63,31 @@ function safeJoin(root: string, reqPath: string): string | null {
     if (err instanceof URIError) throw new MalformedUrlError();
     throw err;
   }
-  const rel = decoded.replace(/^\/+/, '') || 'index.html';
-  const full = path.normalize(path.join(root, rel));
-  if (!full.startsWith(path.normalize(root + path.sep)) && full !== path.normalize(root)) {
+  if (decoded.includes('\0')) {
+    throw new MalformedUrlError();
+  }
+  const rel = decoded.replace(/^[\\/]+/, '').replace(/\\/g, '/') || 'index.html';
+  const normalizedRoot = path.resolve(root);
+  const rootWithSep = normalizedRoot.endsWith(path.sep)
+    ? normalizedRoot
+    : normalizedRoot + path.sep;
+  const full = path.resolve(normalizedRoot, rel);
+  if (!full.startsWith(rootWithSep) && full !== normalizedRoot) {
     return null;
   }
-  return full;
+  return { full, rel };
+}
+
+async function statOrNull(filePath: string): Promise<fs.Stats | null> {
+  try {
+    return await fs.promises.stat(filePath);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException | undefined)?.code;
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      return null;
+    }
+    throw err;
+  }
 }
 
 export type UiServer = {
@@ -106,9 +128,7 @@ export function startUiServer(opts: {
     opts.proxyHeadersTimeoutMs ?? DEFAULT_PROXY_HEADERS_TIMEOUT_MS;
 
   const server = http.createServer((req, res) => {
-    try {
-      handleRequest(req, res);
-    } catch (err) {
+    void handleRequest(req, res).catch((err: unknown) => {
       if (!(err instanceof MalformedUrlError)) {
         console.error('UI request failed:', err);
       }
@@ -118,14 +138,17 @@ export function startUiServer(opts: {
       }
       const bad = err instanceof MalformedUrlError;
       res.writeHead(bad ? 400 : 500).end(bad ? 'Bad request' : 'Internal error');
-    }
+    });
   });
 
-  function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
+  async function handleRequest(
+    req: http.IncomingMessage,
+    res: http.ServerResponse
+  ): Promise<void> {
     const method = req.method || 'GET';
     const url = req.url || '/';
 
-    if (url === '/api' || url.startsWith('/api/')) {
+    if (url === '/api' || url.startsWith('/api/') || url.startsWith('/api?')) {
       proxyApi(req, res, backendOrigin, url, proxyHeadersTimeoutMs);
       return;
     }
@@ -135,18 +158,27 @@ export function startUiServer(opts: {
       return;
     }
 
-    let filePath = safeJoin(uiRoot, url === '/' ? '/index.html' : url);
-    if (!filePath) {
+    const joined = safeJoin(uiRoot, url === '/' ? '/index.html' : url);
+    if (!joined) {
       res.writeHead(403).end('Forbidden');
       return;
     }
 
-    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    let filePath = joined.full;
+    const { rel } = joined;
+    let stat = await statOrNull(filePath);
+
+    if (!stat || stat.isDirectory()) {
+      if (rel !== 'index.html' && path.extname(rel) !== '') {
+        res.writeHead(404).end('Not found');
+        return;
+      }
       // SPA fallback
       filePath = path.join(uiRoot, 'index.html');
+      stat = await statOrNull(filePath);
     }
 
-    if (!fs.existsSync(filePath)) {
+    if (!stat || stat.isDirectory()) {
       res.writeHead(404).end('Not found');
       return;
     }
@@ -165,7 +197,20 @@ export function startUiServer(opts: {
       res.end();
       return;
     }
-    fs.createReadStream(filePath).pipe(res);
+
+    const stream = fs.createReadStream(filePath);
+    stream.on('error', (err) => {
+      console.error('UI static stream failed:', err);
+      if (!res.headersSent) {
+        res.writeHead(500).end('Internal error');
+        return;
+      }
+      res.destroy();
+    });
+    res.once('close', () => {
+      if (!res.writableEnded) stream.destroy();
+    });
+    stream.pipe(res);
   }
 
   return listen(server, port)
@@ -178,6 +223,7 @@ export function startUiServer(opts: {
       close: () =>
         new Promise<void>((resClose, rejClose) => {
           server.close((err) => (err ? rejClose(err) : resClose()));
+          server.closeAllConnections?.();
         }),
     }));
 }
@@ -199,6 +245,8 @@ function proxyApi(
   headers['x-forwarded-proto'] = 'http';
   headers['x-forwarded-host'] = headerValue(req.headers.host) || target.host;
 
+  let activeProxyRes: http.IncomingMessage | null = null;
+
   const proxyReq = lib.request(
     {
       protocol: target.protocol,
@@ -209,7 +257,11 @@ function proxyApi(
       headers,
     },
     (proxyRes) => {
+      activeProxyRes = proxyRes;
       proxyReq.setTimeout(0);
+      proxyRes.on('error', () => {
+        res.destroy();
+      });
       res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
       proxyRes.pipe(res);
     }
@@ -219,17 +271,27 @@ function proxyApi(
     proxyReq.destroy(new Error('Backend timeout'));
   });
 
+  req.on('aborted', () => {
+    proxyReq.destroy();
+    activeProxyRes?.destroy();
+  });
+
   res.on('close', () => {
-    if (!res.writableFinished) proxyReq.destroy();
+    if (!res.writableFinished) {
+      proxyReq.destroy();
+      activeProxyRes?.destroy();
+    }
   });
 
   proxyReq.on('error', (err) => {
     if (!res.headersSent) {
       res.writeHead(502, { 'Content-Type': 'application/json' });
+      if (!res.writableEnded) {
+        res.end(JSON.stringify({ error: `Backend unreachable: ${err.message}` }));
+      }
+      return;
     }
-    if (!res.writableEnded) {
-      res.end(JSON.stringify({ error: `Backend unreachable: ${err.message}` }));
-    }
+    res.destroy();
   });
 
   req.pipe(proxyReq);
