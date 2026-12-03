@@ -86,7 +86,7 @@ const MessageList = React.memo(function MessageList({
           <MessageItem
             msg={msg}
             idx={idx}
-            speakingIdx={speakingIdx}
+            isSpeaking={speakingIdx === idx}
             onSpeak={onSpeak}
             onCopy={onCopy}
             onRegenerate={onRegenerate}

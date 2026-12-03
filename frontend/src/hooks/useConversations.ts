@@ -33,9 +33,10 @@ export function useConversations() {
     () => query.data?.pages.flatMap((p) => p.items) ?? [],
     [query.data]
   );
+  const { fetchNextPage } = query;
   const loadMore = useCallback(() => {
-    void query.fetchNextPage();
-  }, [query.fetchNextPage]);
+    void fetchNextPage();
+  }, [fetchNextPage]);
 
   return {
     ...query,

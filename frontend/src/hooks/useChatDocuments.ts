@@ -36,11 +36,64 @@ export function shouldSelectDocumentOnUpload(
   return status === 'ready';
 }
 
-export function useChatDocuments() {
+export function useChatDocuments(conversationId?: string | number | null) {
   const queryClient = useQueryClient();
-  const [selectedDocIds, setSelectedDocIds] = useState<Array<string | number>>(
+  const convKey = conversationId != null ? String(conversationId) : '__draft__';
+  const [selectedByConv, setSelectedByConv] = useState<
+    Record<string, Array<string | number>>
+  >({});
+  const selectedDocIds = useMemo(
+    () => selectedByConv[convKey] ?? [],
+    [selectedByConv, convKey]
+  );
+  const convKeyRef = useRef(convKey);
+  const prevConvKeyRef = useRef(convKey);
+  useEffect(() => {
+    const prevKey = prevConvKeyRef.current;
+    prevConvKeyRef.current = convKey;
+    convKeyRef.current = convKey;
+    if (prevKey === '__draft__' && convKey !== '__draft__') {
+      setSelectedByConv((all) => {
+        const draftIds = all.__draft__;
+        if (!draftIds?.length) return all;
+        const existing = all[convKey] ?? [];
+        const merged = [
+          ...existing,
+          ...draftIds.filter((id) => !existing.includes(id)),
+        ];
+        const next = { ...all, [convKey]: merged };
+        delete next.__draft__;
+        return next;
+      });
+      for (const [docId, targetKey] of originConvByDocIdRef.current.entries()) {
+        if (targetKey === '__draft__') {
+          originConvByDocIdRef.current.set(docId, convKey);
+        }
+      }
+    }
+  }, [convKey]);
+
+  const addDocToConv = useCallback(
+    (targetConvKey: string, docId: string | number) => {
+      setSelectedByConv((all) => {
+        const current = all[targetConvKey] ?? [];
+        if (current.includes(docId)) return all;
+        return { ...all, [targetConvKey]: [...current, docId] };
+      });
+    },
     []
   );
+
+  const setSelectedDocIds = useCallback(
+    (updater: (prev: Array<string | number>) => Array<string | number>) => {
+      setSelectedByConv((all) => {
+        const current = all[convKey] ?? [];
+        return { ...all, [convKey]: updater(current) };
+      });
+    },
+    [convKey]
+  );
+
   const [showDocModal, setShowDocModal] = useState(false);
   const [retryingDocId, setRetryingDocId] = useState<string | number | null>(
     null
@@ -50,6 +103,7 @@ export function useChatDocuments() {
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const statusByIdRef = useRef<Map<string | number, string>>(new Map());
+  const originConvByDocIdRef = useRef<Map<string | number, string>>(new Map());
 
   const documentsQuery = useInfiniteQuery({
     queryKey: queryKeys.documents,
@@ -114,10 +168,12 @@ export function useChatDocuments() {
             'Документ проіндексовано без embeddings — натисніть «Переіндексувати» або перезавантажте файл'
           );
         }
-        setSelectedDocIds((ids) =>
-          ids.includes(doc.id) ? ids : [...ids, doc.id]
-        );
+        const targetKey =
+          originConvByDocIdRef.current.get(doc.id) ?? convKeyRef.current;
+        originConvByDocIdRef.current.delete(doc.id);
+        addDocToConv(targetKey, doc.id);
       } else if (prev === 'pending' && status === 'failed') {
+        originConvByDocIdRef.current.delete(doc.id);
         toast.error(
           doc.failure_reason ||
             `Індексація "${doc.filename || doc.id}" не вдалася. Спробуйте повторити або завантажте знову.`
@@ -125,7 +181,7 @@ export function useChatDocuments() {
       }
       statusByIdRef.current.set(doc.id, status);
     }
-  }, [userDocuments]);
+  }, [userDocuments, addDocToConv]);
 
   const invalidateDocs = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: queryKeys.documents });
@@ -135,30 +191,36 @@ export function useChatDocuments() {
   }, [queryClient]);
 
   const uploadMutation = useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async ({
+      file,
+      originConvKey,
+    }: {
+      file: File;
+      originConvKey: string;
+    }) => {
       const formData = new FormData();
       formData.append('file', file);
       const res = await documentsAPI.upload(formData);
-      return { fileName: file.name, ...res.data };
+      return { fileName: file.name, originConvKey, ...res.data };
     },
     onSuccess: (data) => {
       toast.info(
         `📄 Файл "${data.fileName}" прийнято. Індексація виконується у фоні…`
       );
-      invalidateDocs();
-      // Select only when already ready; pending waits for poll toast above.
-      if (
-        data.document?.id &&
-        shouldSelectDocumentOnUpload(data.document.status)
-      ) {
-        setSelectedDocIds((prev) => [...prev, data.document.id]);
-      }
       if (data.document?.id) {
-        statusByIdRef.current.set(
-          data.document.id,
-          String(data.document.status || 'pending')
-        );
+        const status = String(data.document.status || 'pending');
+        statusByIdRef.current.set(data.document.id, status);
+        // Select only when already ready; pending waits for poll toast above.
+        if (shouldSelectDocumentOnUpload(data.document.status)) {
+          addDocToConv(data.originConvKey, data.document.id);
+        } else {
+          originConvByDocIdRef.current.set(
+            data.document.id,
+            data.originConvKey
+          );
+        }
       }
+      invalidateDocs();
     },
     onError: (err: unknown) => {
       const ax = err as AxiosError<{ error?: string }>;
@@ -175,8 +237,15 @@ export function useChatDocuments() {
       return docId;
     },
     onSuccess: (docId) => {
-      setSelectedDocIds((prev) => prev.filter((id) => id !== docId));
+      setSelectedByConv((all) => {
+        const next: Record<string, Array<string | number>> = {};
+        for (const [key, ids] of Object.entries(all)) {
+          next[key] = ids.filter((id) => id !== docId);
+        }
+        return next;
+      });
       statusByIdRef.current.delete(docId);
+      originConvByDocIdRef.current.delete(docId);
       invalidateDocs();
       toast.info('Файл видалено.');
     },
@@ -236,18 +305,22 @@ export function useChatDocuments() {
     async (e: ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      await uploadMutation.mutateAsync(file);
+      await uploadMutation.mutateAsync({ file, originConvKey: convKey });
     },
-    [uploadMutation]
+    [convKey, uploadMutation]
   );
 
   const handleToggleDoc = useCallback(
     (docId: string | number, checked: boolean) => {
       setSelectedDocIds((prev) =>
-        checked ? [...prev, docId] : prev.filter((id) => id !== docId)
+        checked
+          ? prev.includes(docId)
+            ? prev
+            : [...prev, docId]
+          : prev.filter((id) => id !== docId)
       );
     },
-    []
+    [setSelectedDocIds]
   );
 
   const handleDeleteDoc = useCallback(
@@ -271,6 +344,11 @@ export function useChatDocuments() {
     [reindexMutation]
   );
 
+  const { fetchNextPage } = documentsQuery;
+  const loadMoreDocuments = useCallback(() => {
+    void fetchNextPage();
+  }, [fetchNextPage]);
+
   return {
     userDocuments,
     selectedDocIds,
@@ -286,7 +364,7 @@ export function useChatDocuments() {
     handleRetryDoc,
     handleReindexDoc,
     hasMoreDocuments: Boolean(documentsQuery.hasNextPage),
-    loadMoreDocuments: () => documentsQuery.fetchNextPage(),
+    loadMoreDocuments,
     loadingMoreDocuments: documentsQuery.isFetchingNextPage,
   };
 }

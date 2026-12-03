@@ -77,7 +77,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
   } = model;
   const { isListening, speakingIdx, toggleListening, speakText } =
     useSpeech(setInputMessage);
-  const documents = useChatDocuments();
+  const documents = useChatDocuments(conversationId);
   const { selectedDocIds, setShowDocModal } = documents;
   const [openingDocId, setOpeningDocId] = useState<string | number | null>(null);
 

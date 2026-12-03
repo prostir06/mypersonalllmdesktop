@@ -7,13 +7,41 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { UserProfile } from '../types/api';
 import { authAPI } from '../services/api';
-import { getAccessToken, setAccessToken } from '../services/authToken';
+import { refreshAccessToken } from '../services/api/authRefresh';
+import {
+  clearAccessToken,
+  getAccessToken,
+  setAccessToken,
+  subscribeAccessToken,
+} from '../services/authToken';
+
+function extractHttpStatus(err: unknown): number | undefined {
+  const check = (target: unknown): number | undefined => {
+    if (
+      typeof target === 'object' &&
+      target !== null &&
+      'response' in target &&
+      typeof (target as { response?: { status?: unknown } }).response?.status ===
+        'number'
+    ) {
+      return (target as { response: { status: number } }).response.status;
+    }
+    return undefined;
+  };
+  const direct = check(err);
+  if (direct !== undefined) return direct;
+  if (typeof err === 'object' && err !== null && 'cause' in err) {
+    return check((err as { cause?: unknown }).cause);
+  }
+  return undefined;
+}
 
 export type AuthContextValue = {
   token: string | null;
@@ -30,32 +58,38 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(() => getAccessToken());
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const hadTokenRef = useRef(Boolean(getAccessToken()));
 
   useEffect(() => {
     let cancelled = false;
+    const unsubscribe = subscribeAccessToken((nextToken) => {
+      setToken(nextToken);
+      if (nextToken) {
+        hadTokenRef.current = true;
+      } else if (hadTokenRef.current) {
+        hadTokenRef.current = false;
+        setUser(null);
+        queryClient.clear();
+      }
+    });
+
     (async () => {
       try {
-        const { data } = await authAPI.refresh();
+        const nextToken = await refreshAccessToken({ silent: true });
         if (cancelled) return;
-        setAccessToken(data.token);
-        setToken(data.token);
+        if (getAccessToken() !== nextToken) {
+          setAccessToken(nextToken);
+        }
+        hadTokenRef.current = Boolean(nextToken);
+        setToken(nextToken);
       } catch (err: unknown) {
         if (!cancelled) {
-          setAccessToken(null);
           setToken(null);
-          const status =
-            typeof err === 'object' &&
-            err !== null &&
-            'response' in err &&
-            typeof (err as { response?: { status?: unknown } }).response
-              ?.status === 'number'
-              ? (err as { response: { status: number } }).response.status
-              : undefined;
           // 401 = no/expired refresh cookie (normal). Other failures are unexpected.
-          if (status !== 401) {
+          if (extractHttpStatus(err) !== 401) {
             console.warn('Silent session refresh failed:', err);
           }
         }
@@ -63,12 +97,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setAuthReady(true);
       }
     })();
+
     return () => {
       cancelled = true;
+      unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 
   const login = useCallback((newToken: string) => {
+    hadTokenRef.current = Boolean(newToken);
     setAccessToken(newToken);
     setToken(newToken);
   }, []);
@@ -80,7 +117,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Server may already be unreachable — still clear local session.
       console.warn('Logout request failed:', err);
     }
-    setAccessToken(null);
+    hadTokenRef.current = false;
+    clearAccessToken();
     setToken(null);
     setUser(null);
     queryClient.clear();

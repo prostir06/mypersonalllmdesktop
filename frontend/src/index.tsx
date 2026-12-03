@@ -4,6 +4,9 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import './index.css';
 import App from './App';
 import { recoverFromPreloadError } from './utils/preloadError';
+import { applyTheme, readStoredTheme } from './utils/theme';
+
+applyTheme(readStoredTheme());
 
 window.addEventListener('vite:preloadError', (event) => {
   recoverFromPreloadError(event, sessionStorage, () => window.location.reload());

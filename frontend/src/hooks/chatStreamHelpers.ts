@@ -158,9 +158,11 @@ export function buildDoneAssistantMessage(
   content: string,
   sources: RagSource[] | undefined,
   tokenUsage: TokenUsage | undefined,
-  toolTrace: ToolTraceEntry[]
+  toolTrace: ToolTraceEntry[],
+  messageId?: string | number
 ): Message {
   return {
+    ...(messageId !== undefined ? { id: messageId } : {}),
     role: 'assistant',
     content,
     sources,
@@ -178,6 +180,7 @@ export function buildFallbackAssistantMessage(
     (data.tool_trace as ToolTraceEntry[] | undefined) ||
     (data.toolTrace as ToolTraceEntry[] | undefined);
   return {
+    ...(data.messageId !== undefined ? { id: data.messageId } : {}),
     role: 'assistant',
     content: data.content,
     sources: data.sources,

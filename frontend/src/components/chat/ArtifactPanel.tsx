@@ -237,7 +237,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
             onClick={onClose}
             aria-label="Закрити"
             title="Закрити"
-            className="py-1 px-2 text-light"
+            className="py-1 px-2"
           >
             <span aria-hidden="true">✕</span>
           </Button>
@@ -251,7 +251,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
           className={`btn btn-sm ${
             effectiveTab === 'preview'
               ? 'btn-secondary text-white fw-semibold'
-              : 'btn-outline-secondary text-light'
+              : 'btn-outline-secondary'
           }`}
           onClick={() => setActiveTab('preview')}
           aria-pressed={effectiveTab === 'preview'}
@@ -266,7 +266,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
             className={`btn btn-sm ${
               effectiveTab === 'edit'
                 ? 'btn-secondary text-white fw-semibold'
-                : 'btn-outline-secondary text-light'
+                : 'btn-outline-secondary'
             }`}
             onClick={() => setActiveTab('edit')}
             aria-pressed={effectiveTab === 'edit'}
@@ -281,7 +281,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
           className={`btn btn-sm ${
             effectiveTab === 'code'
               ? 'btn-secondary text-white fw-semibold'
-              : 'btn-outline-secondary text-light'
+              : 'btn-outline-secondary'
           }`}
           onClick={() => setActiveTab('code')}
           aria-pressed={effectiveTab === 'code'}

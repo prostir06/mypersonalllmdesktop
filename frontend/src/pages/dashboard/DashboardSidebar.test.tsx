@@ -131,4 +131,34 @@ describe('DashboardSidebar', () => {
     expect(screen.getByText(/Alpha/)).toBeInTheDocument();
     expect(screen.getByText(/Beta/)).toBeInTheDocument();
   });
+
+  it('supports keyboard selection via Enter/Space on non-nested title button and sets aria-current="true"', () => {
+    const selectConversation = vi.fn();
+    render(
+      <DashboardSidebar
+        {...baseProps}
+        isLoading={false}
+        activeConversation={1}
+        selectConversation={selectConversation}
+        conversations={[
+          { id: 1, title: 'Active Chat', is_pinned: false },
+          { id: 2, title: 'Second Chat', is_pinned: false },
+        ]}
+      />
+    );
+
+    const activeTitleBtn = screen.getByRole('button', { name: /Active Chat/i });
+    const secondTitleBtn = screen.getByRole('button', { name: /Second Chat/i });
+
+    expect(activeTitleBtn).toHaveAttribute('aria-current', 'true');
+    expect(secondTitleBtn).not.toHaveAttribute('aria-current');
+    expect(activeTitleBtn.closest('.conversation-card')).not.toHaveAttribute('tabindex');
+    expect(activeTitleBtn.closest('.conversation-card')).not.toHaveAttribute('role');
+
+    fireEvent.keyDown(secondTitleBtn, { key: 'Enter' });
+    expect(selectConversation).toHaveBeenNthCalledWith(1, 2);
+
+    fireEvent.keyDown(secondTitleBtn, { key: ' ' });
+    expect(selectConversation).toHaveBeenNthCalledWith(2, 2);
+  });
 });

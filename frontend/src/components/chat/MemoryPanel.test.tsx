@@ -94,4 +94,18 @@ describe('MemoryPanel', () => {
       expect(conversationAPI.getMemory).not.toHaveBeenCalled();
     });
   });
+
+  it('exposes accessible aria-labels on summary, new note, and edit note fields without closeVariant="white"', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<MemoryPanel show onHide={vi.fn()} conversationId={7} />);
+
+    const panel = await screen.findByTestId('memory-panel');
+    expect(panel.querySelector('.btn-close-white')).toBeNull();
+    expect(within(panel).getByLabelText('Підсумок розмови')).toBeInTheDocument();
+    expect(within(panel).getByLabelText('Нова нотатка')).toBeInTheDocument();
+
+    await screen.findByText('remember user timezone');
+    await user.click(within(panel).getByRole('button', { name: 'Редагувати' }));
+    expect(within(panel).getByLabelText('Редагувати нотатку')).toBeInTheDocument();
+  });
 });

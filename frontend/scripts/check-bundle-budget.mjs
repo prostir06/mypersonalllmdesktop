@@ -49,4 +49,8 @@ if (/modulepreload[^>]*jspdf/i.test(indexHtml)) {
   console.error('Bundle check failed: index.html preloads jspdf');
   process.exit(1);
 }
-console.log('Bundle check OK: jspdf is not preloaded');
+if (/modulepreload[^>]*docx/i.test(indexHtml)) {
+  console.error('Bundle check failed: index.html preloads docx');
+  process.exit(1);
+}
+console.log('Bundle check OK: neither jspdf nor docx is preloaded');

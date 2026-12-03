@@ -69,7 +69,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
       className="bg-dark text-light"
       data-testid="memory-panel"
     >
-      <Offcanvas.Header closeButton closeVariant="white" className="border-bottom border-secondary">
+      <Offcanvas.Header closeButton className="border-bottom border-secondary">
         <Offcanvas.Title>🧠 Пам&apos;ять розмови</Offcanvas.Title>
       </Offcanvas.Header>
       <Offcanvas.Body>
@@ -96,6 +96,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
           readOnly
           value={summary || ''}
           placeholder="Підсумок ще порожній"
+          aria-label="Підсумок розмови"
           className="bg-black text-light border-secondary mb-3"
           data-testid="memory-summary"
         />
@@ -106,6 +107,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}
             placeholder="Нова нотатка"
+            aria-label="Нова нотатка"
             className="bg-black text-light border-secondary"
             disabled={loading || mutating}
           />
@@ -139,6 +141,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
                       rows={3}
                       value={editingText}
                       onChange={(e) => setEditingText(e.target.value)}
+                      aria-label="Редагувати нотатку"
                       className="bg-black text-light border-secondary mb-2"
                     />
                     <div className="d-flex gap-2">

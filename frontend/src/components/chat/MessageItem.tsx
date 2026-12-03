@@ -1,9 +1,9 @@
 /**
  * Single chat message row with lazy-loaded syntax highlighter.
  */
-import React, { Suspense, lazy, useMemo, type ReactNode } from 'react';
+import React, { Suspense, lazy, useMemo, type ComponentPropsWithoutRef } from 'react';
 import { Button } from 'react-bootstrap';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import type { Artifact, RagSource, TokenUsage, ToolTraceEntry } from '../../types/api';
 import ToolCallCard from './ToolCallCard';
 import ConfirmActionCard from './ConfirmActionCard';
@@ -14,21 +14,26 @@ import { markdownComponents } from './markdownComponents';
 
 const LazyHighlighter = lazy(() => import('./CodeHighlighter'));
 
-type CodeBlockProps = {
-  inline?: boolean;
-  className?: string;
-  children?: ReactNode;
+type CodeBlockProps = ComponentPropsWithoutRef<'code'> & {
+  node?: unknown;
 };
 
-const CodeBlock = ({ inline, className, children, ...props }: CodeBlockProps) => {
+const CodeBlock = ({
+  node: _node,
+  className,
+  children,
+  ...props
+}: CodeBlockProps) => {
   const match = /language-(\w+)/.exec(className || '');
-  const codeString = String(children).replace(/\n$/, '');
+  const rawChildren = String(children ?? '');
+  const isBlock = Boolean(match) || rawChildren.includes('\n');
+  const codeString = rawChildren.replace(/\n$/, '');
 
   const handleCopy = () => {
     copyTextWithToast(codeString, 'Код скопійовано! 📋');
   };
 
-  if (!inline && match) {
+  if (isBlock) {
     return (
       <div style={{ position: 'relative' }}>
         <Button
@@ -51,7 +56,7 @@ const CodeBlock = ({ inline, className, children, ...props }: CodeBlockProps) =>
             <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{codeString}</pre>
           }
         >
-          <LazyHighlighter language={match[1]} {...props}>
+          <LazyHighlighter language={match ? match[1] : 'text'} {...props}>
             {codeString}
           </LazyHighlighter>
         </Suspense>
@@ -76,6 +81,11 @@ const CodeBlock = ({ inline, className, children, ...props }: CodeBlockProps) =>
   );
 };
 
+export const MARKDOWN_COMPONENTS: Components = {
+  ...markdownComponents,
+  code: CodeBlock,
+};
+
 export type ChatMessageView = {
   id?: string | number;
   role: string;
@@ -93,7 +103,7 @@ export type ChatMessageView = {
 export type MessageItemProps = {
   msg: ChatMessageView;
   idx: number;
-  speakingIdx: number | null;
+  isSpeaking?: boolean;
   onSpeak: (content: string, idx: number) => void;
   onCopy: (content: string) => void;
   onRegenerate?: (assistantIdx: number) => void;
@@ -106,7 +116,7 @@ export type MessageItemProps = {
 const MessageItem = React.memo(function MessageItem({
   msg,
   idx,
-  speakingIdx,
+  isSpeaking = false,
   onSpeak,
   onCopy,
   onRegenerate,
@@ -115,10 +125,6 @@ const MessageItem = React.memo(function MessageItem({
   streaming = false,
   announce = false,
 }: MessageItemProps) {
-  const components = useMemo(
-    () => ({ ...markdownComponents, code: CodeBlock }),
-    []
-  );
   const artifactScope = msg.id != null ? String(msg.id) : `m${idx}`;
   const artifacts = useMemo(
     () => (msg.role === 'assistant' ? parseArtifacts(msg.content, artifactScope) : []),
@@ -196,14 +202,14 @@ const MessageItem = React.memo(function MessageItem({
               className="p-0 text-muted text-decoration-none"
               onClick={() => onSpeak(msg.content, idx)}
               title={
-                speakingIdx === idx
+                isSpeaking
                   ? 'Зупинити озвучку'
                   : 'Озвучити голосом (TTS)'
               }
-              aria-label={speakingIdx === idx ? 'Зупинити озвучку' : 'Озвучити голосом'}
+              aria-label={isSpeaking ? 'Зупинити озвучку' : 'Озвучити голосом'}
             >
-              <span aria-hidden="true">{speakingIdx === idx ? '🔊' : '🔊'}</span>
-              {speakingIdx === idx ? ' (грає...)' : null}
+              <span aria-hidden="true">🔊</span>
+              {isSpeaking ? ' (грає...)' : null}
             </Button>
           )}
           <Button
@@ -244,7 +250,7 @@ const MessageItem = React.memo(function MessageItem({
             })}
           </div>
         ) : null}
-        <ReactMarkdown components={components}>{msg.content}</ReactMarkdown>
+        <ReactMarkdown components={MARKDOWN_COMPONENTS}>{msg.content}</ReactMarkdown>
         {msg.role === 'assistant' && msg.sources?.length ? (
           <MessageSources sources={msg.sources} />
         ) : null}

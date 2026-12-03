@@ -8,6 +8,7 @@ import {
   useUpdateModel,
 } from './useModels';
 import type { ModelRecord } from '../types/api';
+import { parseFiniteInt, parseFiniteNumber } from '../utils/parseFiniteNumber';
 
 export type CatalogForm = {
   name: string;
@@ -62,8 +63,8 @@ export function useModelCatalog() {
       modelId: m.model_id || '',
       provider: m.provider || 'openai',
       description: m.description || '',
-      temperature: Number(m.temperature) || 0.7,
-      maxTokens: Number(m.max_tokens) || 4096,
+      temperature: parseFiniteNumber(m.temperature, 0.7),
+      maxTokens: parseFiniteInt(m.max_tokens, 4096, 1),
     });
     setShowForm(true);
   };

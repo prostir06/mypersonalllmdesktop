@@ -1,5 +1,6 @@
 import React from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
+import { parseFiniteInt, parseFiniteNumber } from '../../utils/parseFiniteNumber';
 
 export type GenerationParamsCardProps = {
   temperature: number;
@@ -35,7 +36,10 @@ export default function GenerationParamsCard({
               max="2"
               step="0.05"
               value={temperature}
-              onChange={(e) => onTemperatureChange(parseFloat(e.target.value))}
+              onChange={(e) => {
+                const v = parseFiniteNumber(e.target.value, NaN);
+                if (Number.isFinite(v)) onTemperatureChange(v);
+              }}
             />
             <div className="d-flex justify-content-between">
               <small className="text-muted">0 — Точно</small>
@@ -53,7 +57,10 @@ export default function GenerationParamsCard({
               id="tokens-input"
               type="number"
               value={maxTokens}
-              onChange={(e) => onMaxTokensChange(parseInt(e.target.value, 10))}
+              onChange={(e) => {
+                const v = parseFiniteInt(e.target.value, NaN, 1);
+                if (Number.isFinite(v)) onMaxTokensChange(v);
+              }}
               min="100"
               max="32000"
               step="1"

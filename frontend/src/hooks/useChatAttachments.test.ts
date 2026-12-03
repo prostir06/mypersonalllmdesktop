@@ -73,4 +73,30 @@ describe('useChatAttachments', () => {
     ]);
     expect(toast.success).toHaveBeenCalledWith('Файл додано до повідомлення');
   });
+
+  it('revokes blob URL when replacing attachedImage and on unmount', () => {
+    const origRevoke = URL.revokeObjectURL;
+    const revokeSpy = vi.fn();
+    URL.revokeObjectURL = revokeSpy;
+
+    try {
+      const { result, unmount } = renderHook(() => useChatAttachments());
+
+      act(() => {
+        result.current.setAttachedImage({ url: 'blob:first', base64: 'data:1' });
+      });
+
+      act(() => {
+        result.current.setAttachedImage({ url: 'blob:second', base64: 'data:2' });
+      });
+
+      expect(revokeSpy).toHaveBeenCalledWith('blob:first');
+
+      unmount();
+
+      expect(revokeSpy).toHaveBeenCalledWith('blob:second');
+    } finally {
+      URL.revokeObjectURL = origRevoke;
+    }
+  });
 });

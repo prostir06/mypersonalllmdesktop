@@ -96,16 +96,8 @@ function DashboardSidebar({
     return (
       <div
         key={conv.id}
-        aria-current={isActive ? 'true' : undefined}
-        tabIndex={0}
         className={`conversation-card ${isActive ? 'active' : ''}`}
         onClick={() => selectConversation(conv.id)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            selectConversation(conv.id);
-          }
-        }}
       >
         {renamingId === conv.id ? (
           <Form
@@ -128,7 +120,18 @@ function DashboardSidebar({
             </Button>
           </Form>
         ) : (
-          <div className="text-truncate me-2 fw-medium flex-grow-1">
+          <div
+            role="button"
+            tabIndex={0}
+            aria-current={isActive ? 'true' : undefined}
+            className="text-truncate me-2 fw-medium flex-grow-1"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                selectConversation(conv.id);
+              }
+            }}
+          >
             💬 {conv.title || 'Новий чат'}
           </div>
         )}

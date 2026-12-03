@@ -20,9 +20,14 @@ import {
   type ToolResultEventPayload,
   type ToolConfirmationRequiredEventPayload,
 } from '../sseParse';
-import { getAccessToken } from '../authToken';
 import { api } from './client';
-import { API_URL, refreshAccessToken } from './authRefresh';
+import {
+  API_URL,
+  notifySessionExpired,
+  refreshAccessToken,
+  SessionExpiredError,
+  waitForPendingRefresh,
+} from './authRefresh';
 
 export const chatAPI = {
   sendMessage: (
@@ -96,28 +101,47 @@ export const chatAPI = {
       return res;
     };
 
-    let response: Response;
-    try {
-      response = await doFetch(getAccessToken());
-    } catch (err) {
-      if (signal?.aborted || isAbortError(err)) {
-        throw isAbortError(err)
-          ? err
-          : new DOMException('Aborted', 'AbortError');
+    const runFetch = async (
+      getToken: () => Promise<string | null>
+    ): Promise<Response> => {
+      try {
+        const accessToken = await getToken();
+        if (signal?.aborted) {
+          throw new DOMException('Aborted', 'AbortError');
+        }
+        return await doFetch(accessToken);
+      } catch (err) {
+        if (signal?.aborted || isAbortError(err)) {
+          throw isAbortError(err)
+            ? err
+            : new DOMException('Aborted', 'AbortError');
+        }
+        throw err;
       }
-      throw err;
-    }
+    };
+
+    let response = await runFetch(waitForPendingRefresh);
 
     if (response.status === 401) {
+      let refreshedToken: string;
       try {
-        const token = await refreshAccessToken();
-        response = await doFetch(token);
+        refreshedToken = await refreshAccessToken();
       } catch (err) {
-        console.warn('Stream session refresh failed:', err);
-        throw new Error('Сесія закінчилася. Будь ласка, увійдіть знову.', {
-          cause: err,
-        });
+        if (signal?.aborted || isAbortError(err)) {
+          throw isAbortError(err)
+            ? err
+            : new DOMException('Aborted', 'AbortError');
+        }
+        const cause =
+          err instanceof SessionExpiredError && err.cause ? err.cause : err;
+        console.warn('Stream session refresh failed:', cause);
+        if (!(err instanceof SessionExpiredError)) {
+          notifySessionExpired();
+          throw new SessionExpiredError(undefined, { cause: err });
+        }
+        throw err;
       }
+      response = await runFetch(async () => refreshedToken);
     }
 
     if (!response.ok) {
@@ -131,6 +155,15 @@ export const chatAPI = {
     const reader = response.body.getReader();
     const decoder = new TextDecoder('utf-8');
     let buffer = '';
+    const sseHandlers = {
+      onInit,
+      onToken,
+      onDone,
+      onTokenUsage,
+      onToolCall: toolHandlers?.onToolCall,
+      onToolResult: toolHandlers?.onToolResult,
+      onToolConfirmationRequired: toolHandlers?.onToolConfirmationRequired,
+    };
 
     try {
       while (true) {
@@ -140,21 +173,21 @@ export const chatAPI = {
         }
 
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          const flushed = decoder.decode();
+          if (flushed) {
+            buffer = consumeSseChunk(buffer, flushed, sseHandlers);
+          }
+          if (buffer.trim()) {
+            buffer = consumeSseChunk(buffer, '\n', sseHandlers);
+          }
+          break;
+        }
 
         buffer = consumeSseChunk(
           buffer,
           decoder.decode(value, { stream: true }),
-          {
-            onInit,
-            onToken,
-            onDone,
-            onTokenUsage,
-            onToolCall: toolHandlers?.onToolCall,
-            onToolResult: toolHandlers?.onToolResult,
-            onToolConfirmationRequired:
-              toolHandlers?.onToolConfirmationRequired,
-          }
+          sseHandlers
         );
       }
     } catch (err) {

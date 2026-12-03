@@ -18,6 +18,7 @@ import DesktopUpdatesCard from '../components/settings/DesktopUpdatesCard';
 import AdminTeamTab from '../components/settings/AdminTeamTab';
 import { usersAPI } from '../services/api/users';
 import type { SettingsUpdatePayload } from '../types/api';
+import { parseFiniteInt, parseFiniteNumber } from '../utils/parseFiniteNumber';
 
 const ALLOWED_PROVIDERS = new Set(['openai', 'ollama', 'gemini', 'anthropic']);
 const VALID_TABS = new Set(['general', 'api-keys', 'models', 'memory', 'updates', 'team']);
@@ -88,12 +89,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
     setHydratedKey(settingsFingerprint);
     setProvider(normalizeProvider(settingsData.default_provider));
     setModel(settingsData.default_model || '');
-    const parsedTemperature =
-      typeof settingsData.temperature === 'number'
-        ? settingsData.temperature
-        : parseFloat(String(settingsData.temperature ?? ''));
-    setTemperature(Number.isFinite(parsedTemperature) ? parsedTemperature : 0.7);
-    setMaxTokens(parseInt(String(settingsData.max_tokens ?? 4096), 10) || 4096);
+    setTemperature(parseFiniteNumber(settingsData.temperature, 0.7));
+    setMaxTokens(parseFiniteInt(settingsData.max_tokens, 4096, 1));
     setOllamaHost(
       settingsData.default_ollama_host ||
         'http://127.0.0.1:11434/v1/chat/completions'

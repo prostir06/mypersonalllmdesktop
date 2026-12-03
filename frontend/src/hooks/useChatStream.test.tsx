@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useChatStream, handleTokenUsageEvent } from './useChatStream';
+import { SessionExpiredError } from '../services/api/authRefresh';
 import { SseStreamError } from '../services/sseParse';
 
 vi.mock('../services/api', () => ({
@@ -124,6 +125,28 @@ describe('useChatStream', () => {
     });
   });
 
+  it('does not call sendMessage fallback on SessionExpiredError', async () => {
+    chatAPI.streamMessage.mockRejectedValue(new SessionExpiredError());
+
+    const { result } = renderHook(() => useChatStream(baseArgs()), { wrapper });
+    let messages = [];
+    const setMessages = (updater) => {
+      messages = typeof updater === 'function' ? updater(messages) : updater;
+    };
+
+    await act(async () => {
+      await result.current.sendMessage('hello', setMessages);
+    });
+
+    expect(chatAPI.sendMessage).not.toHaveBeenCalled();
+    expect(result.current.streaming).toBe(false);
+    await waitFor(() => {
+      expect(result.current.error).toBe(
+        'Сесія закінчилася. Будь ласка, увійдіть знову.'
+      );
+    });
+  });
+
   it('includes max_tokens in stream options when provided', async () => {
     chatAPI.streamMessage.mockResolvedValue(undefined);
 
@@ -200,10 +223,35 @@ describe('useChatStream', () => {
     });
 
     expect(messages.at(-1)).toMatchObject({
+      id: 5,
       role: 'assistant',
       content: 'answer',
       sources: [{ filename: 'a.txt', similarity: 0.9 }],
     });
+  });
+
+  it('aborts active stream on unmount', async () => {
+    let capturedSignal;
+    chatAPI.streamMessage.mockImplementation(
+      async (_id, _msg, _model, _provider, _opts, onToken, _onInit, signal) => {
+        capturedSignal = signal;
+        onToken('chunk');
+        await new Promise(() => {});
+      }
+    );
+
+    const { result, unmount } = renderHook(() => useChatStream(baseArgs()), {
+      wrapper,
+    });
+    const setMessages = vi.fn();
+
+    await act(async () => {
+      void result.current.sendMessage('hello', setMessages);
+    });
+
+    expect(capturedSignal?.aborted).toBe(false);
+    unmount();
+    expect(capturedSignal?.aborted).toBe(true);
   });
 
   it('attaches sources from sendMessage fallback response', async () => {
