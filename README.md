@@ -1,6 +1,6 @@
 # LLM Personal Assistant Control Panel
 
-Self-hosted personal AI assistant studio with a **TypeScript Express + Prisma** backend, **React 18 + Vite** frontend, **PostgreSQL + pgvector** hybrid RAG, interactive HTML/SVG artifact previews, and an optional **Electron** desktop shell.
+Self-hosted personal AI assistant studio with a **TypeScript Express 5 + Prisma 7** backend, **React 19 + Vite 8** frontend, **PostgreSQL + pgvector** hybrid RAG, interactive HTML/SVG artifact previews, and an optional **Electron** desktop shell.
 
 Supports **OpenAI**, **Anthropic Claude**, **Google Gemini** (with live Google Search Grounding), and **Ollama** local models.
 
@@ -34,8 +34,8 @@ Supports **OpenAI**, **Anthropic Claude**, **Google Gemini** (with live Google S
 
 ```text
 .
-├── backend/                 # Express + TypeScript API (src/ → dist/)
-│   ├── prisma/              # Prisma 7 schema + 27 SQL migrations (pgvector + FTS)
+├── backend/                 # Express 5 + TypeScript API (src/ → dist/)
+│   ├── prisma/              # Prisma 7 schema + 28 SQL migrations (pgvector + FTS)
 │   ├── src/
 │   │   ├── config/          # Env validation, Prisma pg pool, model pricing
 │   │   ├── controllers/     # Thin HTTP controllers
@@ -45,13 +45,13 @@ Supports **OpenAI**, **Anthropic Claude**, **Google Gemini** (with live Google S
 │   │   ├── utils/           # AES-256-GCM crypto, SSRF allowlist, job queue
 │   │   └── validators/      # express-validator rules
 │   └── Dockerfile           # Multi-stage Node 24 Alpine image
-├── frontend/                # React 18 + Vite 8 + TypeScript SPA
+├── frontend/                # React 19 + Vite 8 + TypeScript SPA
 │   ├── public/              # Static assets & isolated artifact-sandbox.html
 │   ├── src/                 # Components, hooks, typed API client, Cyber & Minimalist themes
 │   ├── nginx.conf           # SPA routing, /api proxy, hardened CSP headers
 │   └── Dockerfile           # Node 24 builder → unprivileged Nginx 1.28
 ├── desktop/                 # Optional Electron desktop shell (Windows-first)
-├── e2e/                     # Playwright E2E (21 tests)
+├── e2e/                     # Playwright E2E (24 tests)
 ├── docs/                    # Architecture specs & security/perf baselines
 ├── docker-compose.yml       # Local/dev stack (Postgres pgvector + API + UI)
 ├── docker-compose.prod.yml  # Production overrides (mandatory secrets, no host DB port)
@@ -174,6 +174,9 @@ JWT_ACCESS_EXPIRE=15m
 JWT_REFRESH_EXPIRE=30d
 ENCRYPTION_KEY=               # 32-byte base64 or 64 hex chars (required in production)
 ALLOW_REGISTRATION=true       # unset = allow in dev, deny in production
+TRUST_PROXY=1                 # Express reverse-proxy hops (default 1; false/0 to disable)
+COOKIE_SECURE=                # optional Secure refresh-cookie override (default: true in production)
+MAX_SYSTEM_CONTEXT_CHARS=32000 # combined system prompt + memory + RAG character budget
 OPENAI_API_KEY=               # optional
 GEMINI_API_KEY=               # optional
 ANTHROPIC_API_KEY=            # optional
@@ -242,18 +245,21 @@ cd backend
 npm run lint
 npm run typecheck
 npm test
+npm run test:integration
 npm run audit:ci
 
-# Frontend: ESLint, TypeScript, Vitest unit tests, production Vite build
+# Frontend: ESLint, TypeScript, Vitest unit tests, production Vite build & bundle budget
 cd frontend
 npm run lint
 npm run typecheck
 npm test
 npm run audit:ci
 npm run build
+npm run check:bundle
 
-# Desktop: TypeScript build + Node test runner
+# Desktop: TypeScript check, build + Node test runner
 cd desktop
+npm run typecheck
 npm test
 
 # End-to-End (Playwright against running Docker stack)

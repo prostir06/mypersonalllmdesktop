@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 function replyFor(body) {
   const blob = JSON.stringify(body.messages || []);
   if (blob.includes('searxng-stub-token')) return 'Знайдено searxng-stub-token';
+  const citationMatch = blob.match(/citation-keyword-[\w-]+/);
+  if (citationMatch) return `Знайдено токен у контексті: ${citationMatch[0]}`;
   return 'Мок-відповідь для перевірки.';
 }
 

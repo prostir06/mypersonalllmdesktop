@@ -3,6 +3,8 @@ import { CURRENT_TOUR_VERSION, TOUR_STORAGE_KEY } from '../frontend/src/config/t
 
 export const API_BASE_URL = process.env.E2E_API_URL || 'http://localhost:5000';
 
+export const PROVIDER_ERROR_BUTTON = /Перевірити налаштування/i;
+
 export type TestUser = {
   email: string;
   password: string;
@@ -25,10 +27,6 @@ export async function registerViaApi(
     data: user,
   });
 
-  if (response.status() === 403) {
-    test.skip(true, 'Registration is disabled in this environment');
-  }
-
   expect(response, await response.text()).toBeOK();
 
   const login = await request.post(`${API_BASE_URL}/api/auth/login`, {
@@ -38,6 +36,66 @@ export async function registerViaApi(
   const body = (await login.json()) as { token?: string };
   expect(body.token).toBeTruthy();
   return body.token!;
+}
+
+export async function createConversationViaApi(
+  request: APIRequestContext,
+  token: string,
+  title = 'E2E Conversation'
+): Promise<{ id: number; title?: string }> {
+  const response = await request.post(`${API_BASE_URL}/api/conversations`, {
+    data: { title },
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  expect(response, await response.text()).toBeOK();
+  const body = (await response.json()) as { id?: number; title?: string };
+  expect(typeof body.id).toBe('number');
+  return { id: body.id!, title: body.title };
+}
+
+export async function waitForAssistantStreamOrSkipOnProviderError(
+  page: Page,
+  timeoutMs = 30_000
+): Promise<void> {
+  const assistantNonEmpty = page
+    .locator('.message-bubble.assistant .markdown-content')
+    .filter({ hasText: /\S/ })
+    .last();
+  const providerErrorButton = page.getByRole('button', {
+    name: PROVIDER_ERROR_BUTTON,
+  });
+
+  const outcome = await Promise.race([
+    assistantNonEmpty
+      .waitFor({ state: 'visible', timeout: timeoutMs })
+      .then(() => 'assistant' as const),
+    providerErrorButton
+      .waitFor({ state: 'visible', timeout: timeoutMs })
+      .then(() => 'provider_error' as const),
+  ]);
+
+  if (outcome === 'provider_error') {
+    test.skip(
+      true,
+      'LLM provider unavailable: chat stream surfaced provider configuration/connection error'
+    );
+  }
+
+  // Wait until streaming finishes (Stop button unmounts & Send button mounts after turn commits).
+  await expect(
+    page.getByRole('button', { name: /Зупинити|Stop/i })
+  ).toBeHidden({ timeout: timeoutMs });
+  await expect(
+    page.getByRole('button', { name: /Надіслати/i })
+  ).toBeVisible({ timeout: timeoutMs });
+
+  if (await providerErrorButton.isVisible()) {
+    test.skip(
+      true,
+      'LLM provider unavailable: chat stream terminated mid-stream with provider error'
+    );
+  }
 }
 
 export async function dismissTourIfOpen(page: Page): Promise<void> {
