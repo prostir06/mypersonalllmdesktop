@@ -23,10 +23,18 @@ export function envOpenAiKey(): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+import type { PreloadedUserSettings } from '../services/providers/resolveProviderKey';
+export type { PreloadedUserSettings };
+
 /**
  * Prefer per-user encrypted key; fall back to process env.
  */
-export async function resolveOpenAiApiKey(userId: number): Promise<string | null> {
+export async function resolveOpenAiApiKey(
+  userId: number,
+  preloadedSettings?: PreloadedUserSettings
+): Promise<string | null> {
   const { resolveProviderKey } = await import('../services/providers/resolveProviderKey');
-  return resolveProviderKey(userId, 'openai');
+  return preloadedSettings !== undefined
+    ? resolveProviderKey(userId, 'openai', preloadedSettings)
+    : resolveProviderKey(userId, 'openai');
 }

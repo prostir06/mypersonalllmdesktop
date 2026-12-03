@@ -12,6 +12,7 @@ import {
 } from '../utils/modelCapabilities';
 import { loadOllamaShowCapabilities } from './ollama/showCapabilities';
 import { numTemp } from '../utils/numTemp';
+import { parsePositiveIntId } from '../utils/parseId';
 
 type LlmModelRow = {
   id: number;
@@ -125,8 +126,7 @@ export const DEFAULT_MODELS = [
 ];
 
 export function parseModelId(raw: string): number | null {
-  if (!/^\d+$/.test(raw)) return null;
-  return Number(raw);
+  return parsePositiveIntId(raw);
 }
 
 export function toPublicModel(row: LlmModelRow) {
@@ -153,6 +153,12 @@ export async function listForUser(userId: number) {
   });
 }
 
+function normalizeModelProvider(raw?: string): string {
+  const trimmed = (raw || '').trim().toLowerCase();
+  if (trimmed === 'claude') return 'anthropic';
+  return trimmed || 'openai';
+}
+
 export async function createForUser(
   userId: number,
   data: {
@@ -172,7 +178,7 @@ export async function createForUser(
       description: data.description,
       temperature: data.temperature ?? 0.7,
       maxTokens: data.maxTokens ?? 2000,
-      provider: data.provider || 'openai',
+      provider: normalizeModelProvider(data.provider),
     },
   });
 }
@@ -199,7 +205,9 @@ export async function updateForUser(
       description: data.description,
       temperature: data.temperature,
       maxTokens: data.maxTokens,
-      provider: data.provider || 'openai',
+      ...(data.provider !== undefined
+        ? { provider: normalizeModelProvider(data.provider) }
+        : {}),
     },
   });
 }

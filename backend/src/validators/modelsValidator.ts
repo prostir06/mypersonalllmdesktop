@@ -1,4 +1,5 @@
 import { body, param } from 'express-validator';
+import { PG_INT4_MAX } from '../utils/parseId';
 import { ALLOWED_PROVIDERS, handleValidationErrors } from './settingsValidator';
 
 export const validateModelCreate = [
@@ -25,7 +26,7 @@ export const validateModelCreate = [
 ];
 
 export const validateModelUpdate = [
-  param('modelId').isInt({ min: 1 }).withMessage('Invalid model ID'),
+  param('modelId').isInt({ min: 1, max: PG_INT4_MAX }).withMessage('Invalid model ID'),
   body('name').optional().isString().trim().isLength({ min: 1, max: 255 }),
   body('modelId').optional().isString().trim().isLength({ min: 1, max: 255 }),
   body('provider')
@@ -39,6 +40,6 @@ export const validateModelUpdate = [
 ];
 
 export const validateModelId = [
-  param('modelId').isInt({ min: 1 }).withMessage('Invalid model ID'),
+  param('modelId').isInt({ min: 1, max: PG_INT4_MAX }).withMessage('Invalid model ID'),
   handleValidationErrors,
 ];

@@ -25,10 +25,21 @@ jest.mock('../config/prisma', () => ({
 }));
 
 import app from '../server';
+import { resolveTrustProxy } from '../app';
 
 describe('API Integration & Health Tests', () => {
   it('trusts one proxy hop so req.ip comes from X-Forwarded-For', () => {
     expect(app.get('trust proxy')).toBe(1);
+  });
+
+  it('resolveTrustProxy parses TRUST_PROXY values accurately', () => {
+    expect(resolveTrustProxy(undefined)).toBe(1);
+    expect(resolveTrustProxy('')).toBe(1);
+    expect(resolveTrustProxy('true')).toBe(true);
+    expect(resolveTrustProxy('false')).toBe(false);
+    expect(resolveTrustProxy('0')).toBe(0);
+    expect(resolveTrustProxy('2')).toBe(2);
+    expect(resolveTrustProxy('loopback')).toBe('loopback');
   });
 
   it('GET /api/health should return health response with required fields', async () => {

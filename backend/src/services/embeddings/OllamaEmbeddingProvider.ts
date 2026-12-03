@@ -19,7 +19,7 @@ export class OllamaEmbeddingProvider {
     ollamaHost: string
   ): Promise<number[] | null> {
     try {
-      const apiUrl = resolveOllamaEmbeddingsUrl(ollamaHost);
+      const apiUrl = await resolveOllamaEmbeddingsUrl(ollamaHost);
       const response = await axios.post(
         apiUrl,
         {

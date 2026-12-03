@@ -19,13 +19,21 @@ export function hashRefreshToken(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex');
 }
 
+export function resolveCookieSecure(): boolean {
+  const raw = process.env.COOKIE_SECURE?.trim().toLowerCase();
+  if (raw !== undefined && raw !== '') {
+    return raw === 'true' || raw === '1';
+  }
+  return process.env.NODE_ENV === 'production';
+}
+
 export function cookieOptions() {
   const maxAge = refreshTtlMs();
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
     path: '/api/auth',
-    secure: process.env.NODE_ENV === 'production',
+    secure: resolveCookieSecure(),
     maxAge,
   };
 }
@@ -35,7 +43,7 @@ export function clearRefreshCookie(res: Response): void {
     httpOnly: true,
     sameSite: 'lax',
     path: '/api/auth',
-    secure: process.env.NODE_ENV === 'production',
+    secure: resolveCookieSecure(),
   });
 }
 
@@ -57,7 +65,8 @@ export async function issueRefreshToken(userId: number): Promise<string> {
 }
 
 export async function rotateRefreshToken(
-  rawToken: string
+  rawToken: string,
+  opts?: { onBlocked?: () => void }
 ): Promise<{ userId: number; raw: string } | null> {
   const tokenHash = hashRefreshToken(rawToken);
   const existing = await prisma.refreshToken.findUnique({
@@ -91,8 +100,35 @@ export async function rotateRefreshToken(
     return null;
   }
 
+  const user = await prisma.user.findUnique({
+    where: { id: existing.userId },
+    select: { id: true, blocked: true },
+  });
+  if (!user) {
+    return null;
+  }
+  if (user.blocked) {
+    opts?.onBlocked?.();
+    return null;
+  }
+
   const raw = await issueRefreshToken(existing.userId);
   return { userId: existing.userId, raw };
+}
+
+export async function purgeExpiredRefreshTokens(
+  now = new Date()
+): Promise<number> {
+  const revokedCutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const result = await prisma.refreshToken.deleteMany({
+    where: {
+      OR: [
+        { expiresAt: { lt: now } },
+        { revokedAt: { lt: revokedCutoff } },
+      ],
+    },
+  });
+  return result.count;
 }
 
 export async function revokeRefreshToken(rawToken: string): Promise<void> {

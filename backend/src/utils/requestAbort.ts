@@ -1,19 +1,61 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 
+type AbortListenerEmitter = {
+  on: (event: string, listener: () => void) => unknown;
+  off?: (event: string, listener: () => void) => unknown;
+  removeListener?: (event: string, listener: () => void) => unknown;
+};
+
+function detachListener(
+  emitter: AbortListenerEmitter,
+  event: string,
+  listener: () => void
+): void {
+  if (typeof emitter.off === 'function') {
+    emitter.off(event, listener);
+  } else if (typeof emitter.removeListener === 'function') {
+    emitter.removeListener(event, listener);
+  }
+}
+
 /**
  * Abort when the HTTP client disconnects before the response finishes.
- * Normal completion (writableEnded) does not abort.
+ * Normal completion (writableEnded / finish) detaches listeners without aborting.
  */
 export function bindClientAbortSignal(
-  _req: Pick<IncomingMessage, 'on'>,
-  res: Pick<ServerResponse, 'on'> & { writableEnded: boolean }
+  req: AbortListenerEmitter | Pick<IncomingMessage, 'on' | 'off' | 'removeListener'>,
+  res: (AbortListenerEmitter | Pick<ServerResponse, 'on' | 'off' | 'removeListener'>) & {
+    writableEnded: boolean;
+  }
 ): AbortSignal {
   const ac = new AbortController();
-  res.on('close', () => {
-    if (!res.writableEnded && !ac.signal.aborted) {
+  const reqEmitter = req as AbortListenerEmitter;
+  const resEmitter = res as AbortListenerEmitter;
+
+  const cleanup = () => {
+    detachListener(reqEmitter, 'aborted', onAbort);
+    detachListener(resEmitter, 'close', onClose);
+    detachListener(resEmitter, 'finish', cleanup);
+  };
+
+  const onAbort = () => {
+    cleanup();
+    if (!ac.signal.aborted) {
       ac.abort();
     }
-  });
+  };
+
+  const onClose = () => {
+    const ended = res.writableEnded;
+    cleanup();
+    if (!ended && !ac.signal.aborted) {
+      ac.abort();
+    }
+  };
+
+  reqEmitter.on('aborted', onAbort);
+  resEmitter.on('close', onClose);
+  resEmitter.on('finish', cleanup);
   return ac.signal;
 }
 

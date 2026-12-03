@@ -182,25 +182,24 @@ export async function refresh(req: AuthRequest, res: Response): Promise<void> {
     // Ensure JWT_SECRET is configured before rotating
     requireJwtSecret();
 
-    const rotated = await rotateRefreshToken(raw);
+    let accountBlocked = false;
+    const rotated = await rotateRefreshToken(raw, {
+      onBlocked: () => {
+        accountBlocked = true;
+      },
+    });
     if (!rotated) {
       clearRefreshCookie(res);
-      jsonError(res, req, 401, 'Невалідний токен');
-      return;
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { id: rotated.userId },
-      select: { id: true, blocked: true },
-    });
-    if (!user || user.blocked) {
-      clearRefreshCookie(res);
-      jsonError(res, req, user ? 403 : 401, user ? 'Обліковий запис заблоковано' : 'Користувача не знайдено');
+      if (accountBlocked) {
+        jsonError(res, req, 403, 'Обліковий запис заблоковано');
+      } else {
+        jsonError(res, req, 401, 'Невалідний токен');
+      }
       return;
     }
 
     setRefreshCookie(res, rotated.raw);
-    const token = signAccessToken(user.id);
+    const token = signAccessToken(rotated.userId);
     res.json({ token });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);

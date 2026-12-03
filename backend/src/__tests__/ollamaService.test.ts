@@ -181,9 +181,10 @@ describe('ollamaService', () => {
     expect(result.content).toBe('A');
   });
 
-  it('streamOllamaMessage rejects when onChunk throws non-abort', async () => {
+  it('streamOllamaMessage rejects and destroys stream when onChunk throws non-abort', async () => {
+    const destroy = jest.fn();
     mockedAxios.post = jest.fn().mockImplementation(() => {
-      const ee = new EventEmitter();
+      const ee = Object.assign(new EventEmitter(), { destroy });
       setImmediate(() => {
         ee.emit(
           'data',
@@ -198,6 +199,7 @@ describe('ollamaService', () => {
     await expect(
       streamOllamaMessage([{ role: 'user', content: 'Hi' }], 'llama2', {}, onChunk)
     ).rejects.toThrow('UI crash');
+    expect(destroy).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith(
       expect.stringContaining('onChunk')
     );

@@ -24,8 +24,8 @@ describe('uploadChatAttachment cleanup', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.spyOn(fs, 'readFileSync').mockReturnValue(Buffer.from('hello'));
-    jest.spyOn(fs, 'unlinkSync').mockImplementation(() => undefined);
+    jest.spyOn(fs.promises, 'readFile').mockResolvedValue(Buffer.from('hello'));
+    jest.spyOn(fs.promises, 'unlink').mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -57,11 +57,31 @@ describe('uploadChatAttachment cleanup', () => {
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({ filename: 'a.txt', content: 'hello attachment' })
     );
-    expect(fs.unlinkSync).toHaveBeenCalledWith(tmpPath);
+    expect(fs.promises.unlink).toHaveBeenCalledWith(tmpPath);
+  });
+
+  it('unlinks temp file even when .docx is rejected with 400', async () => {
+    const docxPath = 'D:\\tmp\\chat-attach-rejected.docx';
+    const req = {
+      id: 'rid-docx',
+      userId: 1,
+      file: {
+        path: docxPath,
+        mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        originalname: 'contract.docx',
+      },
+    } as AuthRequest & { file: { path: string; mimetype: string; originalname: string } };
+    const res = mockRes();
+
+    await uploadChatAttachment(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(extractText).not.toHaveBeenCalled();
+    expect(fs.promises.unlink).toHaveBeenCalledWith(docxPath);
   });
 
   it('warns when temp cleanup fails for non-ENOENT errors', async () => {
-    jest.spyOn(fs, 'unlinkSync').mockImplementation(() => {
+    jest.spyOn(fs.promises, 'unlink').mockImplementation(async () => {
       const err = new Error('busy') as NodeJS.ErrnoException;
       err.code = 'EBUSY';
       throw err;
@@ -85,7 +105,7 @@ describe('uploadChatAttachment cleanup', () => {
   });
 
   it('does not warn on ENOENT cleanup', async () => {
-    jest.spyOn(fs, 'unlinkSync').mockImplementation(() => {
+    jest.spyOn(fs.promises, 'unlink').mockImplementation(async () => {
       const err = new Error('gone') as NodeJS.ErrnoException;
       err.code = 'ENOENT';
       throw err;

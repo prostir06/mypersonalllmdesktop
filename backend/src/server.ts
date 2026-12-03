@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import app from './app';
 import logger from './logger';
-import prisma from './config/prisma';
+import { disconnectPrisma } from './config/prisma';
 import { assertProductionConfig } from './config/productionEnv';
 import { startDocumentWatchdog } from './services/documents/indexingWatchdog';
 import { startMaintenance } from './services/maintenance/pruneExpired';
@@ -50,11 +50,12 @@ if (process.env.NODE_ENV !== 'test') {
     logger.info(`Received ${signal}, shutting down`);
     stopBackground();
     void runShutdown({
+      server,
       close: () =>
         new Promise<void>((resolve, reject) => {
           server.close((err) => (err ? reject(err) : resolve()));
         }),
-      disconnect: () => prisma.$disconnect(),
+      disconnect: () => disconnectPrisma(),
       timeoutMs: 25_000,
     })
       .then(() => process.exit(0))

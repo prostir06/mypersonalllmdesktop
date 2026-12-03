@@ -15,13 +15,18 @@ describe('runShutdown', () => {
     expect(order).toEqual(['close', 'disconnect']);
   });
 
-  it('rejects when close does not finish before the timeout', async () => {
+  it('rejects when close does not finish before the timeout and closes all connections', async () => {
+    const closeIdleConnections = jest.fn();
+    const closeAllConnections = jest.fn();
     await expect(
       runShutdown({
+        server: { closeIdleConnections, closeAllConnections },
         close: () => new Promise(() => undefined),
         disconnect: async () => undefined,
         timeoutMs: 20,
       })
     ).rejects.toThrow('shutdown timeout');
+    expect(closeIdleConnections).toHaveBeenCalledTimes(1);
+    expect(closeAllConnections).toHaveBeenCalledTimes(1);
   });
 });

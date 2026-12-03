@@ -1,5 +1,8 @@
 import prisma from '../../config/prisma';
-import { resolveOpenAiApiKey } from '../../utils/openaiKeyResolver';
+import {
+  resolveOpenAiApiKey,
+  type PreloadedUserSettings,
+} from '../../utils/openaiKeyResolver';
 import type { EmbeddingContext } from './types';
 
 const FALLBACK_OLLAMA =
@@ -9,16 +12,25 @@ const FALLBACK_OLLAMA =
 const CACHE_TTL_MS = 5_000;
 const cache = new Map<number, { ctx: EmbeddingContext; ts: number }>();
 
-async function resolve(userId: number): Promise<EmbeddingContext> {
-  const openaiKey = await resolveOpenAiApiKey(userId);
+async function resolve(
+  userId: number,
+  preloadedSettings?: PreloadedUserSettings
+): Promise<EmbeddingContext> {
+  const openaiKey =
+    preloadedSettings !== undefined
+      ? await resolveOpenAiApiKey(userId, preloadedSettings)
+      : await resolveOpenAiApiKey(userId);
   if (openaiKey) {
     return { provider: 'openai', openaiKey };
   }
 
-  const settings = await prisma.userSettings.findUnique({
-    where: { userId },
-    select: { defaultProvider: true, defaultOllamaHost: true },
-  });
+  const settings =
+    preloadedSettings !== undefined
+      ? preloadedSettings
+      : await prisma.userSettings.findUnique({
+          where: { userId },
+          select: { defaultProvider: true, defaultOllamaHost: true },
+        });
 
   const defaultProvider = settings?.defaultProvider || 'openai';
   const ollamaHost =
@@ -32,14 +44,15 @@ async function resolve(userId: number): Promise<EmbeddingContext> {
 }
 
 export async function resolveEmbeddingContext(
-  userId: number
+  userId: number,
+  preloadedSettings?: PreloadedUserSettings
 ): Promise<EmbeddingContext> {
   const now = Date.now();
   const cached = cache.get(userId);
   if (cached && now - cached.ts < CACHE_TTL_MS) {
     return cached.ctx;
   }
-  const ctx = await resolve(userId);
+  const ctx = await resolve(userId, preloadedSettings);
   cache.set(userId, { ctx, ts: now });
   return ctx;
 }

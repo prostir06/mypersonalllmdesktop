@@ -3,21 +3,23 @@ function chunkPlain(
   chunkSize: number,
   overlap: number
 ): string[] {
-  if (cleaned.length <= chunkSize) return [cleaned];
+  const safeSize = Math.max(20, chunkSize);
+  const safeOverlap = Math.max(0, Math.min(overlap, Math.floor(safeSize / 2)));
+  if (cleaned.length <= safeSize) return [cleaned];
 
   const chunks: string[] = [];
   let start = 0;
 
   while (start < cleaned.length) {
-    let end = start + chunkSize;
+    let end = Math.min(cleaned.length, start + safeSize);
 
     if (end < cleaned.length) {
       const lastBreak = cleaned.lastIndexOf('\n\n', end);
-      if (lastBreak > start + chunkSize / 2) {
+      if (lastBreak > start + safeSize / 2) {
         end = lastBreak;
       } else {
         const lastSentence = cleaned.lastIndexOf('. ', end);
-        if (lastSentence > start + chunkSize / 2) {
+        if (lastSentence > start + safeSize / 2) {
           end = lastSentence + 1;
         }
       }
@@ -25,7 +27,8 @@ function chunkPlain(
 
     const chunk = cleaned.slice(start, end).trim();
     if (chunk) chunks.push(chunk);
-    start = end - overlap;
+    if (end >= cleaned.length) break;
+    start = Math.max(start + 1, end - safeOverlap);
   }
 
   return chunks;
@@ -49,7 +52,11 @@ function chunkSheetBlock(
   if (!body.trim()) return [trimmed];
   if (trimmed.length <= chunkSize) return [trimmed];
 
-  const prefix = `${firstLine}\n`;
+  const maxPrefix = Math.floor(chunkSize / 2);
+  let prefix = `${firstLine}\n`;
+  if (prefix.length >= maxPrefix) {
+    prefix = `${firstLine.slice(0, Math.max(16, maxPrefix - 4))}...\n`;
+  }
   const innerSize = Math.max(1, chunkSize - prefix.length);
   return chunkPlain(body, innerSize, overlap).map((c) =>
     c.startsWith(firstLine) ? c : prefix + c
@@ -68,7 +75,7 @@ export function chunkText(
 
   if (/^## Sheet:/m.test(cleaned)) {
     return cleaned
-      .split(/(?=^## Sheet: )/m)
+      .split(/(?=^## Sheet:)/m)
       .flatMap((block) => chunkSheetBlock(block, chunkSize, overlap));
   }
 

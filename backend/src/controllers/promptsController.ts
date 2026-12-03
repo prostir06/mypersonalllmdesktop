@@ -2,6 +2,7 @@ import { Response } from 'express';
 import prisma from '../config/prisma';
 import logger from '../logger';
 import { jsonError } from '../utils/httpJson';
+import { parsePositiveIntId } from '../utils/parseId';
 import type { AuthRequest } from '../types/express';
 
 type UserPromptRow = {
@@ -14,8 +15,7 @@ type UserPromptRow = {
 };
 
 export function parsePromptId(raw: string): number | null {
-  if (!/^\d+$/.test(raw)) return null;
-  return Number(raw);
+  return parsePositiveIntId(raw);
 }
 
 export function toPublicPrompt(row: UserPromptRow) {

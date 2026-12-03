@@ -15,6 +15,16 @@ function truncateText(text: string): string {
   return clean.length > 6000 ? clean.substring(0, 6000) : clean;
 }
 
+function formatOpenAiError(error: unknown): string {
+  const err = error as {
+    response?: { data?: { error?: { message?: string } } };
+  } | null;
+  return (
+    err?.response?.data?.error?.message ||
+    (error instanceof Error ? error.message : String(error))
+  );
+}
+
 export class OpenAiEmbeddingProvider {
   static async generateEmbedding(
     text: string,
@@ -39,14 +49,8 @@ export class OpenAiEmbeddingProvider {
 
       return response.data.data[0].embedding as number[];
     } catch (error: unknown) {
-      const err = error as {
-        response?: { data?: { error?: { message?: string } } };
-        message?: string;
-      };
       logger.error(
-        `OpenAiEmbeddingProvider.generateEmbedding error: ${
-          err.response?.data?.error?.message || err.message
-        }`
+        `OpenAiEmbeddingProvider.generateEmbedding error: ${formatOpenAiError(error)}`
       );
       return null;
     }
@@ -61,13 +65,13 @@ export class OpenAiEmbeddingProvider {
     const cleanTexts = texts.map(truncateText);
     const embeddings: (number[] | null)[] = new Array(texts.length).fill(null);
 
-    try {
-      for (
-        let offset = 0;
-        offset < cleanTexts.length;
-        offset += EMBEDDING_BATCH_SIZE
-      ) {
-        const batch = cleanTexts.slice(offset, offset + EMBEDDING_BATCH_SIZE);
+    for (
+      let offset = 0;
+      offset < cleanTexts.length;
+      offset += EMBEDDING_BATCH_SIZE
+    ) {
+      const batch = cleanTexts.slice(offset, offset + EMBEDDING_BATCH_SIZE);
+      try {
         const response = await axios.post(
           openAiEmbeddingsUrl(),
           {
@@ -90,23 +94,16 @@ export class OpenAiEmbeddingProvider {
         }>) {
           embeddings[offset + item.index] = item.embedding;
         }
+      } catch (error: unknown) {
+        logger.error(
+          `OpenAiEmbeddingProvider.generateBatchEmbeddings batch offset=${offset} error: ${formatOpenAiError(error)}`
+        );
       }
-
-      logger.info(
-        `OpenAiEmbeddingProvider: Generated ${embeddings.filter(Boolean).length}/${texts.length} embeddings`
-      );
-      return embeddings;
-    } catch (error: unknown) {
-      const err = error as {
-        response?: { data?: { error?: { message?: string } } };
-        message?: string;
-      };
-      logger.error(
-        `OpenAiEmbeddingProvider.generateBatchEmbeddings error: ${
-          err.response?.data?.error?.message || err.message
-        }`
-      );
-      return texts.map(() => null);
     }
+
+    logger.info(
+      `OpenAiEmbeddingProvider: Generated ${embeddings.filter(Boolean).length}/${texts.length} embeddings`
+    );
+    return embeddings;
   }
 }

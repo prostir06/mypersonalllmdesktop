@@ -1,4 +1,7 @@
 jest.mock('axios');
+jest.mock('dns/promises', () => ({
+  lookup: jest.fn(),
+}));
 jest.mock('../logger', () => ({
   info: jest.fn(),
   error: jest.fn(),
@@ -6,25 +9,41 @@ jest.mock('../logger', () => ({
 }));
 
 import axios from 'axios';
+import dns from 'dns/promises';
 import { resolveOllamaEmbeddingsUrl } from '../utils/ollamaEmbeddingsUrl';
 import { OllamaEmbeddingProvider } from '../services/embeddings/OllamaEmbeddingProvider';
 import { UrlNotAllowedError } from '../utils/urlAllowlist';
 
 const mockedAxios = axios as unknown as { post: jest.Mock };
+const mockedDns = dns as unknown as { lookup: jest.Mock };
 
 describe('ollamaEmbeddingsUrl', () => {
-  it('derives embeddings URL from chat completions host', () => {
-    expect(
+  const prevAllowlist = process.env.OLLAMA_URL_ALLOWLIST;
+
+  afterEach(() => {
+    if (prevAllowlist === undefined) delete process.env.OLLAMA_URL_ALLOWLIST;
+    else process.env.OLLAMA_URL_ALLOWLIST = prevAllowlist;
+    mockedDns.lookup.mockReset();
+  });
+
+  it('derives /api/embed URL asynchronously from chat completions host', async () => {
+    await expect(
       resolveOllamaEmbeddingsUrl(
         'http://127.0.0.1:11434/v1/chat/completions'
       )
-    ).toBe('http://127.0.0.1:11434/api/embed');
+    ).resolves.toBe('http://127.0.0.1:11434/api/embed');
   });
 
-  it('rejects disallowed hosts', () => {
-    expect(() =>
+  it('rejects disallowed hosts and DNS-rebound metadata IPs', async () => {
+    await expect(
       resolveOllamaEmbeddingsUrl('http://169.254.169.254/v1/chat/completions')
-    ).toThrow(UrlNotAllowedError);
+    ).rejects.toThrow(UrlNotAllowedError);
+
+    process.env.OLLAMA_URL_ALLOWLIST = 'evil.lan';
+    mockedDns.lookup.mockResolvedValue([{ address: '169.254.169.254', family: 4 }]);
+    await expect(
+      resolveOllamaEmbeddingsUrl('http://evil.lan:11434/v1/chat/completions')
+    ).rejects.toThrow(UrlNotAllowedError);
   });
 });
 

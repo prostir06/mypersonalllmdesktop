@@ -83,25 +83,30 @@ function hasAnthropicKey(row: { anthropicApiKeyEnc?: string | null }): boolean {
   return Boolean(row.anthropicApiKeyEnc && row.anthropicApiKeyEnc.length > 0);
 }
 
+import type { PreloadedUserSettings } from './providers/resolveProviderKey';
+
 /** GET public subset — never returns key material */
-export async function toPublicSettingsAsync(row: {
-  defaultModel: string;
-  temperature: unknown;
-  maxTokens: number;
-  defaultProvider: string;
-  defaultOllamaHost: string | null;
-  systemPrompt: string;
-  toolsEnabled?: boolean | null;
-  openaiApiKeyEnc?: string | null;
-  geminiApiKeyEnc?: string | null;
-  anthropicApiKeyEnc?: string | null;
-  userId?: number;
-}) {
+export async function toPublicSettingsAsync(
+  row: {
+    defaultModel?: string;
+    temperature?: unknown;
+    maxTokens?: number;
+    defaultProvider?: string | null;
+    defaultOllamaHost?: string | null;
+    systemPrompt?: string | null;
+    toolsEnabled?: boolean | null;
+    openaiApiKeyEnc?: string | null;
+    geminiApiKeyEnc?: string | null;
+    anthropicApiKeyEnc?: string | null;
+    userId?: number;
+  },
+  preloadedSettings?: PreloadedUserSettings
+) {
   const base = {
-    default_model: row.defaultModel,
-    temperature: numTemp(row.temperature),
-    max_tokens: row.maxTokens,
-    default_provider: row.defaultProvider,
+    default_model: row.defaultModel || defaultOpenAiModel(),
+    temperature: row.temperature !== undefined ? numTemp(row.temperature) : 0.7,
+    max_tokens: typeof row.maxTokens === 'number' ? row.maxTokens : 4096,
+    default_provider: row.defaultProvider || 'openai',
     default_ollama_host: row.defaultOllamaHost || FALLBACK_OLLAMA,
     system_prompt: row.systemPrompt ?? '',
     tools_enabled: Boolean(row.toolsEnabled ?? true),
@@ -112,7 +117,10 @@ export async function toPublicSettingsAsync(row: {
   };
 
   if (row.userId != null) {
-    const ctx = await resolveEmbeddingContext(row.userId);
+    const ctx =
+      preloadedSettings !== undefined
+        ? await resolveEmbeddingContext(row.userId, preloadedSettings)
+        : await resolveEmbeddingContext(row.userId);
     base.rag_embedding_mode = embeddingContextToRagMode(ctx);
   }
 
@@ -164,7 +172,7 @@ export async function getSettingsForUser(userId: number | undefined) {
       where: { userId },
     });
     if (!row) return defaults;
-    return toPublicSettingsAsync({ ...row, userId });
+    return toPublicSettingsAsync({ ...row, userId }, row);
   } catch (dbError: unknown) {
     const message = dbError instanceof Error ? dbError.message : String(dbError);
     logger.warn(`Settings GET failed, falling back to defaults: ${message}`);

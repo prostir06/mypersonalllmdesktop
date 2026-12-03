@@ -2,6 +2,7 @@ import {
   assertAllowedHttpUrl,
   assertAllowedHttpUrlWithDns,
   isUnsafeResolvedAddress,
+  UrlNotAllowedError,
 } from '../utils/urlAllowlist';
 
 jest.mock('dns/promises', () => ({
@@ -63,6 +64,24 @@ describe('assertAllowedHttpUrl', () => {
       assertAllowedHttpUrl('http://ollama.lan:11434/api/tags').hostname
     ).toBe('ollama.lan');
   });
+
+  it('rejects URLs containing embedded credentials', () => {
+    expect(() =>
+      assertAllowedHttpUrl('http://user:pass@localhost:11434/api/tags')
+    ).toThrow(UrlNotAllowedError);
+    expect(() =>
+      assertAllowedHttpUrl('http://user@127.0.0.1:11434/api/tags')
+    ).toThrow(UrlNotAllowedError);
+  });
+
+  it('rejects IPv4-mapped IPv6 metadata and unspecified literal URLs', () => {
+    expect(() =>
+      assertAllowedHttpUrl('http://[::ffff:169.254.169.254]/latest/meta-data')
+    ).toThrow(UrlNotAllowedError);
+    expect(() =>
+      assertAllowedHttpUrl('http://[::ffff:0.0.0.0]:11434/')
+    ).toThrow(UrlNotAllowedError);
+  });
 });
 
 describe('assertAllowedHttpUrlWithDns', () => {
@@ -97,10 +116,19 @@ describe('assertAllowedHttpUrlWithDns', () => {
 });
 
 describe('isUnsafeResolvedAddress', () => {
-  it('flags link-local and unspecified', () => {
+  it('flags link-local and unspecified while keeping loopback allowed', () => {
     expect(isUnsafeResolvedAddress('169.254.1.1')).toBe(true);
     expect(isUnsafeResolvedAddress('0.0.0.0')).toBe(true);
     expect(isUnsafeResolvedAddress('fe80::1')).toBe(true);
     expect(isUnsafeResolvedAddress('192.168.0.1')).toBe(false);
+    expect(isUnsafeResolvedAddress('127.0.0.1')).toBe(false);
+    expect(isUnsafeResolvedAddress('::1')).toBe(false);
+  });
+
+  it('blocks dotted and hex IPv4-mapped IPv6 cloud metadata and unspecified addresses', () => {
+    expect(isUnsafeResolvedAddress('::ffff:169.254.169.254')).toBe(true);
+    expect(isUnsafeResolvedAddress('::ffff:a9fe:a9fe')).toBe(true);
+    expect(isUnsafeResolvedAddress('::ffff:0.0.0.0')).toBe(true);
+    expect(isUnsafeResolvedAddress('::ffff:0:0')).toBe(true);
   });
 });

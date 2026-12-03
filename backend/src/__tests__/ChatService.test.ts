@@ -1545,4 +1545,77 @@ describe('ChatService', () => {
       expect(saved.id).toBe(301);
     });
   });
+
+  describe('v22 single-read settings & MAX_SYSTEM_CONTEXT_CHARS budget', () => {
+    it('loads prisma.userSettings.findUnique only once during prepareMessages', async () => {
+      mockedPrisma.conversation.findFirst.mockResolvedValue({ id: 10 });
+      mockedPrisma.message.findMany.mockResolvedValue([]);
+      mockedPrisma.userSettings.findUnique.mockResolvedValue({
+        defaultModel: 'gpt-4o-mini',
+        temperature: 0.7,
+        maxTokens: 2048,
+        defaultProvider: 'openai',
+        defaultOllamaHost: null,
+        systemPrompt: 'Single read prompt',
+        toolsEnabled: true,
+        openaiApiKeyEnc: null,
+        geminiApiKeyEnc: null,
+        anthropicApiKeyEnc: null,
+      });
+      mockedResolveCtx.mockResolvedValue({ provider: 'none' });
+
+      await ChatService.prepareMessages({
+        userId: 1,
+        conversationId: 10,
+        message: 'hello',
+        provider: 'openai',
+      });
+
+      expect(mockedPrisma.userSettings.findUnique).toHaveBeenCalledTimes(1);
+    });
+
+    it('enforces MAX_SYSTEM_CONTEXT_CHARS, syncs RAG sources to included chunks, and budgets attachments proportionally', async () => {
+      const prevBudget = process.env.MAX_SYSTEM_CONTEXT_CHARS;
+      process.env.MAX_SYSTEM_CONTEXT_CHARS = '4000';
+      try {
+        mockedPrisma.userSettings.findUnique.mockResolvedValue(null);
+        mockedEmbed.isAvailable.mockReturnValue(true);
+        mockedEmbed.generateEmbedding.mockResolvedValue([0.1]);
+        mockedResolveCtx.mockResolvedValue({ provider: 'openai', openaiKey: 'sk-1' });
+        mockedEmbed.findRelevantChunks.mockResolvedValue([
+          { content: 'R1_' + 'A'.repeat(1800), filename: 'first.pdf', similarity: 0.91 },
+          { content: 'R2_' + 'B'.repeat(2800), filename: 'second.pdf', similarity: 0.82 },
+        ]);
+
+        const result = await buildSystemContext(
+          1,
+          {
+            ragEnabled: true,
+            attachments: [
+              { filename: 'att1.txt', content: 'X'.repeat(5000) },
+              { filename: 'att2.txt', content: 'Y'.repeat(5000) },
+            ],
+          },
+          'question'
+        );
+
+        const totalChars = result.messages.reduce(
+          (sum, m) => sum + (typeof m.content === 'string' ? m.content.length : 0),
+          0
+        );
+        expect(totalChars).toBeLessThanOrEqual(4000);
+        expect(result.sources).toEqual([{ filename: 'first.pdf', similarity: 0.91 }]);
+
+        const attachMsg = result.messages.find(
+          (m) => typeof m.content === 'string' && m.content.includes('att1.txt')
+        );
+        expect(attachMsg).toBeDefined();
+        expect(attachMsg?.content).toContain('att2.txt');
+        expect(attachMsg?.content).toContain('</untrusted_document>');
+      } finally {
+        if (prevBudget === undefined) delete process.env.MAX_SYSTEM_CONTEXT_CHARS;
+        else process.env.MAX_SYSTEM_CONTEXT_CHARS = prevBudget;
+      }
+    });
+  });
 });

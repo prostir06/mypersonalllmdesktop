@@ -43,7 +43,7 @@ describe('hybridFuse', () => {
     );
 
     expect(fused).toHaveLength(1);
-    expect(fused[0].score).toBeCloseTo(0.8 * 0.7 + 1 * 0.3, 5);
+    expect(fused[0].score).toBeCloseTo(0.8 * 0.75 + 1 * 0.25, 5);
   });
 
   it('includes fts-only rows when vector misses them', () => {
@@ -63,8 +63,51 @@ describe('hybridFuse', () => {
       expect.objectContaining({
         key: '2',
         content: 'keyword only',
-        score: 0.3,
+        score: 0.25,
       }),
     ]);
+  });
+
+  it('does not penalize vector hits when ftsRows is empty', () => {
+    const fused = hybridFuse(
+      [
+        {
+          key: '1',
+          content: 'vector hit',
+          filename: 'a.txt',
+          similarity: 0.3,
+        },
+      ],
+      []
+    );
+
+    expect(fused).toHaveLength(1);
+    expect(fused[0].score).toBeCloseTo(0.3, 5);
+    expect(fused[0].score).toBeGreaterThanOrEqual(0.25);
+  });
+
+  it('preserves vector-only chunk score when ftsRows only matches other chunks', () => {
+    const fused = hybridFuse(
+      [
+        {
+          key: '1',
+          content: 'vector only',
+          filename: 'a.txt',
+          similarity: 0.3,
+        },
+      ],
+      [
+        {
+          key: '99',
+          content: 'other chunk',
+          filename: 'b.txt',
+          rank: 0.9,
+        },
+      ]
+    );
+
+    const vectorOnly = fused.find((r) => r.key === '1');
+    expect(vectorOnly?.score).toBeCloseTo(0.3, 5);
+    expect(vectorOnly?.score).toBeGreaterThanOrEqual(0.25);
   });
 });

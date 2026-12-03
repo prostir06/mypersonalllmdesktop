@@ -38,6 +38,10 @@ describe('pgvector integration', () => {
   }, 180_000);
 
   afterAll(async () => {
+    if (process.env.DATABASE_URL) {
+      const { disconnectPrisma } = await import('../../config/prisma');
+      await disconnectPrisma();
+    }
     await container?.stop();
   });
 
@@ -133,5 +137,114 @@ describe('pgvector integration', () => {
     );
     const found = await findRelevantChunks(vector, user.id, [doc.id], 5, {}, 'openai', 'marker');
     expect(found.some((row) => row.content.includes('hybrid marker'))).toBe(true);
+  });
+
+  it('queryVectorRows orders 768-dim cosine similarity and isolates tenant and embeddingProvider', async () => {
+    const { prisma } = await import('../../config/prisma');
+    const { queryVectorRows } = await import('../../services/embeddings/vectorSearch');
+
+    const [userA, userB] = await Promise.all([
+      prisma.user.create({
+        data: { name: 'vecA', email: `vecA-${Date.now()}@test.local`, password: 'x' },
+      }),
+      prisma.user.create({
+        data: { name: 'vecB', email: `vecB-${Date.now()}@test.local`, password: 'x' },
+      }),
+    ]);
+
+    const [docOpenAiA, docOllamaA, docOpenAiB] = await Promise.all([
+      prisma.document.create({
+        data: {
+          userId: userA.id,
+          filename: 'openai-a.txt',
+          fileType: 'text/plain',
+          fileSize: 10,
+          status: 'ready',
+          embeddingProvider: 'openai',
+        },
+      }),
+      prisma.document.create({
+        data: {
+          userId: userA.id,
+          filename: 'ollama-a.txt',
+          fileType: 'text/plain',
+          fileSize: 10,
+          status: 'ready',
+          embeddingProvider: 'ollama',
+        },
+      }),
+      prisma.document.create({
+        data: {
+          userId: userB.id,
+          filename: 'openai-b.txt',
+          fileType: 'text/plain',
+          fileSize: 10,
+          status: 'ready',
+          embeddingProvider: 'openai',
+        },
+      }),
+    ]);
+
+    const closeVec = Array.from({ length: 768 }, (_, i) => (i === 0 ? 1 : 0));
+    const farVec = Array.from({ length: 768 }, (_, i) => (i === 0 ? 0.2 : i === 1 ? 0.98 : 0));
+
+    await prisma.$executeRawUnsafe(
+      `INSERT INTO document_chunks (document_id, chunk_index, content, embedding)
+       VALUES ($1, 0, 'closest match', $4::vector),
+              ($1, 1, 'farther match', $5::vector),
+              ($2, 0, 'wrong provider', $4::vector),
+              ($3, 0, 'other tenant', $4::vector)`,
+      docOpenAiA.id,
+      docOllamaA.id,
+      docOpenAiB.id,
+      `[${closeVec.join(',')}]`,
+      `[${farVec.join(',')}]`
+    );
+
+    const rows = await queryVectorRows(closeVec, userA.id, [], 5, 'openai');
+    expect(rows.map((r) => r.content)).toEqual(['closest match', 'farther match']);
+    expect(Number(rows[0].similarity)).toBeGreaterThan(Number(rows[1].similarity));
+  });
+
+  it('queryFtsRows matches multi-word Ukrainian OR queries against content_tsv', async () => {
+    const { prisma } = await import('../../config/prisma');
+    const { queryFtsRows } = await import('../../services/embeddings/ftsSearch');
+
+    const user = await prisma.user.create({
+      data: { name: 'ftsUk', email: `ftsUk-${Date.now()}@test.local`, password: 'x' },
+    });
+    const doc = await prisma.document.create({
+      data: {
+        userId: user.id,
+        filename: 'budget-ua.txt',
+        fileType: 'text/plain',
+        fileSize: 20,
+        status: 'ready',
+      },
+    });
+
+    await prisma.documentChunk.createMany({
+      data: [
+        {
+          documentId: doc.id,
+          chunkIndex: 0,
+          content: 'Фінансовий бюджет проєкту затверджено на наступний квартал',
+        },
+        {
+          documentId: doc.id,
+          chunkIndex: 1,
+          content: 'Технічна специфікація серверного обладнання',
+        },
+      ],
+    });
+
+    const rows = await queryFtsRows(
+      'Який бюджет компанії у 2099 році?',
+      user.id,
+      [doc.id],
+      5
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].content).toContain('бюджет');
   });
 });

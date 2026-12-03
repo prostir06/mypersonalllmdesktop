@@ -331,6 +331,29 @@ describe('DocumentService (Prisma)', () => {
       );
     });
 
+    it('cleans up temp upload when prisma.document.create fails', async () => {
+      const nodeFs = require('fs') as typeof import('fs');
+      mockedPrisma.document.create.mockRejectedValueOnce(new Error('db create failed'));
+
+      await expect(
+        DocumentService.acceptUpload(
+          {
+            originalname: 'orphan.txt',
+            mimetype: 'text/plain',
+            size: 6,
+            buffer: Buffer.from('orphan', 'utf-8'),
+          },
+          1,
+          () => true
+        )
+      ).rejects.toThrow('db create failed');
+
+      const createdStagingPath =
+        mockedPrisma.document.create.mock.calls[0]?.[0]?.data?.stagingPath as string | undefined;
+      expect(createdStagingPath).toBeTruthy();
+      expect(nodeFs.existsSync(createdStagingPath!)).toBe(false);
+    });
+
     it('rejects files over MAX_FILE_SIZE before create', async () => {
       const prev = process.env.MAX_FILE_SIZE;
       process.env.MAX_FILE_SIZE = '5';

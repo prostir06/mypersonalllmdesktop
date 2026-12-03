@@ -159,6 +159,30 @@ describe('Models API (Prisma)', () => {
     expect(mockedPrisma.llmModel.update).not.toHaveBeenCalled();
   });
 
+  it('PUT /:id preserves existing non-openai provider when provider is omitted from body', async () => {
+    const anthropicRow = {
+      ...sampleRow,
+      provider: 'anthropic',
+      modelId: 'claude-sonnet-4-5',
+    };
+    mockedPrisma.llmModel.findFirst.mockResolvedValue(anthropicRow);
+    mockedPrisma.llmModel.update.mockResolvedValue({
+      ...anthropicRow,
+      name: 'Renamed Claude',
+      temperature: 0.3,
+    });
+
+    const res = await request(app)
+      .put('/api/models/3')
+      .set('Authorization', `Bearer ${tokenFor(9)}`)
+      .send({ name: 'Renamed Claude', temperature: 0.3 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.provider).toBe('anthropic');
+    const updateArg = mockedPrisma.llmModel.update.mock.calls[0][0];
+    expect(updateArg.data.provider).toBeUndefined();
+  });
+
   it('PUT /:id returns 400 for non-digit id', async () => {
     const res = await request(app)
       .put('/api/models/abc')

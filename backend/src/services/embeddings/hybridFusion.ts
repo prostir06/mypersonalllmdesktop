@@ -32,9 +32,20 @@ export function normalizeFtsRanks<T extends { rank: number }>(rows: T[]): T[] {
 export function hybridFuse(
   vectorRows: HybridVectorRow[],
   ftsRows: HybridFtsRow[],
-  alpha = 0.7,
-  beta = 0.3
+  alpha = 0.75,
+  beta = 0.25
 ): HybridFusedRow[] {
+  if (ftsRows.length === 0) {
+    return vectorRows
+      .map((v) => ({
+        key: v.key,
+        content: v.content,
+        filename: v.filename,
+        score: v.similarity,
+      }))
+      .sort((a, b) => b.score - a.score);
+  }
+
   const byKey = new Map<string, HybridFusedRow>();
   const scaledFts = normalizeFtsRanks(ftsRows);
 
@@ -43,7 +54,7 @@ export function hybridFuse(
       key: v.key,
       content: v.content,
       filename: v.filename,
-      score: alpha * v.similarity,
+      score: v.similarity,
     });
   }
 
@@ -51,7 +62,12 @@ export function hybridFuse(
     const add = beta * f.rank;
     const existing = byKey.get(f.key);
     if (existing) {
-      existing.score += add;
+      if (add > 0) {
+        existing.score = Math.min(
+          1,
+          Math.max(existing.score, alpha * existing.score + add)
+        );
+      }
     } else {
       byKey.set(f.key, {
         key: f.key,

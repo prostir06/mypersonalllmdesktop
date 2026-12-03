@@ -1,6 +1,7 @@
 import prisma from '../../config/prisma';
 import logger from '../../logger';
 import { buildMessageFtsQuery } from '../../utils/messageFts';
+import { parsePositiveIntId } from '../../utils/parseId';
 import { ChatError } from './types';
 
 type FtsRow = {
@@ -17,8 +18,8 @@ function parseConversationId(conversationId?: number | string): number | null {
     return null;
   }
 
-  const parsed = Number(conversationId);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
+  const parsed = parsePositiveIntId(conversationId);
+  if (parsed == null) {
     throw new ChatError(400, 'Invalid conversationId');
   }
   return parsed;

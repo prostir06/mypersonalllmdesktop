@@ -36,7 +36,7 @@ describe('pruneExpired', () => {
     jest.clearAllMocks();
   });
 
-  it('deletes rows past expires_at', async () => {
+  it('deletes expired and old revoked refresh tokens plus expired tool actions', async () => {
     mocked.refreshToken.deleteMany.mockResolvedValue({ count: 2 });
     mocked.pendingToolAction.deleteMany.mockResolvedValue({ count: 1 });
     const now = new Date('2026-11-07T00:00:00.000Z');
@@ -46,7 +46,12 @@ describe('pruneExpired', () => {
       toolActions: 1,
     });
     expect(mocked.refreshToken.deleteMany).toHaveBeenCalledWith({
-      where: { expiresAt: { lt: now } },
+      where: {
+        OR: [
+          { expiresAt: { lt: now } },
+          { revokedAt: { lt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) } },
+        ],
+      },
     });
     expect(mocked.pendingToolAction.deleteMany).toHaveBeenCalledWith({
       where: { expiresAt: { lt: now } },

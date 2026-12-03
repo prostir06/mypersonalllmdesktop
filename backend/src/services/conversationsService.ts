@@ -1,4 +1,5 @@
 import prisma from '../config/prisma';
+import { parsePositiveIntId } from '../utils/parseId';
 
 type ConversationRow = {
   id: number;
@@ -10,8 +11,7 @@ type ConversationRow = {
 };
 
 export function parseConversationId(raw: string): number | null {
-  if (!/^\d+$/.test(raw)) return null;
-  return Number(raw);
+  return parsePositiveIntId(raw);
 }
 
 export function toListItem(row: {

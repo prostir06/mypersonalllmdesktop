@@ -212,7 +212,17 @@ async function streamGeminiMessage(
   }
 
   const ai = new GoogleGenAI({ apiKey });
-  const { contents, config } = buildGeminiPayload(messages, options);
+  const streamController = new AbortController();
+  const onParentAbort = () => {
+    streamController.abort(signal?.reason);
+  };
+  if (signal) {
+    signal.addEventListener('abort', onParentAbort, { once: true });
+  }
+  const { contents, config } = buildGeminiPayload(messages, {
+    ...options,
+    signal: streamController.signal,
+  });
 
   try {
     const requestStreamParams = {
@@ -253,9 +263,14 @@ async function streamGeminiMessage(
       const chunkText = chunk.text || '';
       if (chunkText) {
         fullText += chunkText;
-        invokeStreamTokenCallback(onChunk, chunkText, (msg) => {
-          logger.error(`Помилка в onChunk коллбеку: ${msg}`);
-        });
+        try {
+          invokeStreamTokenCallback(onChunk, chunkText, (msg) => {
+            logger.error(`Помилка в onChunk коллбеку: ${msg}`);
+          });
+        } catch (cbError: unknown) {
+          streamController.abort(cbError);
+          throw cbError;
+        }
       }
       const chunks = candidate?.groundingMetadata?.groundingChunks;
       if (Array.isArray(chunks) && chunks.length > 0) {
@@ -266,9 +281,14 @@ async function streamGeminiMessage(
     if (isSafetyBlocked) {
       const fallback = 'Відповідь заблоковано фільтрами безпеки Google Gemini.';
       if (!fullText && onChunk) {
-        invokeStreamTokenCallback(onChunk, fallback, (msg) => {
-          logger.error(`Помилка в onChunk коллбеку: ${msg}`);
-        });
+        try {
+          invokeStreamTokenCallback(onChunk, fallback, (msg) => {
+            logger.error(`Помилка в onChunk коллбеку: ${msg}`);
+          });
+        } catch (cbError: unknown) {
+          streamController.abort(cbError);
+          throw cbError;
+        }
       }
       fullText = fallback;
     }
@@ -284,6 +304,10 @@ async function streamGeminiMessage(
     };
   } catch (error: unknown) {
     mapGeminiError(error, 'Gemini stream error', 'Помилка стрімінгу Gemini');
+  } finally {
+    if (signal) {
+      signal.removeEventListener('abort', onParentAbort);
+    }
   }
 }
 

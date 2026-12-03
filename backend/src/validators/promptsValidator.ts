@@ -1,4 +1,5 @@
 import { body, param } from 'express-validator';
+import { PG_INT4_MAX } from '../utils/parseId';
 import { handleValidationErrors } from './settingsValidator';
 
 export const validatePromptCreate = [
@@ -20,7 +21,7 @@ export const validatePromptCreate = [
 ];
 
 export const validatePromptUpdate = [
-  param('promptId').isInt({ min: 1 }).withMessage('Invalid prompt ID'),
+  param('promptId').isInt({ min: 1, max: PG_INT4_MAX }).withMessage('Invalid prompt ID'),
   body('title').optional().isString().trim().notEmpty().isLength({ max: 255 }),
   body('prompt').optional().isString().trim().notEmpty().isLength({ max: 8000 }),
   body('isPinned').optional().isBoolean(),
@@ -29,6 +30,6 @@ export const validatePromptUpdate = [
 ];
 
 export const validatePromptId = [
-  param('promptId').isInt({ min: 1 }).withMessage('Invalid prompt ID'),
+  param('promptId').isInt({ min: 1, max: PG_INT4_MAX }).withMessage('Invalid prompt ID'),
   handleValidationErrors,
 ];

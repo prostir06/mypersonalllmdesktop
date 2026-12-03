@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import logger from '../logger';
 import { jsonError } from '../utils/httpJson';
+import { parsePositiveIntId } from '../utils/parseId';
 import type { AuthRequest } from '../types/express';
 import { parseConversationId } from '../services/conversationsService';
 import {
@@ -21,8 +22,7 @@ type MemoryNoteRow = {
 };
 
 function parseNoteId(raw: string): number | null {
-  if (!/^\d+$/.test(raw)) return null;
-  return Number(raw);
+  return parsePositiveIntId(raw);
 }
 
 function toPublicMemoryNote(note: MemoryNoteRow) {

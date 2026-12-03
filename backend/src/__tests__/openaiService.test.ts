@@ -215,12 +215,16 @@ describe('openaiService (SDK)', () => {
       ).rejects.toThrow('Aborted');
     });
 
-    it('logs and rethrows non-abort onChunk errors', async () => {
+    it('logs, aborts stream controller, and rethrows non-abort onChunk errors', async () => {
+      const abortFn = jest.fn();
       async function* gen() {
         yield { choices: [{ delta: { content: 'A' } }] };
         yield { choices: [{ delta: { content: 'B' } }] };
       }
-      mockCreate.mockResolvedValueOnce(gen());
+      const streamObj = Object.assign(gen(), {
+        controller: { abort: abortFn },
+      });
+      mockCreate.mockResolvedValueOnce(streamObj);
       const onChunk = jest.fn().mockImplementation(() => {
         throw new Error('UI crash');
       });
@@ -233,6 +237,7 @@ describe('openaiService (SDK)', () => {
         )
       ).rejects.toThrow('UI crash');
       expect(onChunk).toHaveBeenCalledTimes(1);
+      expect(abortFn).toHaveBeenCalledTimes(1);
       expect(logger.error).toHaveBeenCalledWith(
         expect.stringContaining('UI crash')
       );

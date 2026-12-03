@@ -1,4 +1,5 @@
 import { body, param, query } from 'express-validator';
+import { PG_INT4_MAX } from '../utils/parseId';
 import { ALLOWED_PROVIDERS, handleValidationErrors } from './settingsValidator';
 
 export const validateChatSend = [
@@ -15,7 +16,9 @@ export const validateChatSend = [
     .isIn(ALLOWED_PROVIDERS)
     .withMessage('Invalid provider'),
   body('conversationId').optional({ nullable: true }),
-  body('options.regenerateFromMessageId').optional().isInt({ min: 1 }),
+  body('options.regenerateFromMessageId')
+    .optional()
+    .isInt({ min: 1, max: PG_INT4_MAX }),
   body('options.attachments').optional().isArray({ max: 5 }),
   body('options.attachments').custom((value: unknown) => {
     if (value == null) return true;
@@ -37,7 +40,7 @@ export const validateChatSend = [
 
 export const validateChatHistory = [
   param('conversationId')
-    .isInt({ min: 1 })
+    .isInt({ min: 1, max: PG_INT4_MAX })
     .withMessage('Invalid conversation ID'),
   handleValidationErrors,
 ];
@@ -49,6 +52,6 @@ export const validateChatSearch = [
     .notEmpty()
     .withMessage('Search query is required')
     .isLength({ max: 500 }),
-  query('conversationId').optional().isInt({ min: 1 }),
+  query('conversationId').optional().isInt({ min: 1, max: PG_INT4_MAX }),
   handleValidationErrors,
 ];

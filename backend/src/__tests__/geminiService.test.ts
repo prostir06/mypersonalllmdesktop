@@ -580,6 +580,10 @@ describe('geminiService', () => {
         name: 'StreamCallbackError',
         message: 'Callback UI glitch',
       });
+      const firstCallSignal = mockGenerateContentStream.mock.calls[0][0]?.config
+        ?.abortSignal as AbortSignal | undefined;
+      expect(firstCallSignal).toBeInstanceOf(AbortSignal);
+      expect(firstCallSignal?.aborted).toBe(true);
 
       // AbortError in onChunk is rethrown
       mockGenerateContentStream.mockResolvedValueOnce({

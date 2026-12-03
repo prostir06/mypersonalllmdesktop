@@ -36,10 +36,11 @@ const errorHandler = (
   }
 
   const statusCode = err.statusCode || 500;
+  const isClientError = statusCode >= 400 && statusCode < 500;
   const message =
-    process.env.NODE_ENV === 'production'
+    process.env.NODE_ENV === 'production' && !isClientError
       ? 'Internal Server Error'
-      : err.message;
+      : err.message || 'Internal Server Error';
 
   res.status(statusCode).json({
     error: message,

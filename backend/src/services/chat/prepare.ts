@@ -1,6 +1,11 @@
 import prisma from '../../config/prisma';
+import logger from '../../logger';
 import { assertChatImage } from '../../utils/chatImage';
-import { resolveProviderKeyDetail } from '../providers/resolveProviderKey';
+import { parsePositiveIntId } from '../../utils/parseId';
+import {
+  resolveProviderKeyDetail,
+  type PreloadedUserSettings,
+} from '../providers/resolveProviderKey';
 import {
   linearHistoryUpTo,
   toProviderMessages,
@@ -9,7 +14,7 @@ import { loadAllRawMessages, loadRecentMessages } from './history';
 import { ensureConversationId } from './ownership';
 import { buildSystemContext, buildDateTimeMessage } from './systemContext';
 import { clampGeneration, pickAllowedOptions } from './generationOptions';
-import { getSettingsForUser } from '../settingsService';
+import { defaultSettings, toPublicSettingsAsync } from '../settingsService';
 import { defaultModelFor } from '../../config/models';
 import { loadOllamaShowCapabilities } from '../ollama/showCapabilities';
 import { readToolsOverride, resolveToolsEnabled } from './toolMode';
@@ -33,12 +38,7 @@ export type PreparedMessages = {
 };
 
 function regenerateMessageId(options: ChatOptions): number | undefined {
-  const candidate = options.regenerateFromMessageId;
-  return typeof candidate === 'number' &&
-    Number.isInteger(candidate) &&
-    candidate > 0
-    ? candidate
-    : undefined;
+  return parsePositiveIntId(options.regenerateFromMessageId) ?? undefined;
 }
 
 function activeBranchIds(
@@ -107,7 +107,24 @@ async function providerHistory(
 
 export async function prepareMessages(input: SendInput): Promise<PreparedMessages> {
   const allowed = pickAllowedOptions({ ...(input.options || {}) } as Record<string, unknown>);
-  const settings = await getSettingsForUser(input.userId);
+  let preloadedSettings: PreloadedUserSettings = null;
+  if (input.userId) {
+    try {
+      preloadedSettings = await prisma.userSettings.findUnique({
+        where: { userId: input.userId },
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.warn(`User settings preload skipped: ${message}`);
+      preloadedSettings = null;
+    }
+  }
+  const settings = preloadedSettings
+    ? await toPublicSettingsAsync(
+        { ...preloadedSettings, userId: input.userId },
+        preloadedSettings
+      )
+    : defaultSettings();
   const generation = clampGeneration(
     { temperature: settings.temperature, max_tokens: settings.max_tokens },
     { temperature: allowed.temperature, max_tokens: allowed.max_tokens }
@@ -157,7 +174,8 @@ export async function prepareMessages(input: SendInput): Promise<PreparedMessage
         activeModel: input.model || defaultModelFor(input.provider),
       },
       input.message,
-      convId
+      convId,
+      preloadedSettings
     ),
   ]);
   const { messages: systemMessages, sources, ragStatus } = systemContextResult;
@@ -165,7 +183,11 @@ export async function prepareMessages(input: SendInput): Promise<PreparedMessage
 
   if (options.image) delete options.image;
 
-  const resolvedKey = await resolveProviderKeyDetail(input.userId, input.provider);
+  const resolvedKey = await resolveProviderKeyDetail(
+    input.userId,
+    input.provider,
+    preloadedSettings
+  );
   if (resolvedKey.key) options.apiKey = resolvedKey.key;
   options.sharedKey = resolvedKey.shared;
 
