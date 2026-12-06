@@ -4,31 +4,52 @@ import {
 } from '../utils/requestAbort';
 
 function fakePair() {
-  const listeners: Record<string, Array<() => void>> = {};
+  const reqListeners: Record<string, Array<() => void>> = {};
+  const resListeners: Record<string, Array<() => void>> = {};
+  const req = {
+    on: jest.fn((event: string, cb: () => void) => {
+      (reqListeners[event] ||= []).push(cb);
+    }),
+    off: jest.fn((event: string, cb: () => void) => {
+      reqListeners[event] = (reqListeners[event] || []).filter((fn) => fn !== cb);
+    }),
+  };
   const res = {
     writableEnded: false,
-    on: (event: string, cb: () => void) => {
-      (listeners[event] ||= []).push(cb);
-    },
+    on: jest.fn((event: string, cb: () => void) => {
+      (resListeners[event] ||= []).push(cb);
+    }),
+    off: jest.fn((event: string, cb: () => void) => {
+      resListeners[event] = (resListeners[event] || []).filter((fn) => fn !== cb);
+    }),
   };
-  const req = { on: jest.fn() };
-  return { req, res, listeners };
+  return { req, res, reqListeners, resListeners };
 }
 
 describe('requestAbort', () => {
   it('aborts when the response closes before it finishes', () => {
-    const { req, res, listeners } = fakePair();
-    const signal = bindClientAbortSignal(req as any, res as any);
-    listeners.close.forEach((cb) => cb());
+    const { req, res, resListeners } = fakePair();
+    const signal = bindClientAbortSignal(req, res);
+    resListeners.close.forEach((cb) => cb());
     expect(signal.aborted).toBe(true);
-    expect(req.on).not.toHaveBeenCalled();
   });
 
-  it('does not abort when the response already finished', () => {
-    const { req, res, listeners } = fakePair();
+  it('aborts when the request emits aborted', () => {
+    const { req, res, reqListeners } = fakePair();
+    const signal = bindClientAbortSignal(req, res);
+    expect(reqListeners.aborted?.length).toBe(1);
+    reqListeners.aborted.forEach((cb) => cb());
+    expect(signal.aborted).toBe(true);
+  });
+
+  it('does not abort when the response already finished and detaches listeners on finish', () => {
+    const { req, res, reqListeners, resListeners } = fakePair();
+    const signal = bindClientAbortSignal(req, res);
     res.writableEnded = true;
-    const signal = bindClientAbortSignal(req as any, res as any);
-    listeners.close.forEach((cb) => cb());
+    resListeners.finish.forEach((cb) => cb());
+    expect(reqListeners.aborted).toHaveLength(0);
+    expect(resListeners.close).toHaveLength(0);
+    expect(resListeners.finish).toHaveLength(0);
     expect(signal.aborted).toBe(false);
   });
 

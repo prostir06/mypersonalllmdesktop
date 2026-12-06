@@ -2,7 +2,12 @@ import { PrismaClient } from '../generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+const globalForPrisma = globalThis as unknown as {
+  prisma?: PrismaClient;
+  prismaPool?: pg.Pool | null;
+};
+
+let activePool: pg.Pool | null = globalForPrisma.prismaPool ?? null;
 
 function createAdapter(): PrismaPg {
   const connectionString = process.env.DATABASE_URL;
@@ -19,23 +24,35 @@ function createAdapter(): PrismaPg {
       max,
       idleTimeoutMillis: 30_000,
     });
+    activePool = pool;
+    if (process.env.NODE_ENV !== 'production') {
+      globalForPrisma.prismaPool = pool;
+    }
     return new PrismaPg(pool);
   }
 
   return new PrismaPg({ connectionString });
 }
 
-const adapter = createAdapter();
-
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
-    adapter,
+    adapter: createAdapter(),
   });
 
 if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma;
+}
+
+export async function disconnectPrisma(): Promise<void> {
+  await prisma.$disconnect();
+  if (activePool) {
+    await activePool.end();
+    activePool = null;
+  }
+  globalForPrisma.prisma = undefined;
+  globalForPrisma.prismaPool = null;
 }
 
 export default prisma;

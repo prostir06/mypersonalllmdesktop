@@ -60,16 +60,22 @@ class DocumentService {
     const { originalname, mimetype, size, buffer, path: diskPath } = fileInfo;
     const tempPath = diskPath ?? await writeTempUpload(buffer!);
 
-    const doc = await prisma.document.create({
-      data: {
-        userId,
-        filename: originalname,
-        fileType: mimetype,
-        fileSize: size,
-        status: 'pending',
-        stagingPath: tempPath,
-      },
-    });
+    let doc;
+    try {
+      doc = await prisma.document.create({
+        data: {
+          userId,
+          filename: originalname,
+          fileType: mimetype,
+          fileSize: size,
+          status: 'pending',
+          stagingPath: tempPath,
+        },
+      });
+    } catch (createErr: unknown) {
+      await deleteTempUpload(tempPath);
+      throw createErr;
+    }
 
     const accepted = enqueue(async () => {
       try {

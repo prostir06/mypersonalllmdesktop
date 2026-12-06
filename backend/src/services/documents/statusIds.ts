@@ -1,3 +1,5 @@
+import { parsePositiveIntId } from '../../utils/parseId';
+
 /** Cap a status poll so one request cannot scan an arbitrary id list. */
 export const MAX_DOCUMENT_STATUS_IDS = 50;
 
@@ -19,8 +21,8 @@ export function parseDocumentStatusIds(raw: unknown): number[] | null {
   const seen = new Set<number>();
   for (const part of parts) {
     if (!/^[1-9]\d*$/.test(part)) return null;
-    const id = Number(part);
-    if (!Number.isSafeInteger(id)) return null;
+    const id = parsePositiveIntId(part);
+    if (id == null) return null;
     if (seen.has(id)) continue;
     seen.add(id);
     ids.push(id);

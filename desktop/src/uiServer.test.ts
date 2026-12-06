@@ -3,18 +3,24 @@ import fs from 'fs';
 import http from 'http';
 import os from 'os';
 import path from 'path';
-import { afterEach, describe, it } from 'node:test';
+import { after, afterEach, describe, it } from 'node:test';
+import { ARTIFACT_SANDBOX_CSP, UI_CSP } from './security';
 import { resolveProxyTarget, startUiServer, type UiServer } from './uiServer';
 
 const BACKEND = 'http://127.0.0.1:5000';
 
+const tempDirs: string[] = [];
+
 function makeUiRoot(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-server-'));
+  tempDirs.push(dir);
   fs.writeFileSync(path.join(dir, 'index.html'), '<html>ok</html>');
   return dir;
 }
 
-function get(url: string): Promise<{ status: number; body: string }> {
+function get(
+  url: string
+): Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }> {
   return new Promise((resolve, reject) => {
     const req = http.get(url, (res) => {
       const chunks: Buffer[] = [];
@@ -23,10 +29,34 @@ function get(url: string): Promise<{ status: number; body: string }> {
         resolve({
           status: res.statusCode || 0,
           body: Buffer.concat(chunks).toString('utf8'),
+          headers: res.headers,
         });
       });
     });
     req.on('error', reject);
+  });
+}
+
+function getRawPath(
+  port: number,
+  rawPath: string
+): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      { hostname: '127.0.0.1', port, path: rawPath, method: 'GET' },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => {
+          resolve({
+            status: res.statusCode || 0,
+            body: Buffer.concat(chunks).toString('utf8'),
+          });
+        });
+      }
+    );
+    req.on('error', reject);
+    req.end();
   });
 }
 
@@ -46,11 +76,32 @@ describe('resolveProxyTarget', () => {
 
 describe('startUiServer', () => {
   const open: Array<() => Promise<void>> = [];
+  const backendServers: http.Server[] = [];
+
+  function trackBackend(backendServer: http.Server): void {
+    backendServers.push(backendServer);
+    open.push(
+      () =>
+        new Promise((resolve, reject) => {
+          backendServer.close((err) => (err ? reject(err) : resolve()));
+          backendServer.closeAllConnections?.();
+        })
+    );
+  }
 
   afterEach(async () => {
     while (open.length) {
       const close = open.pop();
       if (close) await close();
+    }
+  });
+
+  after(() => {
+    for (const backendServer of backendServers) {
+      backendServer.closeAllConnections?.();
+    }
+    for (const dir of tempDirs) {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 
@@ -70,7 +121,7 @@ describe('startUiServer', () => {
     assert.match(page.body, /ok/);
   });
 
-  it('returns 400 for a malformed path', async () => {
+  it('returns 400 for a malformed path or null byte', async () => {
     const errors: unknown[] = [];
     const original = console.error;
     console.error = (...args: unknown[]) => {
@@ -78,23 +129,91 @@ describe('startUiServer', () => {
     };
     try {
       const ui = await startServer();
-      const res = await get(`http://127.0.0.1:${ui.port}/%`);
-      assert.equal(res.status, 400);
+      const malformed = await get(`http://127.0.0.1:${ui.port}/%`);
+      assert.equal(malformed.status, 400);
+      const nullByte = await get(`http://127.0.0.1:${ui.port}/index.html%00.js`);
+      assert.equal(nullByte.status, 400);
       assert.equal(errors.length, 0);
     } finally {
       console.error = original;
     }
   });
 
+  it('returns 403 for sibling directory traversal', async () => {
+    const uiRoot = makeUiRoot();
+    const siblingDir = `${uiRoot}-secret`;
+    fs.mkdirSync(siblingDir, { recursive: true });
+    tempDirs.push(siblingDir);
+    fs.writeFileSync(path.join(siblingDir, 'secret.txt'), 'top-secret');
+
+    const ui = await startUiServer({ uiRoot, backendOrigin: BACKEND, port: 0 });
+    open.push(() => ui.close());
+
+    const encodedTraversal = await getRawPath(
+      ui.port,
+      `/%2e%2e/${path.basename(siblingDir)}/secret.txt`
+    );
+    assert.equal(encodedTraversal.status, 403);
+
+    const rawTraversal = await getRawPath(
+      ui.port,
+      `/../${path.basename(siblingDir)}/secret.txt`
+    );
+    assert.equal(rawTraversal.status, 403);
+  });
+
+  it('returns 404 for missing .js asset while serving 200 SPA fallback for routes and /dashboard?file=report.pdf', async () => {
+    const uiRoot = makeUiRoot();
+    fs.mkdirSync(path.join(uiRoot, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(uiRoot, 'assets', 'app.js'), 'console.log(1);');
+    fs.writeFileSync(
+      path.join(uiRoot, 'artifact-sandbox.html'),
+      '<!doctype html><html>sandbox</html>'
+    );
+
+    const ui = await startUiServer({ uiRoot, backendOrigin: BACKEND, port: 0 });
+    open.push(() => ui.close());
+
+    const missingJs = await get(`http://127.0.0.1:${ui.port}/assets/missing.js`);
+    assert.equal(missingJs.status, 404);
+    assert.equal(missingJs.body, 'Not found');
+
+    const existingJs = await get(`http://127.0.0.1:${ui.port}/assets/app.js`);
+    assert.equal(existingJs.status, 200);
+    assert.equal(existingJs.body, 'console.log(1);');
+    assert.equal(existingJs.headers['content-security-policy'], UI_CSP);
+
+    const sandboxHtml = await get(
+      `http://127.0.0.1:${ui.port}/artifact-sandbox.html`
+    );
+    assert.equal(sandboxHtml.status, 200);
+    assert.equal(
+      sandboxHtml.headers['content-security-policy'],
+      ARTIFACT_SANDBOX_CSP
+    );
+
+    const spaRoute = await get(`http://127.0.0.1:${ui.port}/chat/123`);
+    assert.equal(spaRoute.status, 200);
+    assert.match(spaRoute.body, /ok/);
+
+    const spaQueryWithDot = await get(
+      `http://127.0.0.1:${ui.port}/dashboard?file=report.pdf`
+    );
+    assert.equal(spaQueryWithDot.status, 200);
+    assert.match(spaQueryWithDot.body, /ok/);
+  });
+
   it('logs an unexpected request error and returns 500', async () => {
     const errors: unknown[][] = [];
     const originalError = console.error;
-    const fsMut = fs as unknown as { statSync: typeof fs.statSync };
-    const originalStat = fsMut.statSync;
+    const promisesMut = fs.promises as unknown as {
+      stat: typeof fs.promises.stat;
+    };
+    const originalStat = promisesMut.stat;
     console.error = (...args: unknown[]) => {
       errors.push(args);
     };
-    fsMut.statSync = () => {
+    promisesMut.stat = async () => {
       throw new Error('stat blew up');
     };
     try {
@@ -105,41 +224,65 @@ describe('startUiServer', () => {
       assert.equal(errors.length, 1);
       assert.match(String(errors[0][1]), /stat blew up/);
     } finally {
-      fsMut.statSync = originalStat;
+      promisesMut.stat = originalStat;
       console.error = originalError;
     }
   });
 
-  it('forwards X-Forwarded-* and aborts when the client drops', async () => {
+  it('proxies /api?ping=1, forwards X-Forwarded-*, and aborts SSE upstream within <200ms on client drop', async () => {
     const seen: Record<string, string | string[] | undefined> = {};
-    let upstreamClosed = false;
-    const backend = http.createServer((req, res) => {
+    let sseConnectedAt = 0;
+    let sseUpstreamClosedAt = 0;
+    let resolveSseClosed: (() => void) | null = null;
+    const sseClosedPromise = new Promise<void>((resolve) => {
+      resolveSseClosed = resolve;
+    });
+
+    const backendServer = http.createServer((req, res) => {
+      if (req.url === '/api?ping=1') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ pong: 1 }));
+        return;
+      }
       if (req.url === '/api/echo') {
         Object.assign(seen, req.headers);
         res.writeHead(200, { 'Content-Type': 'text/plain' });
         res.end('echo');
         return;
       }
-      req.on('close', () => {
-        upstreamClosed = true;
-      });
+      if (req.url === '/api/sse') {
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+        });
+        res.write(':ok\n\n');
+        res.on('close', () => {
+          sseUpstreamClosedAt = Date.now();
+          resolveSseClosed?.();
+        });
+        return;
+      }
+      res.writeHead(404).end();
     });
-    await new Promise<void>((resolve) => backend.listen(0, '127.0.0.1', resolve));
-    open.push(
-      () =>
-        new Promise((resolve, reject) => {
-          backend.close((err) => (err ? reject(err) : resolve()));
-        })
+    await new Promise<void>((resolve) =>
+      backendServer.listen(0, '127.0.0.1', resolve)
     );
-    const address = backend.address();
+    trackBackend(backendServer);
+
+    const address = backendServer.address();
     if (!address || typeof address === 'string') throw new Error('no backend port');
     const ui = await startUiServer({
       uiRoot: makeUiRoot(),
       backendOrigin: `http://127.0.0.1:${address.port}`,
       port: 0,
-      proxyHeadersTimeoutMs: 200,
+      proxyHeadersTimeoutMs: 500,
     });
     open.push(() => ui.close());
+
+    const ping = await get(`http://127.0.0.1:${ui.port}/api?ping=1`);
+    assert.equal(ping.status, 200);
+    assert.equal(ping.body, '{"pong":1}');
 
     const echoed = await get(`http://127.0.0.1:${ui.port}/api/echo`);
     assert.equal(echoed.status, 200);
@@ -147,42 +290,44 @@ describe('startUiServer', () => {
     assert.equal(typeof seen['x-forwarded-for'], 'string');
     assert.equal(typeof seen['x-forwarded-host'], 'string');
 
-    let hangSeen = false;
-    const previous = backend.listeners('request').slice();
-    backend.removeAllListeners('request');
-    backend.on('request', (req, res) => {
-      if (req.url === '/api/hang') {
-        hangSeen = true;
-        req.on('close', () => {
-          upstreamClosed = true;
-        });
-        return;
-      }
-      for (const listener of previous) {
-        (listener as (req: http.IncomingMessage, res: http.ServerResponse) => void)(req, res);
-      }
+    await new Promise<void>((resolve, reject) => {
+      const clientReq = http.get(
+        `http://127.0.0.1:${ui.port}/api/sse`,
+        (clientRes) => {
+          clientRes.once('data', () => {
+            sseConnectedAt = Date.now();
+            clientReq.destroy();
+            resolve();
+          });
+        }
+      );
+      clientReq.on('error', (err: NodeJS.ErrnoException) => {
+        if (err.code !== 'ECONNRESET') reject(err);
+      });
     });
-    const hang = http.get(`http://127.0.0.1:${ui.port}/api/hang`, () => {
-      throw new Error('hang should not answer');
-    });
-    hang.on('error', () => undefined);
-    await waitFor(() => hangSeen);
-    hang.destroy();
-    await waitFor(() => upstreamClosed);
+
+    await Promise.race([
+      sseClosedPromise,
+      new Promise<void>((_, reject) =>
+        setTimeout(() => reject(new Error('SSE upstream did not close in <200ms')), 200)
+      ),
+    ]);
+    const elapsed = sseUpstreamClosedAt - sseConnectedAt;
+    assert.ok(
+      elapsed < 200,
+      `Expected SSE upstream res.on("close") in <200ms, took ${elapsed}ms`
+    );
   });
 
   it('returns 502 when the backend does not answer in time', async () => {
-    const backend = http.createServer(() => {
+    const backendServer = http.createServer(() => {
       /* hang until the proxy times out */
     });
-    await new Promise<void>((resolve) => backend.listen(0, '127.0.0.1', resolve));
-    open.push(
-      () =>
-        new Promise((resolve, reject) => {
-          backend.close((err) => (err ? reject(err) : resolve()));
-        })
+    await new Promise<void>((resolve) =>
+      backendServer.listen(0, '127.0.0.1', resolve)
     );
-    const address = backend.address();
+    trackBackend(backendServer);
+    const address = backendServer.address();
     if (!address || typeof address === 'string') throw new Error('no backend port');
     const ui = await startUiServer({
       uiRoot: makeUiRoot(),
@@ -206,11 +351,3 @@ describe('startUiServer', () => {
     return ui;
   }
 });
-
-async function waitFor(ready: () => boolean): Promise<void> {
-  const start = Date.now();
-  while (!ready()) {
-    if (Date.now() - start > 1000) throw new Error('timed out waiting');
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
-}

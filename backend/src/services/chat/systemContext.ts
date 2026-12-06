@@ -1,17 +1,25 @@
 import prisma from '../../config/prisma';
 import logger from '../../logger';
+import type { PreloadedUserSettings } from '../../utils/openaiKeyResolver';
+import type { PackRagOptions } from '../../utils/packRelevantChunks';
 import EmbeddingService from '../EmbeddingService';
 import { resolveEmbeddingContext } from '../embeddings/resolveEmbeddingContext';
 import { buildMemorySystemMessages } from '../conversationMemoryService';
 import { buildUserMemorySystemMessages } from '../userMemoryService';
 import { buildSystemKnowledgeMessages } from '../systemKnowledge';
 import { sanitizeDocumentIds } from './ownership';
-import { parseSheetName } from './sheetContext';
 import type { ChatMessage, ChatOptions, RagSource, RagStatus } from './types';
 import { modelSupportsTools } from '../../utils/modelCapabilities';
 import { defaultModelFor } from '../../config/models';
 import WebSearchService from '../webSearch';
-import { UNTRUSTED_DOCUMENT_DISCLAIMER, wrapUntrustedDocument } from './untrusted';
+import {
+  buildBudgetedAttachments,
+  buildBudgetedRagText,
+  pushBudgetedMessage,
+  resolveMaxSystemContextChars,
+} from './contextBudget';
+
+export { resolveMaxSystemContextChars };
 
 export const ARTIFACT_FORMATTING_INSTRUCTION =
   '📄 ГЕНЕРАЦІЯ ДОКУМЕНТІВ WORD (DOCX АРТЕФАКТИ): Якщо користувач просить створити Word-документ (.docx), договір, офіційний лист, заяву, наказ або структурований звіт для завантаження у Word, оформи повний текст документа в окремому блоці коду ```docx ... ``` (всередині використовуй чистий Markdown: заголовки # / ## / ###, абзаци, марковані або нумеровані списки, таблиці |...|). Такий блок автоматично відкриється в бічній панелі артефактів із попереднім переглядом аркуша A4, можливістю редагування та кнопкою «Завантажити .docx».';
@@ -58,14 +66,22 @@ async function settled<T>(label: string, task: Promise<T>, fallback: T): Promise
   }
 }
 
-async function loadRagContext(
+async function fetchRawRagChunks(
   userId: number,
   options: ChatOptions,
   userMessage: string,
-  documentIds: number[]
-): Promise<{ messages: ChatMessage[]; sources: RagSource[]; ragStatus: RagStatus }> {
+  documentIds: number[],
+  ragMaxChars: number,
+  preloadedSettings?: PreloadedUserSettings
+): Promise<{
+  chunks: Array<{ content: string; filename: string; similarity?: number }>;
+  searchMethod: string;
+}> {
   let queryEmbedding: number[] | null = null;
-  const embedCtx = await resolveEmbeddingContext(userId);
+  const embedCtx =
+    preloadedSettings !== undefined
+      ? await resolveEmbeddingContext(userId, preloadedSettings)
+      : await resolveEmbeddingContext(userId);
   if (userMessage && EmbeddingService.isAvailable(embedCtx)) {
     queryEmbedding = await EmbeddingService.generateEmbedding(userMessage, embedCtx);
   }
@@ -73,21 +89,19 @@ async function loadRagContext(
   const activeProvider =
     queryEmbedding && embedCtx.provider !== 'none' ? embedCtx.provider : null;
   const trimmed = userMessage.trim();
+  const packOptions: PackRagOptions = {
+    ...(typeof options.requestId === 'string' ? { requestId: options.requestId } : {}),
+    ...(ragMaxChars < 6000 ? { maxChars: ragMaxChars } : {}),
+  };
   const relevantChunks = await EmbeddingService.findRelevantChunks(
     queryEmbedding,
     userId,
     documentIds,
     5,
-    typeof options.requestId === 'string' ? { requestId: options.requestId } : {},
+    packOptions,
     activeProvider,
     trimmed
   );
-
-  if (relevantChunks.length === 0) {
-    return { messages: [], sources: [], ragStatus: 'empty' };
-  }
-
-  const sources: RagSource[] = [];
   const searchMethod =
     queryEmbedding && trimmed
       ? `hybrid (${activeProvider})`
@@ -96,27 +110,7 @@ async function loadRagContext(
         : trimmed
           ? 'keyword (FTS)'
           : 'fallback';
-  const ragContextText = [
-    UNTRUSTED_DOCUMENT_DISCLAIMER,
-    `📄 КОНТЕКСТ З ЗАВАНТАЖЕНИХ ДОКУМЕНТІВ (${searchMethod}):`,
-    ...relevantChunks.map((c) => {
-      const sheet = parseSheetName(c.content);
-      sources.push({
-        filename: c.filename,
-        similarity: typeof c.similarity === 'number' ? c.similarity : undefined,
-        ...(sheet ? { sheet } : {}),
-      });
-      return wrapUntrustedDocument(c.filename, c.content);
-    }),
-  ].join('\n\n');
-  logger.info(
-    `RAG: Added ${relevantChunks.length} relevant chunks via ${searchMethod} for user ${userId}`
-  );
-  return {
-    messages: [{ role: 'system', content: ragContextText }],
-    sources,
-    ragStatus: 'ok',
-  };
+  return { chunks: relevantChunks, searchMethod };
 }
 
 async function loadWebContext(
@@ -137,7 +131,8 @@ export async function buildSystemContext(
   userId: number,
   options: ChatOptions = {},
   userMessage = '',
-  conversationId?: number
+  conversationId?: number,
+  preloadedSettings?: PreloadedUserSettings
 ): Promise<{
   messages: ChatMessage[];
   sources: RagSource[];
@@ -145,12 +140,15 @@ export async function buildSystemContext(
 }> {
   const systemMessages: ChatMessage[] = [];
   const sources: RagSource[] = [];
+  let remaining = resolveMaxSystemContextChars();
 
   if (options.includeDateTime === true) {
-    systemMessages.push(
+    remaining -= pushBudgetedMessage(
+      systemMessages,
       buildDateTimeMessage(
         typeof options.timezone === 'string' ? options.timezone : undefined
-      )
+      ),
+      remaining
     );
   }
 
@@ -169,21 +167,23 @@ export async function buildSystemContext(
   const conversationReady =
     typeof conversationId === 'number' && Number.isInteger(conversationId);
 
-  const [knowledgeMessages, settingsResult, pinnedResult, userMemoryMessages, memoryMessages, rag, web] =
+  const [knowledgeMessages, settingsResult, pinnedResult, userMemoryMessages, memoryMessages, web] =
     await Promise.all([
       settled(
         'System knowledge preamble skipped',
         buildSystemKnowledgeMessages(userId, userMessage, options),
         [] as ChatMessage[]
       ),
-      settled(
-        'System prompt load skipped',
-        prisma.userSettings.findUnique({
-          where: { userId },
-          select: { systemPrompt: true },
-        }),
-        null
-      ),
+      preloadedSettings !== undefined
+        ? Promise.resolve(preloadedSettings)
+        : settled(
+            'System prompt load skipped',
+            prisma.userSettings.findUnique({
+              where: { userId },
+              select: { systemPrompt: true },
+            }),
+            null
+          ),
       settled(
         'Pinned prompts load skipped',
         prisma.userPrompt.findMany({
@@ -205,17 +205,6 @@ export async function buildSystemContext(
             [] as ChatMessage[]
           )
         : Promise.resolve([] as ChatMessage[]),
-      ragEnabled
-        ? settled(
-            'RAG context fetch error',
-            loadRagContext(userId, options, userMessage, documentIds),
-            { messages: [] as ChatMessage[], sources: [] as RagSource[], ragStatus: 'error' as RagStatus }
-          )
-        : Promise.resolve({
-            messages: [] as ChatMessage[],
-            sources: [] as RagSource[],
-            ragStatus: 'skipped' as RagStatus,
-          }),
       webInline
         ? settled('Web search pre-search error', loadWebContext(userMessage), {
             messages: [] as ChatMessage[],
@@ -224,21 +213,85 @@ export async function buildSystemContext(
         : Promise.resolve({ messages: [] as ChatMessage[], sources: [] as RagSource[] }),
     ]);
 
-  systemMessages.push(...knowledgeMessages);
+  for (const msg of knowledgeMessages) {
+    remaining -= pushBudgetedMessage(systemMessages, msg, remaining);
+  }
   if (DOCX_TRIGGER_REGEX.test(userMessage)) {
-    systemMessages.push({ role: 'system', content: ARTIFACT_FORMATTING_INSTRUCTION });
+    remaining -= pushBudgetedMessage(
+      systemMessages,
+      { role: 'system', content: ARTIFACT_FORMATTING_INSTRUCTION },
+      remaining
+    );
   }
   if (settingsResult?.systemPrompt) {
-    systemMessages.push({ role: 'system', content: settingsResult.systemPrompt });
+    remaining -= pushBudgetedMessage(
+      systemMessages,
+      { role: 'system', content: settingsResult.systemPrompt },
+      remaining
+    );
   }
   if (pinnedResult.length > 0) {
     const pinnedBlock = pinnedResult.map((p) => p.prompt).join('\n\n---\n\n');
-    systemMessages.push({
-      role: 'system',
-      content: `📌 ЗАКРІПЛЕНІ ІНСТРУКЦІЇ:\n\n${pinnedBlock}`,
-    });
+    remaining -= pushBudgetedMessage(
+      systemMessages,
+      {
+        role: 'system',
+        content: `📌 ЗАКРІПЛЕНІ ІНСТРУКЦІЇ:\n\n${pinnedBlock}`,
+      },
+      remaining
+    );
   }
-  systemMessages.push(...userMemoryMessages, ...memoryMessages);
+  for (const msg of [...userMemoryMessages, ...memoryMessages]) {
+    remaining -= pushBudgetedMessage(systemMessages, msg, remaining);
+  }
+
+  let ragStatus: RagStatus = ragEnabled ? 'empty' : 'skipped';
+  const ragMaxChars = Math.min(6000, Math.max(0, remaining));
+  if (ragEnabled && ragMaxChars > 0) {
+    try {
+      const { chunks: relevantChunks, searchMethod } = await fetchRawRagChunks(
+        userId,
+        options,
+        userMessage,
+        documentIds,
+        ragMaxChars,
+        preloadedSettings
+      );
+      if (relevantChunks.length > 0) {
+        const built = buildBudgetedRagText(relevantChunks, searchMethod, remaining);
+        if (built.text) {
+          ragStatus = 'ok';
+          sources.push(...built.sources);
+          remaining -= pushBudgetedMessage(
+            systemMessages,
+            { role: 'system', content: built.text },
+            remaining
+          );
+          logger.info(
+            `RAG: Added ${built.sources.length} relevant chunks via ${searchMethod} for user ${userId}`
+          );
+        }
+      }
+    } catch (ragErr: unknown) {
+      ragStatus = 'error';
+      const message = ragErr instanceof Error ? ragErr.message : String(ragErr);
+      logger.warn(`RAG context fetch error: ${message}`);
+    }
+  }
+
+  if (web.messages.length > 0 && remaining > 0) {
+    let addedWeb = false;
+    for (const msg of web.messages) {
+      const used = pushBudgetedMessage(systemMessages, msg, remaining);
+      if (used > 0) {
+        remaining -= used;
+        addedWeb = true;
+      }
+    }
+    if (addedWeb) {
+      sources.push(...web.sources);
+    }
+  }
 
   const attachments = Array.isArray(options.attachments)
     ? options.attachments.filter(
@@ -249,19 +302,12 @@ export async function buildSystemContext(
           a.content.trim()
       )
     : [];
-  if (attachments.length > 0) {
-    const attachmentBlock = attachments
-      .map((a) => wrapUntrustedDocument(a.filename, a.content.trim()))
-      .join('\n\n');
-    systemMessages.push({
-      role: 'system',
-      content: `${UNTRUSTED_DOCUMENT_DISCLAIMER}\n\n${attachmentBlock}`,
-    });
+  if (attachments.length > 0 && remaining > 0) {
+    const content = buildBudgetedAttachments(attachments, remaining);
+    if (content) {
+      pushBudgetedMessage(systemMessages, { role: 'system', content }, remaining);
+    }
   }
-
-  systemMessages.push(...rag.messages, ...web.messages);
-  sources.push(...rag.sources, ...web.sources);
-  const ragStatus = rag.ragStatus;
 
   return { messages: systemMessages, sources, ragStatus };
 }

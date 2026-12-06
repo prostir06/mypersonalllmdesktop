@@ -24,7 +24,7 @@ describe('MessageItem branch controls', () => {
       <MessageItem
         msg={msg}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={vi.fn()}
         onCopy={vi.fn()}
         onSwitchBranch={onSwitchBranch}
@@ -53,7 +53,7 @@ describe('MessageItem branch controls', () => {
       <MessageItem
         msg={msg}
         idx={3}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={vi.fn()}
         onCopy={vi.fn()}
         announce

@@ -1,5 +1,6 @@
 import prisma from '../../config/prisma';
 import logger from '../../logger';
+import { purgeExpiredRefreshTokens } from '../../utils/refreshTokens';
 
 const DEFAULT_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -8,14 +9,14 @@ export type PruneResult = {
   toolActions: number;
 };
 
-/** Delete refresh tokens and pending tool actions whose expires_at is in the past. */
+/** Delete expired or stale-revoked refresh tokens and expired pending tool actions. */
 export async function pruneExpired(now = new Date()): Promise<PruneResult> {
   const [refreshTokens, toolActions] = await Promise.all([
-    prisma.refreshToken.deleteMany({ where: { expiresAt: { lt: now } } }),
+    purgeExpiredRefreshTokens(now),
     prisma.pendingToolAction.deleteMany({ where: { expiresAt: { lt: now } } }),
   ]);
   return {
-    refreshTokens: refreshTokens.count,
+    refreshTokens,
     toolActions: toolActions.count,
   };
 }

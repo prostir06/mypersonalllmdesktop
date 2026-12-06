@@ -25,7 +25,7 @@ function renderWithClient(ui: React.ReactElement) {
 describe('MessageItem tool trace rendering', () => {
   const baseProps = {
     idx: 0,
-    speakingIdx: null,
+    isSpeaking: false,
     onSpeak: vi.fn(),
     onCopy: vi.fn(),
   };

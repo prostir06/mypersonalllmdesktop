@@ -22,10 +22,8 @@ test('conversation query parameter selects conversation', async ({ page, request
   await loginViaUi(page, user);
   await page.goto(`/dashboard?conversation=${conversation.id}`);
 
-  const conversations = page.getByRole('listbox', { name: 'Список розмов' });
-  const selectedConversation = conversations.getByRole('option', {
-    selected: true,
-  });
+  const conversations = page.getByRole('list', { name: 'Список розмов' });
+  const selectedConversation = conversations.locator('[aria-current="true"]');
   await expect(selectedConversation).toContainText(title, { timeout: 20_000 });
   await expect(page.getByLabel('Введення повідомлення')).toBeVisible();
 });

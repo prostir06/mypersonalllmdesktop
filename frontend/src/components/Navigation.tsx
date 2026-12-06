@@ -10,17 +10,17 @@ import { useAuth } from '../context/AuthContext';
 import { useProductTour } from '../context/ProductTourContext';
 import { useGuideModal } from '../context/GuideModalContext';
 import { isElectronApp } from '../types/electron';
+import { applyTheme, readStoredTheme, type AppTheme } from '../utils/theme';
 
 const Navigation: React.FC = () => {
   const location = useLocation();
   const { logout } = useAuth();
   const { startTour, hasNewVersion } = useProductTour();
-  const [theme, setTheme] = useState(localStorage.getItem('app-theme') || 'dark');
+  const [theme, setTheme] = useState<AppTheme>(() => readStoredTheme());
   const guide = useGuideModal();
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('app-theme', theme);
+    applyTheme(theme);
   }, [theme]);
 
   const toggleTheme = () => {

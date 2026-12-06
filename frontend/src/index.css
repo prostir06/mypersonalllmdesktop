@@ -157,9 +157,18 @@ code, pre {
   background-color: transparent !important;
 }
 
+.modal-header .btn-close,
+.offcanvas-header .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
 /* ─── Bootstrap Light Mode Remapping ─────────────────────────────────────── */
 [data-theme='light'] .bg-dark {
   background-color: var(--card-bg) !important;
+}
+
+[data-theme='light'] .bg-black {
+  background-color: var(--input-bg) !important;
 }
 
 [data-theme='light'] .text-light {
@@ -170,7 +179,10 @@ code, pre {
   border-color: var(--card-border) !important;
 }
 
-[data-theme='light'] .btn-close {
+[data-theme='light'] .btn-close,
+[data-theme='light'] .modal-header .btn-close,
+[data-theme='light'] .offcanvas-header .btn-close,
+[data-theme='light'] .btn-close-white {
   filter: none;
 }
 
@@ -251,6 +263,14 @@ code, pre {
   color: var(--text-muted) !important;
 }
 
+a.text-primary {
+  color: var(--accent-cyan) !important;
+}
+
+[data-theme='light'] a.text-primary {
+  color: #0047ff !important;
+}
+
 /* ─── Buttons ────────────────────────────────────────────────────────────── */
 .btn {
   border-radius: var(--radius-md) !important;
@@ -315,6 +335,18 @@ code, pre {
 }
 
 [data-theme='light'] .btn-outline-secondary:hover {
+  background: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+[data-theme='light'] .btn-outline-light {
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+  background: transparent !important;
+}
+
+[data-theme='light'] .btn-outline-light:hover {
   background: #f1f5f9 !important;
   border-color: #94a3b8 !important;
   color: #0f172a !important;
@@ -565,7 +597,7 @@ code, pre {
     inset: 0;
     z-index: 1040;
     width: 100%;
-    background: #0f1115;
+    background: var(--bg-main);
   }
 }
 

@@ -5,15 +5,9 @@ import { app, Notification } from 'electron';
 import { autoUpdater, type UpdateInfo } from 'electron-updater';
 import type { BrowserWindow } from 'electron';
 import { hasUpdateFeed } from './updateFeed';
+import { createUpdateChecker, type UpdateStatus } from './updaterLogic';
 
-export type UpdateStatus =
-  | { state: 'idle' }
-  | { state: 'checking' }
-  | { state: 'available'; version: string }
-  | { state: 'not-available' }
-  | { state: 'downloading'; percent: number }
-  | { state: 'downloaded'; version: string }
-  | { state: 'error'; message: string };
+export type { UpdateStatus } from './updaterLogic';
 
 let initialized = false;
 let lastStatus: UpdateStatus = { state: 'idle' };
@@ -85,27 +79,12 @@ export function initUpdater(
   });
 }
 
-export async function checkForUpdates(): Promise<UpdateStatus> {
-  if (!app.isPackaged || !hasUpdateFeed(process.resourcesPath)) {
-    const status: UpdateStatus = {
-      state: 'not-available',
-    };
-    emit(status);
-    return status;
-  }
-
-  emit({ state: 'checking' });
-  try {
-    const result = await autoUpdater.checkForUpdates();
-    if (!result?.updateInfo) {
-      emit({ state: 'not-available' });
-    }
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    emit({ state: 'error', message });
-  }
-  return lastStatus;
-}
+export const checkForUpdates = createUpdateChecker({
+  canCheck: () => app.isPackaged && hasUpdateFeed(process.resourcesPath),
+  runCheck: () => autoUpdater.checkForUpdates(),
+  emit,
+  getStatus: () => lastStatus,
+});
 
 export function quitAndInstall(): void {
   if (!app.isPackaged) return;

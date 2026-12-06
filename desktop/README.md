@@ -34,6 +34,15 @@ Env (optional):
 - `VITE_DEV_SERVER` — default `http://localhost:3000`
 - `ELECTRON_DEV=1` — set by `npm run dev`
 
+## Typecheck, tests & production TypeScript emit
+
+```bash
+cd desktop
+npm run typecheck   # tsc --noEmit -p tsconfig.json (includes *.test.ts)
+npm test            # compiles src + runs node:test suite
+npm run build:prod  # cleans dist/ and emits production JS via tsconfig.build.json (excludes *.test.js from app.asar)
+```
+
 ## Prod-like local (static UI + /api proxy)
 
 Builds TypeScript and opens Electron against `frontend/build` (Vite `outDir`), serving on `127.0.0.1:3911` and proxying `/api` → backend (keeps refresh cookies same-origin).
@@ -79,8 +88,19 @@ cd e2e && npm ci && npx playwright install chromium && npm test
 
 GitHub Actions: `.github/workflows/e2e-smoke.yml` (manual + nightly).
 
-## Security
+## Security & Preload IPC Contract
 
-- `contextIsolation`, no `nodeIntegration`, `sandbox`
-- Preload IPC: `window.electron.getBackendUrl()`, `window.electron.openExternal(url)` (http/https/mailto only)
-- Proxy target restricted to loopback (or allowlist)
+- `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`
+- Proxy target restricted to loopback (or `ELECTRON_BACKEND_ALLOWLIST`)
+- Validated `window.electron` preload IPC contract (`desktop/src/preload.ts`):
+  - `getBackendUrl(): Promise<string>`
+  - `openExternal(url: string): Promise<void>` (`http:` / `https:` / `mailto:` only)
+  - `isDesktopApp(): Promise<boolean>`
+  - `getPendingDeepLink(): Promise<DeepLinkPayload | null>`
+  - `checkForUpdates(): Promise<UpdateStatus>`
+  - `getUpdateStatus(): Promise<UpdateStatus>`
+  - `quitAndInstall(): Promise<void>`
+  - `onDeepLink(handler: (payload: DeepLinkPayload) => void): () => void`
+  - `onNavigate(handler: (payload: ElectronNavigatePayload) => void): () => void`
+  - `onCheckForUpdates(handler: () => void): () => void`
+  - `onUpdateStatus(handler: (status: UpdateStatus) => void): () => void`

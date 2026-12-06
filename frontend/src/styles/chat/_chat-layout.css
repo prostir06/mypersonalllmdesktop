@@ -160,3 +160,18 @@
   border-color: #58a6ff;
   box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.2);
 }
+
+[data-theme='light'] .artifact-docx-viewport {
+  background-color: #eef2f6;
+}
+
+[data-theme='light'] .artifact-editor-textarea {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+[data-theme='light'] .artifact-editor-textarea:focus {
+  border-color: #0047ff;
+  box-shadow: 0 0 0 2px rgba(0, 71, 255, 0.15);
+}

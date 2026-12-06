@@ -21,6 +21,7 @@ import axios from 'axios';
 import prisma from '../config/prisma';
 import logger from '../logger';
 import EmbeddingService from '../services/EmbeddingService';
+import { buildOrTsQueryInput } from '../services/embeddings/ftsSearch';
 
 const mockedAxios = axios as unknown as { post: jest.Mock };
 const mockedPrisma = prisma as unknown as {
@@ -139,6 +140,36 @@ describe('EmbeddingService (Prisma)', () => {
       expect(result[0]).toEqual([1]);
       expect(result[100]).toEqual([2]);
     });
+
+    it('preserves earlier batch embeddings when a later batch fails', async () => {
+      const texts = Array.from({ length: 101 }, (_, i) => `t${i}`);
+      mockedAxios.post = jest
+        .fn()
+        .mockImplementationOnce((_url, body) =>
+          Promise.resolve({
+            data: {
+              data: body.input.map((_t: string, index: number) => ({
+                index,
+                embedding: [1],
+              })),
+            },
+          })
+        )
+        .mockRejectedValueOnce(new Error('batch 2 timeout'));
+
+      const result = await EmbeddingService.generateBatchEmbeddings(
+        texts,
+        openaiCtx
+      );
+
+      expect(mockedAxios.post).toHaveBeenCalledTimes(2);
+      expect(result).toHaveLength(101);
+      for (let i = 0; i < 100; i++) {
+        expect(result[i]).toEqual([1]);
+      }
+      expect(result[100]).toBeNull();
+      expect(logger.error).toHaveBeenCalled();
+    });
   });
 
   describe('findRelevantChunks', () => {
@@ -163,20 +194,23 @@ describe('EmbeddingService (Prisma)', () => {
       expect(mockedPrisma.$queryRawUnsafe.mock.calls[1][0]).not.toMatch(/\bpool\b/);
     });
 
-    it('falls back when no pgvector column', async () => {
+    it('falls back without fake similarity when no pgvector column', async () => {
       mockedPrisma.$queryRawUnsafe
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([
-          { content: 'fallback text', filename: 'doc.txt', similarity: 1.0 },
+          { content: 'fallback text', filename: 'doc.txt' },
         ]);
 
       const result = await EmbeddingService.findRelevantChunks([0.1], 1, [], 5);
-      expect(result).toHaveLength(1);
-      expect(result[0].similarity).toBe(1.0);
+      expect(result).toEqual([
+        { content: 'fallback text', filename: 'doc.txt' },
+      ]);
+      expect(result[0].similarity).toBeUndefined();
       expect(logger.info).toHaveBeenCalledWith(
         expect.stringContaining('fallback')
       );
       const fallbackSql = mockedPrisma.$queryRawUnsafe.mock.calls[1][0] as string;
+      expect(fallbackSql).not.toMatch(/1\.0\s+AS\s+similarity/i);
       expect(fallbackSql).toMatch(/ORDER BY d\.created_at DESC/i);
       expect(fallbackSql).toMatch(/dc\.chunk_index ASC/i);
     });
@@ -216,14 +250,11 @@ describe('EmbeddingService (Prisma)', () => {
       expect(vectorCall).toContainEqual([3, 7]);
     });
 
-    it('filters low-similarity vector hits and falls back when none remain', async () => {
+    it('returns empty instead of recency fallback when pgvector + embedding active and hits are below threshold', async () => {
       mockedPrisma.$queryRawUnsafe
         .mockResolvedValueOnce([{ '?column?': 1 }])
         .mockResolvedValueOnce([
           { content: 'weak', filename: 'w.txt', similarity: 0.05 },
-        ])
-        .mockResolvedValueOnce([
-          { content: 'fallback text', filename: 'doc.txt', similarity: 1.0 },
         ]);
 
       const result = await EmbeddingService.findRelevantChunks(
@@ -234,12 +265,8 @@ describe('EmbeddingService (Prisma)', () => {
         { minSimilarity: 0.25 }
       );
 
-      expect(result).toEqual([
-        { content: 'fallback text', filename: 'doc.txt', similarity: 1.0 },
-      ]);
-      expect(logger.info).toHaveBeenCalledWith(
-        expect.stringContaining('fallback')
-      );
+      expect(result).toEqual([]);
+      expect(mockedPrisma.$queryRawUnsafe).toHaveBeenCalledTimes(2);
     });
 
     it('packs vector hits under maxChars budget', async () => {
@@ -282,7 +309,7 @@ describe('EmbeddingService (Prisma)', () => {
             },
           ]);
         }
-        if (sql.includes('plainto_tsquery')) {
+        if (sql.includes('to_tsquery')) {
           return Promise.resolve([
             {
               chunk_id: 1,
@@ -316,7 +343,7 @@ describe('EmbeddingService (Prisma)', () => {
         String(c[0])
       );
       expect(sqls.some((s) => s.includes('<=>'))).toBe(true);
-      expect(sqls.some((s) => s.includes('plainto_tsquery'))).toBe(true);
+      expect(sqls.some((s) => s.includes('to_tsquery'))).toBe(true);
       expect(logger.info).toHaveBeenCalledWith(
         expect.stringContaining('hybrid')
       );
@@ -337,7 +364,7 @@ describe('EmbeddingService (Prisma)', () => {
             },
           ]);
         }
-        if (sql.includes('plainto_tsquery')) {
+        if (sql.includes('to_tsquery')) {
           return Promise.resolve([
             {
               chunk_id: 2,
@@ -364,7 +391,7 @@ describe('EmbeddingService (Prisma)', () => {
         String(c[0])
       );
       expect(sqls.some((s) => s.includes('<=>'))).toBe(true);
-      expect(sqls.some((s) => /plainto_tsquery/i.test(s))).toBe(true);
+      expect(sqls.some((s) => /to_tsquery/i.test(s))).toBe(true);
     });
 
     it('uses FTS when embeddings unavailable but query text provided', async () => {
@@ -434,6 +461,59 @@ describe('EmbeddingService (Prisma)', () => {
       const vectorCall = mockedPrisma.$queryRawUnsafe.mock.calls[1];
       expect(vectorCall[0]).toContain('embedding_provider');
       expect(vectorCall).toContainEqual('ollama');
+    });
+
+    it('does not fall back to FTS minSimilarity=0 when vector hits were present and filtered by minSimilarity', async () => {
+      mockedPrisma.$queryRawUnsafe.mockImplementation((sql: string) => {
+        if (sql.includes('information_schema.columns')) {
+          return Promise.resolve([{ '?column?': 1 }]);
+        }
+        if (sql.includes('<=>')) {
+          return Promise.resolve([
+            {
+              chunk_id: 1,
+              content: 'weak vector hit',
+              filename: 'a.txt',
+              similarity: 0.1,
+            },
+          ]);
+        }
+        if (sql.includes('to_tsquery')) {
+          return Promise.resolve([
+            {
+              chunk_id: 2,
+              content: 'fts hit',
+              filename: 'b.txt',
+              rank: 0.5,
+            },
+          ]);
+        }
+        return Promise.resolve([]);
+      });
+
+      const result = await EmbeddingService.findRelevantChunks(
+        [0.1, 0.2],
+        1,
+        [],
+        5,
+        { minSimilarity: 0.9 },
+        'openai',
+        'keyword query'
+      );
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('buildOrTsQueryInput', () => {
+    it('tokenizes Unicode words into OR tsquery input and caps at 24 unique tokens', () => {
+      expect(buildOrTsQueryInput('Який бюджет проєкту на 2026 рік?')).toBe(
+        'який | бюджет | проєкту | на | 2026 | рік'
+      );
+      expect(buildOrTsQueryInput('')).toBe('');
+      expect(buildOrTsQueryInput('a')).toBe('');
+      const many = Array.from({ length: 30 }, (_, i) => `word${i + 10}`).join(' ');
+      expect(buildOrTsQueryInput(many).split(' | ')).toHaveLength(24);
     });
   });
 });

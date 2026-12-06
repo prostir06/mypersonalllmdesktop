@@ -9,6 +9,7 @@ import {
   isAbortError,
 } from '../utils/requestAbort';
 import { jsonError } from '../utils/httpJson';
+import { parsePositiveIntId } from '../utils/parseId';
 import { beginSseStream, writeSse, writeSseEvent } from '../utils/sse';
 import {
   isChatError,
@@ -183,7 +184,11 @@ export async function getHistory(
   _next: NextFunction
 ): Promise<void> {
   try {
-    const conversationId = Number(req.params.conversationId);
+    const conversationId = parsePositiveIntId(req.params.conversationId);
+    if (conversationId == null) {
+      jsonError(res, req, 400, 'Invalid conversation ID');
+      return;
+    }
     const limit = Math.min(parseInt(String(req.query.limit), 10) || 100, 500);
     const offset = Math.max(parseInt(String(req.query.offset), 10) || 0, 0);
     res.json(

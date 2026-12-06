@@ -18,7 +18,9 @@ services:
     build:
       target: production
     ports: !reset []
-    volumes: !reset []
+    volumes: !override
+      - backend_logs:/app/logs
+      - backend_uploads:/app/uploads
     environment:
       SEARXNG_SECRET: ${SEARXNG_SECRET:?SEARXNG_SECRET must be set for production}
       SEARXNG_URL: ${SEARXNG_URL:-http://searxng:8080}
@@ -39,6 +41,9 @@ services:
       OLLAMA_API_URL: ${OLLAMA_API_URL:-http://host.docker.internal:11434/v1/chat/completions}
       OLLAMA_URL_ALLOWLIST: ${OLLAMA_URL_ALLOWLIST:-}
       CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN must be set for production}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      MAX_SYSTEM_CONTEXT_CHARS: ${MAX_SYSTEM_CONTEXT_CHARS:-}
     restart: unless-stopped
 
   backup:

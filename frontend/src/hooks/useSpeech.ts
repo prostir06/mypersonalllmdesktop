@@ -38,8 +38,22 @@ export function useSpeech(
     recognition.onend = () => setIsListening(false);
 
     recognitionRef.current = recognition;
-    return undefined;
+    return () => {
+      recognition.abort?.();
+      if (recognitionRef.current === recognition) {
+        recognitionRef.current = null;
+      }
+    };
   }, [setInputMessage]);
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.abort?.();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const toggleListening = useCallback(() => {
     if (!recognitionRef.current) {

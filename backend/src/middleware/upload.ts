@@ -6,8 +6,61 @@ import { decodeMulterFilename } from '../utils/multerFilename';
 
 const ALLOWED_EXT = new Set(['pdf', 'docx', 'xlsx', 'txt', 'md']);
 
+function stripControlChars(value: string): string {
+  let out = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) continue;
+    out += value[i];
+  }
+  return out;
+}
+
+export function sanitizeUploadFilename(originalname: string): string {
+  const decoded = decodeMulterFilename(originalname) ?? '';
+  const normalized = decoded.replace(/\\/g, '/');
+  const base = path.posix.basename(normalized);
+  const cleaned = stripControlChars(base).trim();
+  if (cleaned === '.' || cleaned === '..') return '';
+  return cleaned;
+}
+
+export function isAllowedUploadType(
+  originalname: string,
+  mimetype: string,
+  opts?: { allowDocx?: boolean }
+): boolean {
+  const allowDocx = opts?.allowDocx ?? true;
+  const safeName = sanitizeUploadFilename(originalname || '');
+  const ext = path.posix.extname(safeName).toLowerCase();
+  const mime = (mimetype || '').split(';')[0].trim().toLowerCase();
+
+  switch (ext) {
+    case '.pdf':
+      return mime === 'application/pdf';
+    case '.docx':
+      return (
+        allowDocx &&
+        mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      );
+    case '.xlsx':
+      return mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    case '.txt':
+      return mime === 'text/plain' || mime === 'application/octet-stream';
+    case '.md':
+      return (
+        mime === 'text/markdown' ||
+        mime === 'text/x-markdown' ||
+        mime === 'text/plain' ||
+        mime === 'application/octet-stream'
+      );
+    default:
+      return false;
+  }
+}
+
 export function storedFilename(originalname: string): string {
-  const raw = originalname.split(/[/\\]/).pop() || '';
+  const raw = sanitizeUploadFilename(originalname);
   const ext = (raw.match(/\.([A-Za-z0-9]+)$/)?.[1] || '').toLowerCase();
   const safeExt = ALLOWED_EXT.has(ext) ? ext : 'bin';
   return `${randomUUID()}.${safeExt}`;
@@ -51,7 +104,7 @@ export function createUploadMiddleware(options: UploadMiddlewareOptions = {}) {
       cb: (err: Error | null, name: string) => void
     ) => {
       if (file.originalname) {
-        file.originalname = decodeMulterFilename(file.originalname);
+        file.originalname = sanitizeUploadFilename(file.originalname);
       }
       cb(null, storedFilename(file.originalname));
     },
@@ -64,33 +117,27 @@ export function createUploadMiddleware(options: UploadMiddlewareOptions = {}) {
       ? (_req: unknown, file: MulterFile, cb: MulterCb) => {
           try {
             if (file.originalname) {
-              file.originalname = decodeMulterFilename(file.originalname);
+              file.originalname = sanitizeUploadFilename(file.originalname);
             }
-            const allowedMimeTypes = [
-              'application/pdf',
-              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-              'text/plain',
-              'text/markdown',
-            ];
-
-            if (
-              allowedMimeTypes.includes(file.mimetype) ||
-              (file.originalname &&
-                file.originalname.match(/\.(pdf|docx|xlsx|txt|md)$/i))
-            ) {
+            if (isAllowedUploadType(file.originalname || '', file.mimetype || '')) {
               cb(null, true);
             } else {
-              cb(
+              const err = Object.assign(
                 new Error(
                   'Непідтримуваний формат файлу. Дозволено: PDF, DOCX, XLSX, TXT, MD'
-                )
+                ),
+                { statusCode: 400 }
               );
+              cb(err);
             }
           } catch (error: unknown) {
             const message =
               error instanceof Error ? error.message : String(error);
-            cb(new Error(`Помилка при перевірці файлу: ${message}`));
+            const err = Object.assign(
+              new Error(`Помилка при перевірці файлу: ${message}`),
+              { statusCode: 400 }
+            );
+            cb(err);
           }
         }
       : undefined,

@@ -1,12 +1,12 @@
 import { Response } from 'express';
 import logger from '../../logger';
 import { jsonError } from '../../utils/httpJson';
+import { parsePositiveIntId } from '../../utils/parseId';
 import { UrlNotAllowedError } from '../../utils/urlAllowlist';
 import type { AuthRequest } from '../../types/express';
 
 export function parseDocumentId(raw: string): number | null {
-  if (!/^\d+$/.test(raw)) return null;
-  return Number(raw);
+  return parsePositiveIntId(raw);
 }
 
 export function requireDocumentId(

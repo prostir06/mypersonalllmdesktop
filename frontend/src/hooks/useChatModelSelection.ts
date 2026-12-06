@@ -12,6 +12,7 @@ import {
   type ModelOption,
 } from '../utils/catalogModelOptions';
 import type { UserSettings } from '../types/api';
+import { parseFiniteInt, parseFiniteNumber } from '../utils/parseFiniteNumber';
 
 type UseChatModelSelectionArgs = {
   settings?: UserSettings;
@@ -81,11 +82,12 @@ export function useChatModelSelection({
     setSelectedProvider(settings.default_provider || 'openai');
     setSelectedModel(settings.default_model || '');
     if (settings.temperature !== undefined) {
-      setTemperature(parseFloat(String(settings.temperature)));
+      const t = parseFiniteNumber(settings.temperature, NaN);
+      if (Number.isFinite(t)) setTemperature(t);
     }
     if (settings.max_tokens !== undefined) {
-      const n = parseInt(String(settings.max_tokens), 10);
-      if (Number.isFinite(n) && n > 0) setMaxTokens(n);
+      const n = parseFiniteInt(settings.max_tokens, NaN, 1);
+      if (Number.isFinite(n)) setMaxTokens(n);
     }
   }
 

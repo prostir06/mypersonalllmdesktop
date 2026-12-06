@@ -20,7 +20,7 @@ export type UploadSource = Buffer | string;
 
 export type EnqueueFn = (job: () => void | Promise<void>) => boolean | void;
 
-const CHUNK_WRITE_BATCH = 1000;
+export const CHUNK_SQL_BATCH_SIZE = 500;
 
 type ChunkWriter = {
   documentChunk: {
@@ -38,8 +38,8 @@ export async function insertChunks(
   embeddings: Array<number[] | null>,
   hasAnyEmbedding: boolean
 ): Promise<void> {
-  for (let start = 0; start < chunks.length; start += CHUNK_WRITE_BATCH) {
-    const end = Math.min(chunks.length, start + CHUNK_WRITE_BATCH);
+  for (let start = 0; start < chunks.length; start += CHUNK_SQL_BATCH_SIZE) {
+    const end = Math.min(chunks.length, start + CHUNK_SQL_BATCH_SIZE);
     if (!hasAnyEmbedding) {
       await tx.documentChunk.createMany({
         data: chunks.slice(start, end).map((content, offset) => ({
@@ -287,11 +287,16 @@ export async function reindexEmbeddings(docId: number, userId: number) {
       }
     }
 
-    if (withEmbedding.length > 0) {
-      const values = withEmbedding
+    for (
+      let start = 0;
+      start < withEmbedding.length;
+      start += CHUNK_SQL_BATCH_SIZE
+    ) {
+      const slice = withEmbedding.slice(start, start + CHUNK_SQL_BATCH_SIZE);
+      const values = slice
         .map((_, idx) => `($${idx * 2 + 1}::int, $${idx * 2 + 2}::vector)`)
         .join(', ');
-      const params = withEmbedding.flatMap((e) => [e.id, e.vec]);
+      const params = slice.flatMap((e) => [e.id, e.vec]);
       await tx.$executeRawUnsafe(
         `UPDATE document_chunks AS dc SET embedding = v.emb
          FROM (VALUES ${values}) AS v(cid, emb)

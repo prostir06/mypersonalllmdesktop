@@ -21,29 +21,36 @@ export default function NewConversationModal({
       <Modal.Header closeButton className="bg-dark text-light border-secondary">
         <Modal.Title className="h6">Створити нову розмову</Modal.Title>
       </Modal.Header>
-      <Modal.Body className="bg-dark text-light">
-        <Form.Group>
-          <Form.Label className="small text-muted">
-            Тема або Назва розмови
-          </Form.Label>
-          <Form.Control
-            type="text"
-            placeholder="Наприклад: Аналіз коду, Генерація ідей..."
-            value={title}
-            onChange={(e) => onTitleChange(e.target.value)}
-            className="bg-secondary bg-opacity-25 text-light border-secondary shadow-none"
-            autoFocus
-          />
-        </Form.Group>
-      </Modal.Body>
-      <Modal.Footer className="bg-dark text-light border-secondary">
-        <Button variant="outline-secondary" size="sm" onClick={onHide}>
-          Скасувати
-        </Button>
-        <Button className="btn-accent" size="sm" onClick={onCreate}>
-          Створити
-        </Button>
-      </Modal.Footer>
+      <Form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onCreate();
+        }}
+      >
+        <Modal.Body className="bg-dark text-light">
+          <Form.Group controlId="new-conversation-title">
+            <Form.Label className="small text-muted">
+              Тема або Назва розмови
+            </Form.Label>
+            <Form.Control
+              type="text"
+              placeholder="Наприклад: Аналіз коду, Генерація ідей..."
+              value={title}
+              onChange={(e) => onTitleChange(e.target.value)}
+              className="bg-secondary bg-opacity-25 text-light border-secondary shadow-none"
+              autoFocus
+            />
+          </Form.Group>
+        </Modal.Body>
+        <Modal.Footer className="bg-dark text-light border-secondary">
+          <Button variant="outline-secondary" size="sm" onClick={onHide}>
+            Скасувати
+          </Button>
+          <Button type="submit" className="btn-accent" size="sm">
+            Створити
+          </Button>
+        </Modal.Footer>
+      </Form>
     </Modal>
   );
 }

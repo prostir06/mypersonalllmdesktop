@@ -33,7 +33,8 @@ type TrayOptions = {
 };
 
 function showWindow(win: BrowserWindow | null): void {
-  if (!win) return;
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
 }
@@ -65,7 +66,12 @@ export function createTray({
     },
     {
       label: 'Приховати',
-      click: () => getMainWindow()?.hide(),
+      click: () => {
+        const win = getMainWindow();
+        if (win && !win.isDestroyed()) {
+          win.hide();
+        }
+      },
     },
     { type: 'separator' },
     {
@@ -86,6 +92,8 @@ export function createTray({
 }
 
 export function destroyTray(): void {
-  tray?.destroy();
+  if (tray && !tray.isDestroyed()) {
+    tray.destroy();
+  }
   tray = null;
 }

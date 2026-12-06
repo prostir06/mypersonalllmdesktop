@@ -1,17 +1,21 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { act, render, screen, waitFor, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AuthProvider, useAuth } from './AuthContext';
 import { authAPI } from '../services/api';
-import { setAccessToken } from '../services/authToken';
+import { refreshAccessToken } from '../services/api/authRefresh';
+import { clearAccessToken, setAccessToken } from '../services/authToken';
 
 vi.mock('../services/api', () => ({
   authAPI: {
-    refresh: vi.fn(),
     logout: vi.fn(),
   },
+}));
+
+vi.mock('../services/api/authRefresh', () => ({
+  refreshAccessToken: vi.fn(),
 }));
 
 function renderAuth(ui: React.ReactElement, client = new QueryClient()) {
@@ -35,18 +39,19 @@ function Probe() {
 describe('AuthProvider refresh boot', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    setAccessToken(null);
+    clearAccessToken();
   });
 
   afterEach(() => {
     cleanup();
-    setAccessToken(null);
+    clearAccessToken();
   });
 
   it('sets token when silent refresh succeeds', async () => {
-    vi.mocked(authAPI.refresh).mockResolvedValue({
-      data: { token: 'access-from-refresh' },
-    } as never);
+    vi.mocked(refreshAccessToken).mockImplementation(async () => {
+      setAccessToken('access-from-refresh');
+      return 'access-from-refresh';
+    });
 
     renderAuth(
       <AuthProvider>
@@ -57,13 +62,49 @@ describe('AuthProvider refresh boot', () => {
     await waitFor(() => {
       expect(screen.getByTestId('ready').textContent).toBe('true');
     });
+    expect(refreshAccessToken).toHaveBeenCalledWith({ silent: true });
     expect(screen.getByTestId('auth').textContent).toBe('true');
     expect(screen.getByTestId('token').textContent).toBe('access-from-refresh');
   });
 
+  it('syncs token when setAccessToken is called externally and clears query cache on session expiry', async () => {
+    vi.mocked(refreshAccessToken).mockRejectedValue({
+      response: { status: 401 },
+    });
+
+    const client = new QueryClient();
+    renderAuth(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+      client
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ready').textContent).toBe('true');
+    });
+    expect(screen.getByTestId('token').textContent).toBe('');
+
+    act(() => {
+      setAccessToken('refreshed');
+    });
+
+    expect(screen.getByTestId('auth').textContent).toBe('true');
+    expect(screen.getByTestId('token').textContent).toBe('refreshed');
+
+    client.setQueryData(['conversations'], [{ id: 99 }]);
+    act(() => {
+      clearAccessToken();
+    });
+
+    expect(screen.getByTestId('auth').textContent).toBe('false');
+    expect(screen.getByTestId('token').textContent).toBe('');
+    expect(client.getQueryData(['conversations'])).toBeUndefined();
+  });
+
   it('stays unauthenticated when refresh fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.mocked(authAPI.refresh).mockRejectedValue(new Error('no cookie'));
+    vi.mocked(refreshAccessToken).mockRejectedValue(new Error('no cookie'));
 
     renderAuth(
       <AuthProvider>
@@ -85,7 +126,7 @@ describe('AuthProvider refresh boot', () => {
 
   it('does not warn on expected 401 refresh (no cookie)', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.mocked(authAPI.refresh).mockRejectedValue({
+    vi.mocked(refreshAccessToken).mockRejectedValue({
       response: { status: 401 },
       message: 'Unauthorized',
     });
@@ -104,11 +145,9 @@ describe('AuthProvider refresh boot', () => {
     warn.mockRestore();
   });
 
-  it('clears local session when logout API fails', async () => {
+  it('clears local session and query cache when logout API fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.mocked(authAPI.refresh).mockResolvedValue({
-      data: { token: 'access-from-refresh' },
-    } as never);
+    vi.mocked(refreshAccessToken).mockResolvedValue('access-from-refresh');
     vi.mocked(authAPI.logout).mockRejectedValue(new Error('network'));
 
     function LogoutProbe() {

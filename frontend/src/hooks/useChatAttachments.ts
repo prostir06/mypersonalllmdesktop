@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -13,6 +14,16 @@ import type { AxiosError } from 'axios';
 import { chatAPI } from '../services/api';
 import type { ChatAttachmentPayload } from '../types/api';
 import type { AttachedImage } from './useChatStream';
+
+function revokeBlobUrl(url: string | null | undefined) {
+  if (
+    url &&
+    url.startsWith('blob:') &&
+    typeof URL.revokeObjectURL === 'function'
+  ) {
+    URL.revokeObjectURL(url);
+  }
+}
 
 type UseChatAttachmentsResult = {
   attachedImage: AttachedImage;
@@ -34,6 +45,25 @@ export function useChatAttachments(): UseChatAttachmentsResult {
   >([]);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const chatFileInputRef = useRef<HTMLInputElement>(null);
+  const activeObjectUrlRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    const nextUrl = attachedImage?.url ?? null;
+    if (activeObjectUrlRef.current && activeObjectUrlRef.current !== nextUrl) {
+      revokeBlobUrl(activeObjectUrlRef.current);
+    }
+    activeObjectUrlRef.current = nextUrl;
+  }, [attachedImage]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      revokeBlobUrl(activeObjectUrlRef.current);
+      activeObjectUrlRef.current = null;
+    };
+  }, []);
 
   const handleImageAttach = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -44,18 +74,29 @@ export function useChatAttachments(): UseChatAttachmentsResult {
     }
     processChatImage(file)
       .then((processed) => {
+        if (!mountedRef.current) {
+          revokeBlobUrl(processed.url);
+          return;
+        }
+        revokeBlobUrl(activeObjectUrlRef.current);
+        activeObjectUrlRef.current = processed.url;
         setAttachedImage(processed);
         toast.info('🖼️ Зображення додано до повідомлення!');
       })
       .catch((err: unknown) => {
-        const msg = err instanceof Error ? err.message : 'Не вдалося обробити зображення';
+        if (!mountedRef.current) return;
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Не вдалося обробити зображення';
         toast.error(msg);
       });
     if (imageInputRef.current) imageInputRef.current.value = '';
   }, []);
 
   const clearAttachedImage = useCallback(() => {
-    if (attachedImage?.url) URL.revokeObjectURL(attachedImage.url);
+    revokeBlobUrl(activeObjectUrlRef.current ?? attachedImage?.url);
+    activeObjectUrlRef.current = null;
     setAttachedImage(null);
   }, [attachedImage]);
 
@@ -83,6 +124,7 @@ export function useChatAttachments(): UseChatAttachmentsResult {
         const formData = new FormData();
         formData.append('file', file);
         const res = await chatAPI.uploadAttachment(formData);
+        if (!mountedRef.current) return;
         const resolvedFilename = res.data.filename || file.name;
         setChatAttachments((prev) => [
           ...prev,
@@ -94,6 +136,7 @@ export function useChatAttachments(): UseChatAttachmentsResult {
             : 'Файл додано до повідомлення'
         );
       } catch (err: unknown) {
+        if (!mountedRef.current) return;
         const ax = err as AxiosError<{ error?: string }>;
         console.warn('Chat attachment upload failed:', err);
         toast.error(ax.response?.data?.error || 'Помилка обробки файлу');

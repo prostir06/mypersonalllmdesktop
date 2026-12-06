@@ -18,7 +18,7 @@ describe('MessageItem sources and tokens', () => {
           sources: [{ filename: 'notes.txt', similarity: 0.88 }],
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
@@ -42,7 +42,7 @@ describe('MessageItem sources and tokens', () => {
           },
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
@@ -69,7 +69,7 @@ describe('MessageItem sources and tokens', () => {
           },
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
@@ -94,7 +94,7 @@ describe('MessageItem sources and tokens', () => {
           },
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
@@ -117,7 +117,7 @@ describe('MessageItem sources and tokens', () => {
           },
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
@@ -140,7 +140,7 @@ describe('MessageItem sources and tokens', () => {
           },
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
@@ -164,7 +164,7 @@ describe('MessageItem sources and tokens', () => {
           },
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
@@ -197,7 +197,7 @@ describe('MessageItem sources and tokens', () => {
           content,
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
@@ -225,7 +225,7 @@ describe('MessageItem sources and tokens', () => {
           content,
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
         onOpenArtifact={onOpenArtifact}
@@ -263,7 +263,7 @@ def hello():
           content: plainContent,
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
@@ -277,7 +277,7 @@ def hello():
           content: pythonContent,
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
@@ -291,11 +291,29 @@ def hello():
           content: userWithHtml,
         }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
     );
     expect(screen.queryByRole('button', { name: /Переглянути артефакт/i })).not.toBeInTheDocument();
+  });
+
+  it('renders fenced code block without language tag with Copy button', () => {
+    render(
+      <MessageItem
+        msg={{
+          role: 'assistant',
+          content: '```\nconst x = 1;\n```',
+        }}
+        idx={0}
+        isSpeaking={false}
+        onSpeak={() => {}}
+        onCopy={() => {}}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: /Copy/i })).toBeInTheDocument();
+    expect(screen.getByText('const x = 1;')).toBeInTheDocument();
   });
 });

@@ -6,12 +6,21 @@ jest.mock('../config/prisma', () => ({
       findUnique: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    user: {
+      findUnique: jest.fn(),
     },
   },
 }));
 
 import prisma from '../config/prisma';
-import { hashRefreshToken, rotateRefreshToken } from '../utils/refreshTokens';
+import {
+  cookieOptions,
+  hashRefreshToken,
+  purgeExpiredRefreshTokens,
+  rotateRefreshToken,
+} from '../utils/refreshTokens';
 
 const mockedPrisma = prisma as unknown as {
   refreshToken: {
@@ -19,12 +28,17 @@ const mockedPrisma = prisma as unknown as {
     findUnique: jest.Mock;
     update: jest.Mock;
     updateMany: jest.Mock;
+    deleteMany: jest.Mock;
+  };
+  user: {
+    findUnique: jest.Mock;
   };
 };
 
 describe('rotateRefreshToken reuse detection', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockedPrisma.user.findUnique.mockResolvedValue({ id: 7, blocked: false });
   });
 
   it('revokes all user tokens when a revoked refresh token is presented again', async () => {
@@ -137,5 +151,66 @@ describe('rotateRefreshToken reuse detection', () => {
     const losers = results.filter((r) => r === null);
     expect(winners.length).toBe(1);
     expect(losers.length).toBe(1);
+  });
+
+  it('does not mint orphan token when user is deleted or blocked', async () => {
+    const raw = 'orphan-token';
+    mockedPrisma.refreshToken.findUnique.mockResolvedValue({
+      id: 12,
+      userId: 99,
+      tokenHash: hashRefreshToken(raw),
+      expiresAt: new Date(Date.now() + 60_000),
+      revokedAt: null,
+    });
+    mockedPrisma.refreshToken.updateMany.mockResolvedValue({ count: 1 });
+    mockedPrisma.user.findUnique.mockResolvedValueOnce(null);
+
+    await expect(rotateRefreshToken(raw)).resolves.toBeNull();
+    expect(mockedPrisma.refreshToken.create).not.toHaveBeenCalled();
+
+    mockedPrisma.user.findUnique.mockResolvedValueOnce({ id: 99, blocked: true });
+    let sawBlocked = false;
+    await expect(
+      rotateRefreshToken(raw, {
+        onBlocked: () => {
+          sawBlocked = true;
+        },
+      })
+    ).resolves.toBeNull();
+    expect(sawBlocked).toBe(true);
+    expect(mockedPrisma.refreshToken.create).not.toHaveBeenCalled();
+  });
+
+  it('respects COOKIE_SECURE override in cookieOptions', () => {
+    const prevSecure = process.env.COOKIE_SECURE;
+    const prevEnv = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      process.env.COOKIE_SECURE = 'false';
+      expect(cookieOptions().secure).toBe(false);
+
+      process.env.NODE_ENV = 'development';
+      process.env.COOKIE_SECURE = 'true';
+      expect(cookieOptions().secure).toBe(true);
+    } finally {
+      if (prevSecure === undefined) delete process.env.COOKIE_SECURE;
+      else process.env.COOKIE_SECURE = prevSecure;
+      if (prevEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevEnv;
+    }
+  });
+
+  it('purgeExpiredRefreshTokens removes expired and 7d-old revoked rows', async () => {
+    const now = new Date('2026-12-01T12:00:00.000Z');
+    mockedPrisma.refreshToken.deleteMany.mockResolvedValue({ count: 4 });
+    await expect(purgeExpiredRefreshTokens(now)).resolves.toBe(4);
+    expect(mockedPrisma.refreshToken.deleteMany).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { expiresAt: { lt: now } },
+          { revokedAt: { lt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) } },
+        ],
+      },
+    });
   });
 });

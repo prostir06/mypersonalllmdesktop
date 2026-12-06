@@ -1,12 +1,18 @@
 /**
  * Electron main: secure window; prod serves UI + /api proxy; dev loads Vite.
  */
-import { app, BrowserWindow, dialog, shell } from 'electron';
+import { app, BrowserWindow, dialog, session, shell } from 'electron';
 import path from 'path';
 import { resolveBackendOrigin, uiPort } from './backendUrl';
-import { isAllowedAppOrigin } from './security';
+import {
+  isAllowedAppOrigin,
+  isAllowedMediaPermissionCheck,
+  isAllowedMediaPermissionRequest,
+  shouldOpenExternally,
+} from './security';
 import { openExternalIfSafe } from './externalLinks';
 import {
+  consumePendingDeepLink,
   emitCheckForUpdatesRequested,
   emitNavigate,
   registerIpcHandlers,
@@ -34,6 +40,7 @@ const isDev = process.env.ELECTRON_DEV === '1';
 
 let mainWindow: BrowserWindow | null = null;
 let uiServer: UiServer | null = null;
+const allowedOrigins = new Set<string>();
 
 type AppWithQuitFlag = typeof app & { isQuitting?: boolean };
 
@@ -47,7 +54,10 @@ function deliverDeepLink(payload: DeepLinkPayload): void {
   if (win.webContents.isLoading()) {
     setPendingDeepLink(payload);
     win.webContents.once('did-finish-load', () => {
-      win.webContents.send('electron:deepLink', payload);
+      const pending = consumePendingDeepLink();
+      if (pending && !win.isDestroyed()) {
+        win.webContents.send('electron:deepLink', pending);
+      }
     });
     return;
   }
@@ -83,7 +93,7 @@ function showMainWindow(): BrowserWindow | null {
 }
 
 async function createWindow(): Promise<void> {
-  const allowedOrigins = new Set<string>();
+  allowedOrigins.clear();
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -117,34 +127,62 @@ async function createWindow(): Promise<void> {
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    fireAndForget(
-      openExternalIfSafe(url, (safe) => shell.openExternal(safe)),
-      (err) => {
-        console.warn('openExternal failed:', err);
-      }
-    );
+    if (shouldOpenExternally(url, allowedOrigins)) {
+      fireAndForget(
+        openExternalIfSafe(url, (safe) => shell.openExternal(safe)),
+        (err) => {
+          console.warn('openExternal failed:', err);
+        }
+      );
+    }
     return { action: 'deny' };
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
     if (isAllowedAppOrigin(url, allowedOrigins)) return;
     event.preventDefault();
-    fireAndForget(
-      openExternalIfSafe(url, (safe) => shell.openExternal(safe)),
-      (err) => {
-        console.warn('openExternal failed:', err);
-      }
-    );
+    if (shouldOpenExternally(url, allowedOrigins)) {
+      fireAndForget(
+        openExternalIfSafe(url, (safe) => shell.openExternal(safe)),
+        (err) => {
+          console.warn('openExternal failed:', err);
+        }
+      );
+    }
   });
 
   mainWindow.webContents.on('will-attach-webview', (event) => {
     event.preventDefault();
   });
 
-  mainWindow.webContents.session.setPermissionRequestHandler(
-    (_webContents, permission, callback) => {
-      callback(permission === 'media');
+  session.defaultSession.setPermissionRequestHandler(
+    (wc, permission, callback, details) => {
+      const securityOrigin =
+        'securityOrigin' in details ? details.securityOrigin : undefined;
+      callback(
+        isAllowedAppOrigin(wc.getURL(), allowedOrigins) &&
+          isAllowedMediaPermissionRequest(
+            permission,
+            {
+              isMainFrame: details.isMainFrame,
+              requestingUrl: details.requestingUrl,
+              securityOrigin,
+            },
+            allowedOrigins
+          )
+      );
     }
+  );
+
+  session.defaultSession.setPermissionCheckHandler(
+    (wc, permission, requestingOrigin, details) =>
+      Boolean(wc && isAllowedAppOrigin(wc.getURL(), allowedOrigins)) &&
+      isAllowedMediaPermissionCheck(
+        permission,
+        requestingOrigin,
+        details,
+        allowedOrigins
+      )
   );
 
   if (isDev) {
@@ -169,21 +207,23 @@ async function createWindow(): Promise<void> {
   await mainWindow.loadURL(uiOrigin);
 }
 
-if (process.defaultApp) {
-  if (process.argv.length >= 2) {
-    app.setAsDefaultProtocolClient(DEEP_LINK_PROTOCOL, process.execPath, [
-      path.resolve(process.argv[1]),
-    ]);
-  }
-} else {
-  app.setAsDefaultProtocolClient(DEEP_LINK_PROTOCOL);
-}
-
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 
 if (!gotSingleInstanceLock) {
   app.quit();
 } else {
+  app.setAppUserModelId('com.mypersonalllmdesktop.app');
+
+  if (process.defaultApp) {
+    if (process.argv.length >= 2) {
+      app.setAsDefaultProtocolClient(DEEP_LINK_PROTOCOL, process.execPath, [
+        path.resolve(process.argv[1]),
+      ]);
+    }
+  } else {
+    app.setAsDefaultProtocolClient(DEEP_LINK_PROTOCOL);
+  }
+
   app.on('second-instance', (_event, argv) => {
     const url = findDeepLinkArg(argv);
     if (url) handleDeepLinkUrl(url);

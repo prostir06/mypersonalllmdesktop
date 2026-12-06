@@ -37,7 +37,7 @@ async function queryRecencyFallback(
   );
   const fallbackParams: unknown[] = [userId];
   let fallbackQuery = `
-    SELECT dc.content, d.filename, 1.0 AS similarity
+    SELECT dc.content, d.filename
     FROM document_chunks dc
     JOIN documents d ON d.id = dc.document_id
     WHERE d.user_id = $1
@@ -55,12 +55,20 @@ async function queryRecencyFallback(
   const fallbackRows = (await prisma.$queryRawUnsafe(
     fallbackQuery,
     ...fallbackParams
-  )) as RelevantChunk[];
+  )) as Array<{ content: string; filename: string }>;
 
-  return packRelevantChunks(fallbackRows, {
-    minSimilarity: 0,
-    maxChars: packOptions.maxChars,
-  }).slice(0, limit);
+  const maxChars = packOptions.maxChars ?? 6000;
+  const packed: RelevantChunk[] = [];
+  let used = 0;
+
+  for (const r of fallbackRows) {
+    const len = String(r.content || '').length;
+    if (packed.length > 0 && used + len > maxChars) break;
+    packed.push({ content: r.content, filename: r.filename });
+    used += len;
+  }
+
+  return packed.slice(0, limit);
 }
 
 export async function findRelevantChunks(
@@ -150,7 +158,7 @@ export async function findRelevantChunks(
       }
     }
 
-    if (trimmed && ftsRows.length > 0) {
+    if (trimmed && ftsRows.length > 0 && vectorRows.length === 0) {
       const packed = packFtsRows(ftsRows, packOptions, limit);
       if (packed.length > 0) {
         logger.info(
@@ -160,7 +168,11 @@ export async function findRelevantChunks(
       }
     }
 
-    return queryRecencyFallback(userId, documentIds, limit, packOptions);
+    if (!hasPgVector || !queryEmbedding) {
+      return queryRecencyFallback(userId, documentIds, limit, packOptions);
+    }
+
+    return [];
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     const requestId = packOptions.requestId || '-';

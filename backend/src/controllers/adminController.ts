@@ -1,5 +1,6 @@
 import { Response } from 'express';
 import { jsonError } from '../utils/httpJson';
+import { parsePositiveIntId } from '../utils/parseId';
 import type { AuthRequest } from '../types/express';
 import { AdminError, listDirectory, spendReport, updateDirectoryUser } from '../services/admin/directory';
 import { createInvite, listInvites } from '../services/admin/invites';
@@ -21,8 +22,8 @@ export async function getUsers(req: AuthRequest, res: Response): Promise<void> {
 }
 
 export async function patchUser(req: AuthRequest, res: Response): Promise<void> {
-  const userId = Number(req.params.id);
-  if (!Number.isInteger(userId) || userId <= 0) {
+  const userId = parsePositiveIntId(req.params.id);
+  if (userId == null) {
     jsonError(res, req, 400, 'Некоректний користувач');
     return;
   }

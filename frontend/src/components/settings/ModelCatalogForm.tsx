@@ -1,6 +1,7 @@
 import React, { type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { Button, Form, Spinner } from 'react-bootstrap';
 import type { CatalogForm } from '../../hooks/useModelCatalog';
+import { parseFiniteInt, parseFiniteNumber } from '../../utils/parseFiniteNumber';
 
 type Props = {
   form: CatalogForm;
@@ -69,12 +70,12 @@ export default function ModelCatalogForm({
             max={2}
             step={0.05}
             value={form.temperature}
-            onChange={(e) =>
-              setForm((f) => ({
-                ...f,
-                temperature: parseFloat(e.target.value) || 0,
-              }))
-            }
+            onChange={(e) => {
+              const v = parseFiniteNumber(e.target.value, NaN);
+              if (Number.isFinite(v)) {
+                setForm((f) => ({ ...f, temperature: v }));
+              }
+            }}
             className="bg-dark text-light border-secondary"
           />
         </div>
@@ -84,12 +85,12 @@ export default function ModelCatalogForm({
             type="number"
             min={1}
             value={form.maxTokens}
-            onChange={(e) =>
-              setForm((f) => ({
-                ...f,
-                maxTokens: parseInt(e.target.value, 10) || 1,
-              }))
-            }
+            onChange={(e) => {
+              const v = parseFiniteInt(e.target.value, NaN, 1);
+              if (Number.isFinite(v)) {
+                setForm((f) => ({ ...f, maxTokens: v }));
+              }
+            }}
             className="bg-dark text-light border-secondary"
           />
         </div>

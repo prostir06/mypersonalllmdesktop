@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import DocumentService from '../DocumentService';
 import logger from '../../logger';
-import { decodeMulterFilename } from '../../utils/multerFilename';
+import { sanitizeUploadFilename } from '../../middleware/upload';
 import { parseListPagination } from '../../utils/listPagination';
 import { jsonError } from '../../utils/httpJson';
 import type { AuthRequest } from '../../types/express';
@@ -36,7 +36,7 @@ export async function uploadDocument(
   }
   try {
     if (req.file.originalname) {
-      req.file.originalname = decodeMulterFilename(req.file.originalname);
+      req.file.originalname = sanitizeUploadFilename(req.file.originalname);
     }
     const result = await DocumentService.acceptUpload(req.file, req.userId!);
     res.status(202).json({

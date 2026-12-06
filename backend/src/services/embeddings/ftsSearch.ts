@@ -2,21 +2,38 @@ import prisma from '../../config/prisma';
 import { hasContentTsvColumn } from './schemaColumns';
 import type { FtsRow } from './retrieveTypes';
 
+/** Tokenize a raw query into unique lowercase Unicode words joined with `|` for Postgres `to_tsquery`. */
+export function buildOrTsQueryInput(rawQuery: string): string {
+  const tokens = rawQuery.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const t of tokens) {
+    if (seen.has(t)) continue;
+    seen.add(t);
+    unique.push(t);
+    if (unique.length >= 24) break;
+  }
+  return unique.join(' | ');
+}
+
 export async function queryFtsRows(
   queryText: string,
   userId: number,
   documentIds: number[],
   limit: number
 ): Promise<FtsRow[]> {
+  const tsQueryInput = buildOrTsQueryInput(queryText);
+  if (!tsQueryInput) return [];
+
   const hasTsv = await hasContentTsvColumn();
   const matchClause = hasTsv
-    ? `dc.content_tsv @@ plainto_tsquery('simple', $1)`
-    : `to_tsvector('simple', dc.content) @@ plainto_tsquery('simple', $1)`;
+    ? `dc.content_tsv @@ to_tsquery('simple', $1)`
+    : `to_tsvector('simple', dc.content) @@ to_tsquery('simple', $1)`;
   const rankExpr = hasTsv
-    ? `ts_rank_cd(dc.content_tsv, plainto_tsquery('simple', $1))`
-    : `ts_rank_cd(to_tsvector('simple', dc.content), plainto_tsquery('simple', $1))`;
+    ? `ts_rank_cd(dc.content_tsv, to_tsquery('simple', $1))`
+    : `ts_rank_cd(to_tsvector('simple', dc.content), to_tsquery('simple', $1))`;
 
-  const params: unknown[] = [queryText, userId];
+  const params: unknown[] = [tsQueryInput, userId];
   let query = `
     SELECT dc.id AS chunk_id, dc.content, d.filename,
            ${rankExpr} AS rank

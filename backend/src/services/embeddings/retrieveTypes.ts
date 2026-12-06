@@ -1,7 +1,7 @@
 export type RelevantChunk = {
   content: string;
   filename: string;
-  similarity: number;
+  similarity?: number;
 };
 
 export type VectorRow = {

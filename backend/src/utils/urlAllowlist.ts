@@ -34,17 +34,33 @@ function extraAllowedHosts(): Set<string> {
   return hosts;
 }
 
+function extractMappedIpv4(h: string): string | null {
+  const dotted = h.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  if (dotted) return dotted[1];
+  const hex = h.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (hex) {
+    const hi = parseInt(hex[1], 16);
+    const lo = parseInt(hex[2], 16);
+    return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+  }
+  return null;
+}
+
 function isLoopbackIp(hostname: string): boolean {
   const h = hostname.replace(/^\[|\]$/g, '').toLowerCase();
   if (h === '127.0.0.1' || h === '::1' || h === 'localhost') return true;
-  if (/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+  const v4 = extractMappedIpv4(h) ?? h;
+  if (/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v4)) return true;
   return false;
 }
 
 function isBlockedIp(hostname: string): boolean {
-  const h = hostname.replace(/^\[|\]$/g, '');
+  const h = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  const v4 = extractMappedIpv4(h) ?? h;
+  if (v4 === '0.0.0.0' || v4.startsWith('0.') || h === '::') return true;
   // Link-local / cloud metadata ranges commonly abused for SSRF
-  if (h === '169.254.169.254' || h.startsWith('169.254.')) return true;
+  if (v4 === '169.254.169.254' || v4.startsWith('169.254.')) return true;
+  if (h.startsWith('fe80:')) return true;
   if (h === 'metadata.google.internal') return true;
   return false;
 }
@@ -53,8 +69,9 @@ function isBlockedIp(hostname: string): boolean {
 export function isUnsafeResolvedAddress(ip: string): boolean {
   const h = ip.replace(/^\[|\]$/g, '').toLowerCase();
   if (!h) return true;
-  if (h === '0.0.0.0' || h === '::') return true;
-  if (h === '169.254.169.254' || h.startsWith('169.254.')) return true;
+  const v4 = extractMappedIpv4(h) ?? h;
+  if (v4 === '0.0.0.0' || v4.startsWith('0.') || h === '::') return true;
+  if (v4 === '169.254.169.254' || v4.startsWith('169.254.')) return true;
   if (h.startsWith('fe80:')) return true;
   return false;
 }
@@ -73,6 +90,10 @@ export function assertAllowedHttpUrl(raw: string): URL {
 
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new UrlNotAllowedError('URL scheme is not allowed');
+  }
+
+  if (url.username || url.password) {
+    throw new UrlNotAllowedError('URL credentials are not allowed');
   }
 
   const hostname = url.hostname.toLowerCase();

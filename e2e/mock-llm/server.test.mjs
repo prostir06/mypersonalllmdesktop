@@ -76,4 +76,56 @@ describe('mock llm', () => {
       await new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
     }
   });
+
+  it('echoes citation-keyword-* token from system/RAG context', async () => {
+    const server = createMockLlmServer();
+    const port = await listen(server);
+    try {
+      const ragCitation = await post(port, '/v1/chat/completions', {
+        model: 'gpt-4o-mini',
+        messages: [
+          {
+            role: 'system',
+            content: 'RAG chunk: E2E citation check token: citation-keyword-987654-abc',
+          },
+          { role: 'user', content: 'Який токен у завантаженому документі?' },
+        ],
+      });
+      assert.equal(ragCitation.status, 200, ragCitation.body);
+      const parsed = JSON.parse(ragCitation.body);
+      assert.equal(
+        parsed.choices[0].message.content,
+        'Знайдено токен у контексті: citation-keyword-987654-abc'
+      );
+    } finally {
+      server.closeAllConnections?.();
+      await new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+    }
+  });
+
+  it('streams web_search tool_calls when tools include web_search and searxng-stub-token is absent', async () => {
+    const server = createMockLlmServer();
+    const port = await listen(server);
+    try {
+      const res = await post(port, '/v1/chat/completions', {
+        model: 'gpt-4o-mini',
+        stream: true,
+        tools: [
+          {
+            type: 'function',
+            function: { name: 'web_search', parameters: { type: 'object', properties: {} } },
+          },
+        ],
+        messages: [{ role: 'user', content: 'E2E web search probe' }],
+      });
+      assert.equal(res.status, 200);
+      assert.match(res.type, /text\/event-stream/);
+      assert.match(res.body, /"name":"web_search"/);
+      assert.match(res.body, /"finish_reason":"tool_calls"/);
+      assert.match(res.body, /\[DONE\]/);
+    } finally {
+      server.closeAllConnections?.();
+      await new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+    }
+  });
 });

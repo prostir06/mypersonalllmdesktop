@@ -2,37 +2,6 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 
-/** Split stable vendor deps so route chunks stay smaller on repeat visits. */
-function manualChunks(id) {
-  if (!id.includes('node_modules')) return undefined;
-
-  if (
-    id.includes('react-syntax-highlighter') ||
-    id.includes('refractor') ||
-    id.includes('prismjs')
-  ) {
-    return 'syntax-highlighter';
-  }
-  if (
-    id.includes('react-markdown') ||
-    id.includes('remark-') ||
-    id.includes('micromark')
-  ) {
-    return 'markdown';
-  }
-  if (id.includes('@tanstack/react-query')) return 'query';
-  if (id.includes('react-router')) return 'router';
-  if (id.includes('react-dom') || /[/\\]react[/\\]/.test(id)) return 'react-vendor';
-  if (id.includes('axios')) return 'axios';
-  if (id.includes('bootstrap') || id.includes('react-bootstrap')) return 'bootstrap-ui';
-  if (id.includes('react-toastify')) return 'toastify';
-  if (id.includes('node_modules/docx') || id.includes('node_modules\\docx')) {
-    return 'docx-vendor';
-  }
-
-  return undefined;
-}
-
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
@@ -56,7 +25,52 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: 'build',
     rollupOptions: {
-      output: { manualChunks },
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'router',
+              test: /node_modules[\\/]react-router/,
+              priority: 25,
+            },
+            {
+              name: 'query',
+              test: /node_modules[\\/]@tanstack[\\/]react-query/,
+              priority: 25,
+            },
+            {
+              name: 'syntax-highlighter',
+              test: /node_modules[\\/](react-syntax-highlighter|refractor|prismjs)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'markdown',
+              test: /node_modules[\\/](react-markdown|remark-|micromark)/,
+              priority: 20,
+            },
+            {
+              name: 'bootstrap-ui',
+              test: /node_modules[\\/](bootstrap|react-bootstrap)[\\/]/,
+              priority: 15,
+            },
+            {
+              name: 'axios',
+              test: /node_modules[\\/]axios[\\/]/,
+              priority: 15,
+            },
+            {
+              name: 'toastify',
+              test: /node_modules[\\/]react-toastify[\\/]/,
+              priority: 15,
+            },
+          ],
+        },
+      },
     },
   },
   test: {

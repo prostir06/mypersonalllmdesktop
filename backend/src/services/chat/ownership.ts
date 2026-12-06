@@ -1,15 +1,16 @@
+import { parsePositiveIntId } from '../../utils/parseId';
 import { ChatError } from './types';
 
 function getPrisma(): typeof import('../../config/prisma').default {
   return require('../../config/prisma').default;
 }
 
-/** Keep only positive integers so RAG filters cannot pass junk into SQL ANY(). */
+/** Keep only positive INT4 integers so RAG filters cannot pass junk into SQL ANY(). */
 export function sanitizeDocumentIds(ids: unknown): number[] {
   if (!Array.isArray(ids)) return [];
   return ids
-    .map((id) => Number(id))
-    .filter((id) => Number.isInteger(id) && id > 0);
+    .map((id) => parsePositiveIntId(id))
+    .filter((id): id is number => id !== null);
 }
 
 export function conversationTitle(message: string): string {
@@ -40,8 +41,8 @@ export async function ensureConversationId(
   }
 
   // JSON/URL clients often send ids as strings; Number.isInteger("41") is false.
-  const id = Number(conversationId);
-  if (!Number.isInteger(id) || id <= 0) {
+  const id = parsePositiveIntId(conversationId);
+  if (id == null) {
     throw new ChatError(404, 'Conversation not found');
   }
 

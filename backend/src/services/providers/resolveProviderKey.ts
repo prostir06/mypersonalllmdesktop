@@ -9,6 +9,19 @@ type KeyedProvider = 'openai' | 'gemini' | 'anthropic';
 
 export type ProviderKeyDetail = { key: string | null; shared: boolean };
 
+export type PreloadedUserSettings = {
+  defaultModel?: string;
+  temperature?: unknown;
+  maxTokens?: number;
+  defaultProvider?: string | null;
+  defaultOllamaHost?: string | null;
+  systemPrompt?: string | null;
+  toolsEnabled?: boolean | null;
+  openaiApiKeyEnc?: string | null;
+  geminiApiKeyEnc?: string | null;
+  anthropicApiKeyEnc?: string | null;
+} | null;
+
 const ENCRYPTED_FIELD = {
   openai: 'openaiApiKeyEnc',
   gemini: 'geminiApiKeyEnc',
@@ -51,7 +64,8 @@ async function loadPrisma() {
  */
 export async function resolveProviderKeyDetail(
   userId: number,
-  provider?: string | null
+  provider?: string | null,
+  preloadedSettings?: PreloadedUserSettings
 ): Promise<ProviderKeyDetail> {
   const name = normalizeProvider(provider);
   if (name === 'ollama') return { key: null, shared: false };
@@ -62,15 +76,17 @@ export async function resolveProviderKeyDetail(
   const label = resolverLabel(keyed);
 
   try {
-    const prisma = await loadPrisma();
-    const row = await prisma.userSettings.findUnique({
-      where: { userId },
-      select: {
-        openaiApiKeyEnc: true,
-        geminiApiKeyEnc: true,
-        anthropicApiKeyEnc: true,
-      },
-    });
+    const row =
+      preloadedSettings !== undefined
+        ? preloadedSettings
+        : await (await loadPrisma()).userSettings.findUnique({
+            where: { userId },
+            select: {
+              openaiApiKeyEnc: true,
+              geminiApiKeyEnc: true,
+              anthropicApiKeyEnc: true,
+            },
+          });
     const encrypted = row?.[ENCRYPTED_FIELD[keyed]];
     if (typeof encrypted === 'string' && encrypted.trim()) {
       try {
@@ -99,7 +115,8 @@ export async function resolveProviderKeyDetail(
 
 export async function resolveProviderKey(
   userId: number,
-  provider?: string | null
+  provider?: string | null,
+  preloadedSettings?: PreloadedUserSettings
 ): Promise<string | null> {
-  return (await resolveProviderKeyDetail(userId, provider)).key;
+  return (await resolveProviderKeyDetail(userId, provider, preloadedSettings)).key;
 }

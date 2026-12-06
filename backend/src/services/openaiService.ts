@@ -206,9 +206,19 @@ async function streamOpenAIMessage(
       const token = delta?.content || '';
       if (token) {
         fullContent += token;
-        invokeStreamTokenCallback(onChunk, token, (msg) => {
-          logger.error(`Помилка в onChunk коллбеку: ${msg}`);
-        });
+        try {
+          invokeStreamTokenCallback(onChunk, token, (msg) => {
+            logger.error(`Помилка в onChunk коллбеку: ${msg}`);
+          });
+        } catch (cbError: unknown) {
+          try {
+            (stream as { controller?: { abort?: () => void } }).controller?.abort?.();
+          } catch (abortErr: unknown) {
+            const message = abortErr instanceof Error ? abortErr.message : String(abortErr);
+            logger.warn(`Failed to abort OpenAI stream controller after callback error: ${message}`);
+          }
+          throw cbError;
+        }
       }
       if (delta?.tool_calls) accumulateToolCalls(toolCallsAcc, delta.tool_calls);
     }

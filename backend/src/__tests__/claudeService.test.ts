@@ -269,6 +269,28 @@ describe('claudeService', () => {
       });
       expect(res.tokenUsage?.estimatedCostUsd).toBeDefined();
     });
+
+    it('forwards options.signal to client.messages.create request options', async () => {
+      const ac = new AbortController();
+      mockMessagesCreate.mockResolvedValueOnce({
+        id: 'msg_sig',
+        content: [{ type: 'text', text: 'ok' }],
+        role: 'assistant',
+        model: 'claude-3-5-sonnet-20241022',
+        usage: { input_tokens: 5, output_tokens: 1 },
+      });
+
+      await claudeService.sendClaudeMessage(
+        [{ role: 'user', content: 'Hi' }],
+        'claude-3-5-sonnet-20241022',
+        { apiKey: 'sk-ant-valid-key', signal: ac.signal }
+      );
+
+      expect(mockMessagesCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ model: 'claude-3-5-sonnet-20241022' }),
+        { signal: ac.signal }
+      );
+    });
   });
 
   describe('streamClaudeMessage', () => {

@@ -161,7 +161,9 @@ export async function sendClaudeMessage(
       ...(system ? { system } : {}),
       ...(claudeTools ? { tools: claudeTools } : {}),
     };
-    const response = await client.messages.create(createParams);
+    const response = await (signal
+      ? client.messages.create(createParams, { signal })
+      : client.messages.create(createParams));
 
     let text = '';
     const toolCalls: NormalizedToolCall[] = [];

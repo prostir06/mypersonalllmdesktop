@@ -325,6 +325,13 @@ async function streamOllamaMessage(
                     if (!settled) {
                       settled = true;
                       finish();
+                      try {
+                        response.data.destroy?.();
+                      } catch (destroyErr: unknown) {
+                        const message =
+                          destroyErr instanceof Error ? destroyErr.message : String(destroyErr);
+                        logger.warn(`Failed to destroy Ollama stream on callback error: ${message}`);
+                      }
                       reject(cbError);
                     }
                     return;

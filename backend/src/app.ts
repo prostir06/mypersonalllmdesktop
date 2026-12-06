@@ -23,8 +23,18 @@ import adminRoutes from './routes/admin';
 import prisma from './config/prisma';
 import type { RequestWithId } from './types/express';
 
+export function resolveTrustProxy(raw?: string): boolean | number | string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return 1;
+  const lower = trimmed.toLowerCase();
+  if (lower === 'true') return true;
+  if (lower === 'false') return false;
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  return trimmed;
+}
+
 const app = express();
-app.set('trust proxy', 1);
+app.set('trust proxy', resolveTrustProxy(process.env.TRUST_PROXY));
 
 app.use(helmet());
 app.use(
@@ -79,6 +89,20 @@ const loginEmailLimiter = rateLimit({
   message: { error: 'Забагато спроб входу для цієї адреси. Спробуйте пізніше.' }
 });
 
+const heavyOpLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: process.env.NODE_ENV === 'production' ? 20 : 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => chatRateKey(req),
+  handler: (req: Request, res: Response) => {
+    res.status(429).json({
+      error: 'Too many resource-intensive requests, please try again later.',
+      requestId: (req as RequestWithId).id,
+    });
+  },
+});
+
 app.use('/api/', globalLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/login', loginEmailLimiter);
@@ -86,6 +110,11 @@ app.use('/api/auth/register', authLimiter);
 app.use('/api/auth/refresh', authLimiter);
 app.use('/api/chat/send', chatLimiter);
 app.use('/api/chat/stream', chatLimiter);
+app.post('/api/documents/upload', heavyOpLimiter);
+app.post('/api/documents/:id/reindex', heavyOpLimiter);
+app.post('/api/documents/:id/retry', heavyOpLimiter);
+app.post('/api/chat/attachments', heavyOpLimiter);
+app.post('/api/conversations/:conversationId/memory/refresh-summary', heavyOpLimiter);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/chat', chatRoutes);

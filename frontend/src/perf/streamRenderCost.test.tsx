@@ -37,7 +37,7 @@ function PerTokenStream({ onDone }: { onDone: () => void }) {
       <MessageItem
         msg={{ role: 'assistant', content: '', tool_trace: TOOLS }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />
@@ -53,7 +53,7 @@ function BatchedStream({ onDone }: { onDone: () => void }) {
       <MessageItem
         msg={{ role: 'assistant', content: '', tool_trace: TOOLS }}
         idx={0}
-        speakingIdx={null}
+        isSpeaking={false}
         onSpeak={() => {}}
         onCopy={() => {}}
       />

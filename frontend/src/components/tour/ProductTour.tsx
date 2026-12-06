@@ -33,7 +33,15 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
   // Auto-start for new users / new versions if requested (disabled under automated test drivers like Playwright)
   useEffect(() => {
     if (autoStart && hasNewVersion && !isActive) {
-      if (typeof navigator !== 'undefined' && navigator.webdriver) {
+      let allowUnderWebdriver: boolean;
+      try {
+        allowUnderWebdriver =
+          typeof sessionStorage !== 'undefined' &&
+          sessionStorage.getItem('e2e-show-tour') === '1';
+      } catch {
+        allowUnderWebdriver = false;
+      }
+      if (typeof navigator !== 'undefined' && navigator.webdriver && !allowUnderWebdriver) {
         return;
       }
       startTour();

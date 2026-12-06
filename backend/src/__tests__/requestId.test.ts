@@ -66,4 +66,39 @@ describe('requestId middleware', () => {
     expect(res.body.requestId).toBe(res.headers['x-request-id']);
     expect(res.body.error).toBeTruthy();
   });
+
+  it('preserves 4xx err.message in production while masking 5xx as Internal Server Error', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const app = express();
+      app.use(requestId);
+      app.get('/bad-input', () => {
+        const err = new Error('Некоректний формат') as Error & { statusCode?: number };
+        err.statusCode = 400;
+        throw err;
+      });
+      app.get('/crash', () => {
+        const err = new Error('Sensitive SQL detail') as Error & { statusCode?: number };
+        err.statusCode = 500;
+        throw err;
+      });
+      app.use(errorHandler);
+
+      const res400 = await request(app).get('/bad-input');
+      expect(res400.status).toBe(400);
+      expect(res400.body.error).toBe('Некоректний формат');
+      expect(res400.body.stack).toBeUndefined();
+      expect(res400.body.requestId).toBeTruthy();
+
+      const res500 = await request(app).get('/crash');
+      expect(res500.status).toBe(500);
+      expect(res500.body.error).toBe('Internal Server Error');
+      expect(res500.body.stack).toBeUndefined();
+      expect(res500.body.requestId).toBeTruthy();
+    } finally {
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
 });

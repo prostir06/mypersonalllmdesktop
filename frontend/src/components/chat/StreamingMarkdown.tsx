@@ -1,5 +1,5 @@
 import ReactMarkdown from 'react-markdown';
-import { CodeBlock } from './MessageItem';
+import { MARKDOWN_COMPONENTS } from './MessageItem';
 import { splitStreamingMarkdown } from '../../utils/streamingMarkdown';
 
 export default function StreamingMarkdown({ text }: { text: string }) {
@@ -7,7 +7,7 @@ export default function StreamingMarkdown({ text }: { text: string }) {
   return (
     <>
       {done ? (
-        <ReactMarkdown components={{ code: CodeBlock }}>{done}</ReactMarkdown>
+        <ReactMarkdown components={MARKDOWN_COMPONENTS}>{done}</ReactMarkdown>
       ) : null}
       {tail ? <span className="streaming-tail">{tail}</span> : null}
     </>
