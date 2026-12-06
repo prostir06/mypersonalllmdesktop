@@ -22,6 +22,7 @@ export function useConversationHistory(
       ? queryKeys.history(conversationId)
       : ['history', 'none'],
     enabled: Boolean(conversationId),
+    staleTime: 30_000,
     queryFn: async ({ signal }) => {
       try {
         if (setError) setError(null);

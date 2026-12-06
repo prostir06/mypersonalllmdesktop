@@ -173,6 +173,18 @@ export function useChatStream({
       let inFlightAssistantIndex: number | undefined = opts.replaceAssistantIndex;
 
       const syncInFlightAssistant = () => {
+        if (!conversationId && activeConversationId != null) {
+          queryClient.setQueryData<Message[]>(
+            queryKeys.history(activeConversationId),
+            (prev) =>
+              upsertStreamingAssistantMessage(
+                prev ?? [],
+                inFlightAssistantIndex ?? null,
+                currentStreamText,
+                toolTraceRef.current
+              ).messages
+          );
+        }
         setMessages((prev) => {
           const res = upsertStreamingAssistantMessage(
             prev,
@@ -275,15 +287,37 @@ export function useChatStream({
             rafRef.current = null;
           }
           const partial = pendingTextRef.current || currentStreamText;
-          if (mountedRef.current) {
-            setMessages((prev) =>
-              upsertStreamingAssistantMessage(
-                prev,
-                inFlightAssistantIndex ?? null,
-                partial,
-                toolTraceRef.current
-              ).messages
+          const applyAbortMessages = (prev: Message[]): Message[] => {
+            const withUser =
+              !opts.skipOptimisticUser &&
+              !prev.some((m) => m.role === 'user' && m.content === userContent)
+                ? [
+                    ...prev,
+                    {
+                      role: 'user' as const,
+                      content: userContent,
+                      created_at: new Date().toISOString(),
+                    },
+                  ]
+                : prev;
+            return upsertStreamingAssistantMessage(
+              withUser,
+              inFlightAssistantIndex ?? null,
+              partial,
+              toolTraceRef.current
+            ).messages;
+          };
+          if (!conversationId && activeConversationId != null) {
+            void queryClient.cancelQueries({
+              queryKey: queryKeys.history(activeConversationId),
+            });
+            queryClient.setQueryData<Message[]>(
+              queryKeys.history(activeConversationId),
+              (prev) => applyAbortMessages(prev ?? [])
             );
+          }
+          if (mountedRef.current) {
+            setMessages((prev) => applyAbortMessages(prev));
             setStreamedText('');
             toast.info('Генерацію зупинено');
           }
