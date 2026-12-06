@@ -34,6 +34,9 @@ test('conversation memory notes persist across reloads', async ({
 
   await page.getByPlaceholder('Нова нотатка').fill(noteText);
   await page.getByRole('button', { name: /^Додати$/ }).click();
+  await expect(page.getByPlaceholder('Нова нотатка')).toHaveValue('', {
+    timeout: 20_000,
+  });
   await expect(
     page.getByTestId('memory-note').filter({ hasText: noteText })
   ).toBeVisible({ timeout: 20_000 });
@@ -51,6 +54,9 @@ test('conversation memory notes persist across reloads', async ({
   await persistedNote.getByRole('button', { name: /Редагувати/i }).click();
   await page.getByLabel('Редагувати нотатку').fill(editedNoteText);
   await page.getByRole('button', { name: /^Зберегти$/ }).click();
+  await expect(page.getByLabel('Редагувати нотатку')).toBeHidden({
+    timeout: 20_000,
+  });
   await expect(
     page.getByTestId('memory-note').filter({ hasText: editedNoteText })
   ).toBeVisible({ timeout: 20_000 });

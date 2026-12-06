@@ -129,7 +129,7 @@ test('stream stop re-enables composer after abort', async ({ page, request }) =>
   }
   expect(response.status()).toBe(200);
 
-  const stop = page.getByRole('button', { name: /Зупинити|Stop/i });
+  const stop = page.getByRole('button', { name: 'Зупинити генерацію', exact: true });
   const providerErrorButton = page.getByRole('button', {
     name: PROVIDER_ERROR_BUTTON,
   });

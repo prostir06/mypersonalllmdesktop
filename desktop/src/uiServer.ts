@@ -66,25 +66,6 @@ function parseRelativeUiPath(reqPath: string): string {
   return decoded.replace(/^[\\/]+/, '').replace(/\\/g, '/') || 'index.html';
 }
 
-async function statOrNull(
-  filePath: string,
-  rootPrefix: string,
-  normalizedRoot: string
-): Promise<fs.Stats | null> {
-  if (!filePath.startsWith(rootPrefix) && filePath !== normalizedRoot) {
-    return null;
-  }
-  try {
-    return await fs.promises.stat(filePath);
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException | undefined)?.code;
-    if (code === 'ENOENT' || code === 'ENOTDIR') {
-      return null;
-    }
-    throw err;
-  }
-}
-
 export type UiServer = {
   port: number;
   close: () => Promise<void>;
@@ -159,12 +140,23 @@ export function startUiServer(opts: {
       : normalizedRoot + path.sep;
     const rel = parseRelativeUiPath(url === '/' ? '/index.html' : url);
     let filePath = path.resolve(normalizedRoot, rel);
-    if (!filePath.startsWith(rootPrefix) && filePath !== normalizedRoot) {
+    if (filePath === normalizedRoot) {
+      filePath = path.resolve(normalizedRoot, 'index.html');
+    }
+    if (!filePath.startsWith(rootPrefix)) {
       res.writeHead(403).end('Forbidden');
       return;
     }
 
-    let stat = await statOrNull(filePath, rootPrefix, normalizedRoot);
+    let stat: fs.Stats | null = null;
+    try {
+      stat = await fs.promises.stat(filePath);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException | undefined)?.code;
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') {
+        throw err;
+      }
+    }
 
     if (!stat || stat.isDirectory()) {
       if (rel !== 'index.html' && path.extname(rel) !== '') {
@@ -177,7 +169,15 @@ export function startUiServer(opts: {
         res.writeHead(403).end('Forbidden');
         return;
       }
-      stat = await statOrNull(filePath, rootPrefix, normalizedRoot);
+      stat = null;
+      try {
+        stat = await fs.promises.stat(filePath);
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException | undefined)?.code;
+        if (code !== 'ENOENT' && code !== 'ENOTDIR') {
+          throw err;
+        }
+      }
     }
 
     if (!stat || stat.isDirectory()) {

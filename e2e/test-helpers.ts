@@ -84,7 +84,7 @@ export async function waitForAssistantStreamOrSkipOnProviderError(
 
   // Wait until streaming finishes (Stop button unmounts & Send button mounts after turn commits).
   await expect(
-    page.getByRole('button', { name: /Зупинити|Stop/i })
+    page.getByRole('button', { name: 'Зупинити генерацію', exact: true })
   ).toBeHidden({ timeout: timeoutMs });
   await expect(
     page.getByRole('button', { name: /Надіслати/i })

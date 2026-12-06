@@ -51,14 +51,15 @@ WORKDIR /app
 RUN apk add --no-cache openssl su-exec
 
 COPY package*.json ./
-# Node 24.22 bundles npm 11.19.1 (brace-expansion 5.0.9, undici 6.28.0).
-# prisma CLI stays available for `migrate deploy`; it is not a runtime library.
-RUN npm install -g npm@12.2.2 \
-  && npm ci --omit=dev \
+# prisma CLI stays available for `migrate deploy` via ./node_modules/.bin/prisma;
+# remove npm/corepack after install so the production runtime ships no package manager or bundled npm CVEs.
+RUN npm ci --omit=dev \
   && PRISMA_VERSION="$(node -p "require('./package-lock.json').packages['node_modules/prisma'].version")" \
   && npm install --no-save --omit=dev "prisma@${PRISMA_VERSION}" \
   && rm -rf node_modules/typescript node_modules/.bin/tsc node_modules/.bin/tsserver \
-  && npm cache clean --force
+  && npm cache clean --force \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /root/.npm
 
 COPY --from=build /app/dist ./dist
 COPY prisma ./prisma
