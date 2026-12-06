@@ -52,10 +52,7 @@ export function resolveProxyTarget(url: string, backendOrigin: string): URL {
   return target;
 }
 
-function safeJoin(
-  root: string,
-  reqPath: string
-): { full: string; rel: string } | null {
+function parseRelativeUiPath(reqPath: string): string {
   let decoded: string;
   try {
     decoded = decodeURIComponent(reqPath.split('?')[0]);
@@ -66,19 +63,17 @@ function safeJoin(
   if (decoded.includes('\0')) {
     throw new MalformedUrlError();
   }
-  const rel = decoded.replace(/^[\\/]+/, '').replace(/\\/g, '/') || 'index.html';
-  const normalizedRoot = path.resolve(root);
-  const rootWithSep = normalizedRoot.endsWith(path.sep)
-    ? normalizedRoot
-    : normalizedRoot + path.sep;
-  const full = path.resolve(normalizedRoot, rel);
-  if (!full.startsWith(rootWithSep) && full !== normalizedRoot) {
-    return null;
-  }
-  return { full, rel };
+  return decoded.replace(/^[\\/]+/, '').replace(/\\/g, '/') || 'index.html';
 }
 
-async function statOrNull(filePath: string): Promise<fs.Stats | null> {
+async function statOrNull(
+  filePath: string,
+  rootPrefix: string,
+  normalizedRoot: string
+): Promise<fs.Stats | null> {
+  if (!filePath.startsWith(rootPrefix) && filePath !== normalizedRoot) {
+    return null;
+  }
   try {
     return await fs.promises.stat(filePath);
   } catch (err) {
@@ -158,15 +153,18 @@ export function startUiServer(opts: {
       return;
     }
 
-    const joined = safeJoin(uiRoot, url === '/' ? '/index.html' : url);
-    if (!joined) {
+    const normalizedRoot = path.resolve(uiRoot);
+    const rootPrefix = normalizedRoot.endsWith(path.sep)
+      ? normalizedRoot
+      : normalizedRoot + path.sep;
+    const rel = parseRelativeUiPath(url === '/' ? '/index.html' : url);
+    let filePath = path.resolve(normalizedRoot, rel);
+    if (!filePath.startsWith(rootPrefix) && filePath !== normalizedRoot) {
       res.writeHead(403).end('Forbidden');
       return;
     }
 
-    let filePath = joined.full;
-    const { rel } = joined;
-    let stat = await statOrNull(filePath);
+    let stat = await statOrNull(filePath, rootPrefix, normalizedRoot);
 
     if (!stat || stat.isDirectory()) {
       if (rel !== 'index.html' && path.extname(rel) !== '') {
@@ -174,12 +172,21 @@ export function startUiServer(opts: {
         return;
       }
       // SPA fallback
-      filePath = path.join(uiRoot, 'index.html');
-      stat = await statOrNull(filePath);
+      filePath = path.resolve(normalizedRoot, 'index.html');
+      if (!filePath.startsWith(rootPrefix)) {
+        res.writeHead(403).end('Forbidden');
+        return;
+      }
+      stat = await statOrNull(filePath, rootPrefix, normalizedRoot);
     }
 
     if (!stat || stat.isDirectory()) {
       res.writeHead(404).end('Not found');
+      return;
+    }
+
+    if (!filePath.startsWith(rootPrefix)) {
+      res.writeHead(403).end('Forbidden');
       return;
     }
 

@@ -125,6 +125,14 @@ export async function loginViaUi(
       },
       { key: TOUR_STORAGE_KEY, version: CURRENT_TOUR_VERSION }
     );
+  } else {
+    await page.addInitScript(() => {
+      try {
+        sessionStorage.setItem('e2e-show-tour', '1');
+      } catch {
+        /* private mode */
+      }
+    });
   }
   await page.goto('/login');
   await page.getByTestId('login-email').fill(user.email);

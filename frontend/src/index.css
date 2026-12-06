@@ -263,6 +263,14 @@ code, pre {
   color: var(--text-muted) !important;
 }
 
+a.text-primary {
+  color: var(--accent-cyan) !important;
+}
+
+[data-theme='light'] a.text-primary {
+  color: #0047ff !important;
+}
+
 /* ─── Buttons ────────────────────────────────────────────────────────────── */
 .btn {
   border-radius: var(--radius-md) !important;

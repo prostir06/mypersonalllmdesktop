@@ -5,6 +5,15 @@
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 
+function shouldTriggerWebSearchTool(body) {
+  const hasWebSearchTool =
+    Array.isArray(body.tools) &&
+    body.tools.some((t) => t && t.function && t.function.name === 'web_search');
+  if (!hasWebSearchTool) return false;
+  const blob = JSON.stringify(body.messages || []);
+  return /web search/i.test(blob) && !blob.includes('searxng-stub-token');
+}
+
 function replyFor(body) {
   const blob = JSON.stringify(body.messages || []);
   if (blob.includes('searxng-stub-token')) return 'Знайдено searxng-stub-token';
@@ -58,6 +67,67 @@ async function handle(req, res) {
     }
 
     const model = body.model || 'gpt-4o-mini';
+    if (shouldTriggerWebSearchTool(body)) {
+      const toolCallsPayload = [
+        {
+          id: 'call_e2e_web_1',
+          type: 'function',
+          function: {
+            name: 'web_search',
+            arguments: JSON.stringify({ query: 'E2E web search probe' }),
+          },
+        },
+      ];
+      const toolUsage = { prompt_tokens: 8, completion_tokens: 12, total_tokens: 20 };
+
+      if (!body.stream) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            id: 'chatcmpl-e2e',
+            object: 'chat.completion',
+            model,
+            choices: [
+              {
+                index: 0,
+                message: { role: 'assistant', content: null, tool_calls: toolCallsPayload },
+                finish_reason: 'tool_calls',
+              },
+            ],
+            usage: toolUsage,
+          })
+        );
+        return;
+      }
+
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      });
+      res.write(
+        `data: ${JSON.stringify(
+          chunk(model, [
+            {
+              index: 0,
+              delta: {
+                role: 'assistant',
+                tool_calls: [{ index: 0, ...toolCallsPayload[0] }],
+              },
+              finish_reason: null,
+            },
+          ])
+        )}\n\n`
+      );
+      res.write(
+        `data: ${JSON.stringify(chunk(model, [{ index: 0, delta: {}, finish_reason: 'tool_calls' }]))}\n\n`
+      );
+      res.write(`data: ${JSON.stringify(chunk(model, [], toolUsage))}\n\n`);
+      res.write('data: [DONE]\n\n');
+      res.end();
+      return;
+    }
+
     const content = replyFor(body);
     const usage = {
       prompt_tokens: 8,

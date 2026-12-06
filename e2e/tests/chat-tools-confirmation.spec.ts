@@ -27,7 +27,7 @@ test.describe('Chat Tools, Web Search toggles & Confirmation flow (v18)', () => 
     await expect(webSearchBtn.getByText('Увімк')).not.toBeVisible();
 
     // 2. Verify 🛠 Tools toggle button
-    const toolsBtn = page.getByRole('button', { name: /Інструменти/i });
+    const toolsBtn = page.getByRole('button', { name: 'Автономні інструменти', exact: true });
     await expect(toolsBtn).toBeVisible();
 
     // Tools is enabled by default in settings; clicking toggles it
@@ -87,7 +87,10 @@ test.describe('Chat Tools, Web Search toggles & Confirmation flow (v18)', () => 
     });
 
     // Select the conversation
-    await page.getByRole('option', { name: /Тест виклику інструментів/i }).click();
+    await page
+      .getByRole('list', { name: 'Список розмов' })
+      .getByRole('button', { name: /Тест виклику інструментів/i })
+      .click();
 
     // Check ToolCallCard rendering
     const toolCard = page.locator('.tool-trace-container');
@@ -196,7 +199,10 @@ test.describe('Chat Tools, Web Search toggles & Confirmation flow (v18)', () => 
     });
 
     // Select the conversation
-    await page.getByRole('option', { name: /Тест підтвердження дій/i }).click();
+    await page
+      .getByRole('list', { name: 'Список розмов' })
+      .getByRole('button', { name: /Тест підтвердження дій/i })
+      .click();
 
     // Verify both confirmation cards are rendered
     await expect(page.getByText('Оновити налаштування', { exact: true })).toBeVisible({ timeout: 15_000 });

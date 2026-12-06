@@ -13,14 +13,17 @@ jest.mock('../services/documents/extraction', () => ({
 }));
 
 import fs from 'fs';
+import path from 'path';
 import type { Response } from 'express';
 import logger from '../logger';
 import { extractText } from '../services/documents/extraction';
+import { getUploadsDir } from '../middleware/upload';
 import { uploadChatAttachment } from '../controllers/chatAttachmentsController';
 import type { AuthRequest } from '../types/express';
 
 describe('uploadChatAttachment cleanup', () => {
-  const tmpPath = 'D:\\tmp\\chat-attach-test.txt';
+  const uploadsRoot = path.resolve(getUploadsDir('chat-temp'));
+  const tmpPath = path.join(uploadsRoot, 'chat-attach-test.txt');
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -38,6 +41,24 @@ describe('uploadChatAttachment cleanup', () => {
       json: jest.fn().mockReturnThis(),
     } as unknown as Response;
   }
+
+  it('rejects missing temp file path with 400', async () => {
+    const req = {
+      id: 'rid-empty',
+      userId: 1,
+      file: {
+        path: '',
+        mimetype: 'text/plain',
+        originalname: 'a.txt',
+      },
+    } as AuthRequest & { file: { path: string; mimetype: string; originalname: string } };
+    const res = mockRes();
+
+    await uploadChatAttachment(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(fs.promises.readFile).not.toHaveBeenCalled();
+  });
 
   it('unlinks temp file after success', async () => {
     const req = {
@@ -61,7 +82,7 @@ describe('uploadChatAttachment cleanup', () => {
   });
 
   it('unlinks temp file even when .docx is rejected with 400', async () => {
-    const docxPath = 'D:\\tmp\\chat-attach-rejected.docx';
+    const docxPath = path.join(uploadsRoot, 'chat-attach-rejected.docx');
     const req = {
       id: 'rid-docx',
       userId: 1,

@@ -25,7 +25,7 @@ test('conversation memory notes persist across reloads', async ({
   await loginViaUi(page, user);
   await page.goto(`/dashboard?conversation=${conv.id}`);
 
-  const memoryButton = page.getByRole('button', { name: /Memory|Пам/i });
+  const memoryButton = page.locator('button').filter({ hasText: /🧠\s*Memory/i });
   await expect(memoryButton).toBeVisible({ timeout: 20_000 });
   await memoryButton.click();
 
@@ -114,7 +114,7 @@ test('conversation memory summary refreshes when LLM is available', async ({
 
   await waitForAssistantStreamOrSkipOnProviderError(page, 30_000);
 
-  const memoryButton = page.getByRole('button', { name: /Memory|Пам/i });
+  const memoryButton = page.locator('button').filter({ hasText: /🧠\s*Memory/i });
   await expect(memoryButton).toBeVisible({ timeout: 20_000 });
   await memoryButton.click();
   await expect(page.getByTestId('memory-panel')).toBeVisible();

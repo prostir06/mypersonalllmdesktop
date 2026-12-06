@@ -65,4 +65,64 @@ describe('useChatStream first turn', () => {
     expect(cached?.map((m) => m.role)).toEqual(['user', 'assistant']);
     expect(cached?.[1].content).toContain('Привіт');
   });
+
+  it('does not abort the active stream when conversationId transitions from null to init.conversationId', async () => {
+    const client = new QueryClient();
+    let capturedSignal: AbortSignal | undefined;
+    const rerenderRef: { current?: (cid: number) => void } = {};
+
+    vi.mocked(chatAPI.streamMessage).mockImplementation(
+      async (
+        _cid: unknown,
+        _text: unknown,
+        _model: unknown,
+        _provider: unknown,
+        _opts: unknown,
+        onToken: (t: string) => void,
+        onInit: (id: number) => void,
+        signal?: AbortSignal
+      ) => {
+        capturedSignal = signal;
+        onInit(99);
+        rerenderRef.current?.(99);
+        await Promise.resolve();
+        onToken('Відповідь без переривання');
+      }
+    );
+
+    const { result, rerender } = renderHook(
+      ({ cid }: { cid: number | null }) =>
+        useChatStream({
+          conversationId: cid,
+          onNewMessage: (id) => rerenderRef.current?.(Number(id)),
+          selectedModel: 'gpt-4o-mini',
+          selectedProvider: 'openai',
+          temperature: 0.7,
+          maxTokens: 1024,
+          selectedDocIds: [],
+          attachedImage: null,
+          setAttachedImage: () => {},
+        }),
+      {
+        initialProps: { cid: null as number | null },
+        wrapper: wrapperFor(client),
+      }
+    );
+
+    rerenderRef.current = (cid: number) => {
+      rerender({ cid });
+    };
+
+    const setMessages = vi.fn();
+    await act(async () => {
+      await result.current.sendMessage('Перше повідомлення', setMessages);
+    });
+
+    expect(capturedSignal?.aborted).toBe(false);
+    const cached = client.getQueryData(queryKeys.history(99)) as {
+      role: string;
+      content: string;
+    }[];
+    expect(cached?.[1]?.content).toContain('Відповідь без переривання');
+  });
 });

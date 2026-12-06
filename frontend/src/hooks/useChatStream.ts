@@ -59,6 +59,8 @@ export function useChatStream({
   const abortRef = useRef<AbortController | null>(null);
   const rafRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
+  const inFlightConvIdRef = useRef<string | number | null>(null);
+  const prevConvIdRef = useRef<string | number | null | undefined>(conversationId);
   const pendingTextRef = useRef('');
   const doneSourcesRef = useRef<RagSource[] | undefined>(undefined);
   const doneMessageIdRef = useRef<string | number | undefined>(undefined);
@@ -95,13 +97,20 @@ export function useChatStream({
   }, []);
 
   useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-      if (rafRef.current != null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-    };
+    const prev = prevConvIdRef.current;
+    prevConvIdRef.current = conversationId;
+    if (prev === conversationId) return;
+    const isDraftPromotion =
+      prev == null &&
+      conversationId != null &&
+      inFlightConvIdRef.current != null &&
+      String(inFlightConvIdRef.current) === String(conversationId);
+    if (isDraftPromotion) return;
+    abortRef.current?.abort();
+    if (rafRef.current != null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
   }, [conversationId]);
 
   const stopStreaming = useCallback(() => {
@@ -148,6 +157,7 @@ export function useChatStream({
 
       const controller = new AbortController();
       abortRef.current = controller;
+      inFlightConvIdRef.current = conversationId ?? null;
       pendingTextRef.current = '';
       doneSourcesRef.current = undefined;
       doneMessageIdRef.current = undefined;
@@ -189,6 +199,7 @@ export function useChatStream({
           },
           (newConvId, ragStatus) => {
             activeConversationId = newConvId;
+            inFlightConvIdRef.current = newConvId;
             initConversationHistory(
               queryClient,
               conversationId,
@@ -344,6 +355,7 @@ export function useChatStream({
         }
       } finally {
         abortRef.current = null;
+        inFlightConvIdRef.current = null;
         if (mountedRef.current) {
           setStreaming(false);
           setStreamedText('');

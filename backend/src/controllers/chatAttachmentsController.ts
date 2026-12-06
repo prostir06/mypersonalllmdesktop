@@ -1,9 +1,14 @@
 import { Response } from 'express';
 import fs from 'fs';
+import path from 'path';
 import logger from '../logger';
 import { extractText } from '../services/documents/extraction';
 import { jsonError } from '../utils/httpJson';
-import { isAllowedUploadType, sanitizeUploadFilename } from '../middleware/upload';
+import {
+  getUploadsDir,
+  isAllowedUploadType,
+  sanitizeUploadFilename,
+} from '../middleware/upload';
 import type { AuthRequest } from '../types/express';
 
 const MAX_ATTACHMENT_CHARS = 12000;
@@ -15,6 +20,18 @@ export async function uploadChatAttachment(
   const file = req.file as { path: string; mimetype: string; originalname: string } | undefined;
   if (!file) {
     jsonError(res, req, 400, 'File is required');
+    return;
+  }
+
+  const uploadsRoot = path.resolve(getUploadsDir('chat-temp'));
+  const rootPrefix = uploadsRoot.endsWith(path.sep)
+    ? uploadsRoot
+    : uploadsRoot + path.sep;
+  const safeFilePath = file.path
+    ? path.resolve(uploadsRoot, path.basename(file.path))
+    : '';
+  if (!safeFilePath || !safeFilePath.startsWith(rootPrefix)) {
+    jsonError(res, req, 400, 'Invalid attachment path');
     return;
   }
 
@@ -36,7 +53,7 @@ export async function uploadChatAttachment(
       return;
     }
 
-    const buffer = await fs.promises.readFile(file.path);
+    const buffer = await fs.promises.readFile(safeFilePath);
     const text = (await extractText(buffer, mime, name)).trim();
     if (!text) {
       jsonError(res, req, 400, 'Не вдалося витягти текст із файлу');
@@ -63,7 +80,9 @@ export async function uploadChatAttachment(
     jsonError(res, req, 500, 'Failed to process attachment');
   } finally {
     try {
-      if (file.path) await fs.promises.unlink(file.path);
+      if (safeFilePath.startsWith(rootPrefix)) {
+        await fs.promises.unlink(safeFilePath);
+      }
     } catch (cleanupErr: unknown) {
       const code = (cleanupErr as NodeJS.ErrnoException)?.code;
       // ENOENT = already cleaned; other codes mean a leaked temp file.
@@ -71,7 +90,7 @@ export async function uploadChatAttachment(
         const message =
           cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr);
         logger.warn(
-          `chat attachment temp cleanup failed path=${file.path}: ${message}`
+          `chat attachment temp cleanup failed path=${safeFilePath}: ${message}`
         );
       }
     }
