@@ -42,7 +42,11 @@ export function createUpdateChecker(
         opts.emit({ state: 'checking' });
         try {
           const result = await opts.runCheck();
-          if (!result?.updateInfo || opts.getStatus().state === 'checking') {
+          // electron-updater може випромінити 'error' і повернути null без reject
+          if (
+            opts.getStatus().state !== 'error' &&
+            (!result?.updateInfo || opts.getStatus().state === 'checking')
+          ) {
             opts.emit({ state: 'not-available' });
           }
         } catch (err: unknown) {

@@ -161,4 +161,28 @@ describe('ConfirmActionCard', () => {
     renderWithClient(<ConfirmActionCard toolTrace={rejectedEntry} />);
     expect(screen.getByText(/дію відхилено/i)).toBeInTheDocument();
   });
+
+  it('displays backend response.data.error from AxiosError when approve fails', async () => {
+    const axiosErr = Object.assign(new Error('Request failed with status code 410'), {
+      response: { data: { error: 'Термін дії підтвердження вичерпано' } },
+    });
+    (chatAPI.approveToolAction as ReturnType<typeof vi.fn>).mockRejectedValueOnce(axiosErr);
+
+    const pendingEntry: ToolTraceEntry = {
+      tool: 'add_user_memory_note',
+      args: { content: 'note' },
+      category: 'write',
+      pendingActionId: 'act-err',
+      status: 'pending_confirmation',
+    };
+
+    renderWithClient(<ConfirmActionCard toolTrace={pendingEntry} />);
+    fireEvent.click(screen.getByRole('button', { name: /підтвердити/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Термін дії підтвердження вичерпано')
+      ).toBeInTheDocument();
+    });
+  });
 });

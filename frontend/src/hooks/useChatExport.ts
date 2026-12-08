@@ -13,11 +13,14 @@ type UseChatExportArgs = {
 
 export function downloadBlobFile(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export function downloadTextFile(
@@ -116,6 +119,7 @@ export function useChatExport({ conversationId, messages }: UseChatExportArgs) {
       }
       toast.success('Чат експортовано у Markdown! 📄');
     } catch (err: unknown) {
+      console.warn('Chat export failed:', err);
       const ax = err as AxiosError<{ error?: string }>;
       toast.error(ax.response?.data?.error || 'Помилка експорту');
     }
@@ -137,6 +141,7 @@ export function useChatExport({ conversationId, messages }: UseChatExportArgs) {
       downloadBlobFile(blob, `chat-export-${Date.now()}.pdf`);
       toast.success('Чат експортовано у PDF! 📕');
     } catch (err: unknown) {
+      console.warn('Chat export failed:', err);
       const ax = err as AxiosError<{ error?: string }>;
       toast.error(ax.response?.data?.error || 'Помилка експорту');
     }

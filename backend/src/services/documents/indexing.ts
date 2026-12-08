@@ -209,22 +209,44 @@ export async function retryIndexing(
     size: doc.fileSize,
   };
 
-  const queued = enqueue(async () => {
-    try {
-      await finalizeUpload(docId, userId, meta, doc.stagingPath!);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      logger.error(`Background document retry failed id=${docId}: ${message}`);
-    }
-  });
-  if (queued === false) {
-    await prisma.document.update({
-      where: { id: docId },
-      data: {
-        status: 'failed',
-        failureReason: truncateFailureReason('Черга індексації переповнена'),
-      },
+  let queued: boolean | void;
+  try {
+    queued = enqueue(async () => {
+      try {
+        await finalizeUpload(docId, userId, meta, doc.stagingPath!);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        logger.error(`Background document retry failed id=${docId}: ${message}`);
+      }
     });
+  } catch (enqueueErr: unknown) {
+    await prisma.document
+      .update({
+        where: { id: docId },
+        data: {
+          status: 'failed',
+          failureReason: truncateFailureReason('Черга індексації переповнена'),
+        },
+      })
+      .catch((rbErr: unknown) => {
+        const msg = rbErr instanceof Error ? rbErr.message : String(rbErr);
+        logger.error(`Failed to roll back document ${docId} after enqueue error: ${msg}`);
+      });
+    throw enqueueErr;
+  }
+  if (queued === false) {
+    await prisma.document
+      .update({
+        where: { id: docId },
+        data: {
+          status: 'failed',
+          failureReason: truncateFailureReason('Черга індексації переповнена'),
+        },
+      })
+      .catch((rbErr: unknown) => {
+        const msg = rbErr instanceof Error ? rbErr.message : String(rbErr);
+        logger.error(`Failed to roll back document ${docId} after queue rejection: ${msg}`);
+      });
     throw new DocumentQueueFullError();
   }
 

@@ -341,6 +341,49 @@ describe('startUiServer', () => {
     assert.match(res.body, /Backend timeout/);
   });
 
+  it('logs a warning when upstream proxy response stream errors mid-response', async () => {
+    const net = await import('node:net');
+    const warnings: unknown[][] = [];
+    const originalWarn = console.warn;
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args);
+    };
+
+    const rawServer = net.createServer((socket) => {
+      socket.once('data', () => {
+        socket.write(
+          'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nNOT_HEX_CHUNK\r\n'
+        );
+        socket.destroy();
+      });
+    });
+    await new Promise<void>((resolve) =>
+      rawServer.listen(0, '127.0.0.1', resolve)
+    );
+    open.push(
+      () =>
+        new Promise((resolve) => {
+          rawServer.close(() => resolve());
+        })
+    );
+    const address = rawServer.address();
+    if (!address || typeof address === 'string') throw new Error('no raw port');
+
+    try {
+      const ui = await startUiServer({
+        uiRoot: makeUiRoot(),
+        backendOrigin: `http://127.0.0.1:${address.port}`,
+        port: 0,
+      });
+      open.push(() => ui.close());
+      await get(`http://127.0.0.1:${ui.port}/api/corrupt`).catch(() => undefined);
+      await new Promise((r) => setTimeout(r, 30));
+      assert.ok(warnings.length >= 1, 'Expected console.warn for proxy stream error');
+    } finally {
+      console.warn = originalWarn;
+    }
+  });
+
   async function startServer(): Promise<UiServer> {
     const ui = await startUiServer({
       uiRoot: makeUiRoot(),

@@ -47,6 +47,7 @@ export async function updateSettings(
       return;
     }
     if (error instanceof EncryptionConfigError) {
+      logger.error(`Error in PUT /settings (encryption config): ${error.message}`);
       jsonError(res, req, 503, 'Помилка конфігурації шифрування');
       return;
     }

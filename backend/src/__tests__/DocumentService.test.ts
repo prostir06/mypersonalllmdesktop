@@ -720,4 +720,38 @@ describe('DocumentService (Prisma)', () => {
       }
     });
   });
+
+  describe('retryIndexing', () => {
+    it('still throws DocumentQueueFullError when rollback document.update rejects', async () => {
+      mockedPrisma.document.findFirst.mockResolvedValue({
+        id: 88,
+        userId: 1,
+        filename: 'retry.txt',
+        fileType: 'text/plain',
+        fileSize: 20,
+        status: 'failed',
+        stagingPath: '/tmp/retry.txt',
+      });
+      mockedPrisma.document.update
+        .mockResolvedValueOnce({ id: 88, status: 'pending' })
+        .mockRejectedValueOnce(new Error('DB rollback failed'));
+      const fs = require('fs');
+      const accessSpy = jest
+        .spyOn(fs.promises, 'access')
+        .mockResolvedValueOnce(undefined);
+      const queue = require('../utils/documentJobQueue');
+      const enqueueSpy = jest
+        .spyOn(queue, 'enqueueDocumentJob')
+        .mockReturnValueOnce(false);
+
+      try {
+        await expect(DocumentService.retryIndexing(88, 1)).rejects.toThrow(
+          'Черга індексації переповнена'
+        );
+      } finally {
+        accessSpy.mockRestore();
+        enqueueSpy.mockRestore();
+      }
+    });
+  });
 });

@@ -2,7 +2,6 @@
  * IPC handlers exposed to preload (validated in main process).
  */
 import { BrowserWindow, ipcMain, shell } from 'electron';
-import { resolveBackendOrigin } from './backendUrl';
 import type { ElectronNavigatePayload } from './electronBridge';
 import { parseOpenExternalUrl } from './ipcContract';
 import {
@@ -12,7 +11,7 @@ import {
 } from './updater';
 import type { DeepLinkPayload } from './deepLinks';
 
-let backendOrigin = resolveBackendOrigin();
+let backendOrigin = 'http://127.0.0.1:5000';
 let pendingDeepLink: DeepLinkPayload | null = null;
 
 export function setBackendOrigin(origin: string): void {

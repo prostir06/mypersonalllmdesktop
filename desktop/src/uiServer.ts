@@ -266,7 +266,8 @@ function proxyApi(
     (proxyRes) => {
       activeProxyRes = proxyRes;
       proxyReq.setTimeout(0);
-      proxyRes.on('error', () => {
+      proxyRes.on('error', (err) => {
+        console.warn('Proxy upstream response error:', err);
         res.destroy();
       });
       res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
@@ -279,6 +280,12 @@ function proxyApi(
   });
 
   req.on('aborted', () => {
+    proxyReq.destroy();
+    activeProxyRes?.destroy();
+  });
+
+  req.on('error', (err) => {
+    console.warn('Proxy client request error:', err);
     proxyReq.destroy();
     activeProxyRes?.destroy();
   });
@@ -298,6 +305,7 @@ function proxyApi(
       }
       return;
     }
+    console.warn('Proxy upstream error after headers sent:', err);
     res.destroy();
   });
 

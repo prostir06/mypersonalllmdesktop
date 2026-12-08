@@ -134,4 +134,39 @@ describe('requeueOrFailStaleOnBoot', () => {
       })
     );
   });
+
+  it('does not count full queue rejections as requeued and continues past per-doc update errors', async () => {
+    const queue = require('../utils/documentJobQueue');
+    mockedPrisma.document.findMany.mockResolvedValueOnce([
+      {
+        id: 10,
+        userId: 1,
+        filename: 'missing.txt',
+        fileType: 'text/plain',
+        fileSize: 5,
+        stagingPath: null,
+      },
+      {
+        id: 11,
+        userId: 1,
+        filename: 'queued.txt',
+        fileType: 'text/plain',
+        fileSize: 5,
+        stagingPath: '/tmp/queued.txt',
+      },
+    ]);
+    mockedPrisma.document.update.mockRejectedValueOnce(new Error('DB write error'));
+    (fs.access as jest.Mock).mockResolvedValueOnce(undefined);
+    (queue.enqueueDocumentJob as jest.Mock).mockReturnValueOnce(false);
+
+    const result = await requeueOrFailStaleOnBoot(1_700_000_000_000);
+
+    expect(result.requeued).toBe(0);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Boot requeue skipped id=10')
+    );
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Boot requeue queue full, deferred id=11')
+    );
+  });
 });

@@ -249,6 +249,10 @@ export function useChatDocuments(conversationId?: string | number | null) {
       invalidateDocs();
       toast.info('Файл видалено.');
     },
+    onError: (err: unknown) => {
+      const ax = err as AxiosError<{ error?: string }>;
+      toast.error(ax.response?.data?.error || 'Не вдалося видалити файл');
+    },
   });
 
   const retryMutation = useMutation({
@@ -305,7 +309,11 @@ export function useChatDocuments(conversationId?: string | number | null) {
     async (e: ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      await uploadMutation.mutateAsync({ file, originConvKey: convKey });
+      try {
+        await uploadMutation.mutateAsync({ file, originConvKey: convKey });
+      } catch {
+        // Помилку вже показано в onError мутації
+      }
     },
     [convKey, uploadMutation]
   );
@@ -325,21 +333,33 @@ export function useChatDocuments(conversationId?: string | number | null) {
 
   const handleDeleteDoc = useCallback(
     async (docId: string | number) => {
-      await deleteMutation.mutateAsync(docId);
+      try {
+        await deleteMutation.mutateAsync(docId);
+      } catch {
+        // Помилку вже показано в onError мутації
+      }
     },
     [deleteMutation]
   );
 
   const handleRetryDoc = useCallback(
     async (docId: string | number) => {
-      await retryMutation.mutateAsync(docId);
+      try {
+        await retryMutation.mutateAsync(docId);
+      } catch {
+        // Помилку вже показано в onError мутації
+      }
     },
     [retryMutation]
   );
 
   const handleReindexDoc = useCallback(
     async (docId: string | number) => {
-      await reindexMutation.mutateAsync(docId);
+      try {
+        await reindexMutation.mutateAsync(docId);
+      } catch {
+        // Помилку вже показано в onError мутації
+      }
     },
     [reindexMutation]
   );

@@ -100,4 +100,16 @@ describe('admin routes', () => {
     expect(res.body.error).toBe('Не можна зняти з себе права адміністратора');
     expect(db.user.update).not.toHaveBeenCalled();
   });
+
+  it('logs unexpected 500 database errors via logger.error', async () => {
+    const logger = require('../logger');
+    db.user.findMany.mockRejectedValueOnce(new Error('DB connection lost'));
+
+    const res = await request(app).get('/api/admin/users');
+
+    expect(res.status).toBe(500);
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining('DB connection lost')
+    );
+  });
 });

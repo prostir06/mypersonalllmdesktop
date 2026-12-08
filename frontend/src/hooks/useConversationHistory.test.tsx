@@ -71,4 +71,26 @@ describe('useConversationHistory', () => {
       { role: 'user', content: 'second' },
     ]);
   });
+
+  it('ignores AbortError without calling setError and uses backend error on HTTP failure', async () => {
+    const setError = vi.fn();
+    vi.mocked(chatAPI.getHistory).mockRejectedValueOnce(
+      new DOMException('Aborted', 'AbortError')
+    );
+
+    renderHook(() => useConversationHistory(5, setError), { wrapper });
+    await waitFor(() => expect(chatAPI.getHistory).toHaveBeenCalledTimes(1));
+    expect(setError).not.toHaveBeenCalledWith('Не вдалося завантажити історію повідомлень');
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(chatAPI.getHistory).mockRejectedValueOnce({
+      response: { data: { error: 'Розмову не знайдено' } },
+    });
+
+    renderHook(() => useConversationHistory(6, setError), { wrapper });
+    await waitFor(() => {
+      expect(setError).toHaveBeenCalledWith('Розмову не знайдено');
+    });
+    warn.mockRestore();
+  });
 });

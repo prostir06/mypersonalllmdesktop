@@ -333,5 +333,40 @@ describe('Auth API (Prisma)', () => {
       expect(res.status).toBe(500);
       expect(res.body.error).toBe('Помилка конфігурації сервера');
     });
+
+    it('POST /register preserves primary error when releaseInvite rejects', async () => {
+      mockedPrisma.user.findUnique.mockResolvedValueOnce(null);
+      mockedPrisma.invite.updateMany.mockResolvedValueOnce({ count: 1 });
+      mockedPrisma.invite.updateMany.mockRejectedValueOnce(new Error('release failed'));
+      mockedPrisma.user.count.mockResolvedValueOnce(1);
+      mockedPrisma.user.create.mockRejectedValueOnce(new Error('DB unique failure'));
+
+      const res = await request(app).post('/api/auth/register').send({
+        email: 'new@b.com',
+        password: 'Password1',
+        name: 'New User',
+        invite: 'INVITE123',
+      });
+
+      expect(res.status).toBe(500);
+      expect(res.body.error).toBe('Помилка сервера при реєстрації');
+      const logger = require('../logger');
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('Failed to release invite after registration error')
+      );
+    });
+
+    it('POST /refresh returns 500 on database error instead of masking as 401', async () => {
+      mockedPrisma.refreshToken.findUnique.mockRejectedValueOnce(
+        new Error('Postgres timeout')
+      );
+
+      const res = await request(app)
+        .post('/api/auth/refresh')
+        .set('Cookie', ['refresh_token=valid-cookie']);
+
+      expect(res.status).toBe(500);
+      expect(res.body.error).toBe('Помилка сервера при оновленні токена');
+    });
   });
 });

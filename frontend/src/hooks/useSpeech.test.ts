@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSpeech } from './useSpeech';
 
@@ -31,5 +31,58 @@ describe('useSpeech', () => {
 
     expect(abort).toHaveBeenCalledTimes(1);
     expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows toast on recognition not-allowed error and skips toast on aborted', async () => {
+    const { toast } = await import('react-toastify');
+    const instances: Array<{
+      onerror?: (event: { error?: string }) => void;
+      abort: () => void;
+      stop: () => void;
+      start: () => void;
+    }> = [];
+    function MockRecognition(this: Record<string, unknown>) {
+      this.abort = vi.fn();
+      this.stop = vi.fn();
+      this.start = vi.fn();
+      instances.push(this as (typeof instances)[number]);
+    }
+    vi.stubGlobal('SpeechRecognition', MockRecognition);
+    vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), speak: vi.fn() });
+
+    renderHook(() => useSpeech(vi.fn()));
+    const rec = instances[0];
+
+    act(() => {
+      rec.onerror?.({ error: 'aborted' });
+    });
+    expect(toast.error).not.toHaveBeenCalled();
+
+    act(() => {
+      rec.onerror?.({ error: 'not-allowed' });
+    });
+    expect(toast.error).toHaveBeenCalledWith('Доступ до мікрофона заборонено');
+  });
+
+  it('resets speakingIdx and shows toast if speechSynthesis.speak throws', async () => {
+    const { toast } = await import('react-toastify');
+    function MockUtterance(this: Record<string, unknown>, text: string) {
+      this.text = text;
+    }
+    vi.stubGlobal('SpeechSynthesisUtterance', MockUtterance);
+    vi.stubGlobal('speechSynthesis', {
+      cancel: vi.fn(),
+      speak: vi.fn(() => {
+        throw new Error('TTS unavailable');
+      }),
+    });
+
+    const { result } = renderHook(() => useSpeech(vi.fn()));
+    act(() => {
+      result.current.speakText('Привіт', 2);
+    });
+
+    expect(result.current.speakingIdx).toBeNull();
+    expect(toast.error).toHaveBeenCalledWith('Не вдалося озвучити повідомлення');
   });
 });

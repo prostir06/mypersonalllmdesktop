@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Card, Form, Button, Alert } from 'react-bootstrap';
+import type { AxiosError } from 'axios';
 import GeminiSettingsCard from './GeminiSettingsCard';
 import ClaudeSettingsCard from './ClaudeSettingsCard';
 
@@ -43,7 +44,11 @@ export const ApiKeysTab: React.FC<ApiKeysTabProps> = ({
       setKeyInput('');
       setSuccessMsg('Ключ OpenAI збережено');
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Помилка збереження ключа');
+      const ax = err as AxiosError<{ error?: string }>;
+      setErrorMsg(
+        ax.response?.data?.error ||
+          (err instanceof Error ? err.message : 'Помилка збереження ключа')
+      );
     } finally {
       setIsSaving(false);
     }
@@ -58,7 +63,11 @@ export const ApiKeysTab: React.FC<ApiKeysTabProps> = ({
       setKeyInput('');
       setSuccessMsg('Ключ OpenAI видалено');
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Помилка збереження ключа');
+      const ax = err as AxiosError<{ error?: string }>;
+      setErrorMsg(
+        ax.response?.data?.error ||
+          (err instanceof Error ? err.message : 'Помилка видалення ключа')
+      );
     } finally {
       setIsSaving(false);
     }

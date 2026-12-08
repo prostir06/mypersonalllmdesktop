@@ -75,6 +75,7 @@ export function initUpdater(
   });
 
   autoUpdater.on('error', (err: Error) => {
+    console.warn('Auto-updater error:', err);
     emit({ state: 'error', message: err.message || 'Update failed' });
   });
 }

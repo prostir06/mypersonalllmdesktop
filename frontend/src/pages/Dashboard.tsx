@@ -84,7 +84,8 @@ const Dashboard: React.FC = () => {
       setShowNewConvModal(false);
     } catch (error) {
       console.error('Failed to create conversation:', error);
-      toast.error('Не вдалося створити розмову');
+      const ax = error as AxiosError<{ error?: string }>;
+      toast.error(ax.response?.data?.error || 'Не вдалося створити розмову');
     }
   }, [createConversation, newConvTitle, selectConversation]);
 
@@ -101,7 +102,15 @@ const Dashboard: React.FC = () => {
   const onTogglePin = useCallback(
     (id: string | number, e: MouseEvent) => {
       e.stopPropagation();
-      togglePinMutation.mutate(id);
+      togglePinMutation.mutate(id, {
+        onError: (err: unknown) => {
+          const ax = err as AxiosError<{ error?: string }>;
+          console.warn('Failed to toggle pin:', err);
+          toast.error(
+            ax.response?.data?.error || 'Не вдалося змінити закріплення розмови'
+          );
+        },
+      });
     },
     [togglePinMutation]
   );
@@ -116,7 +125,8 @@ const Dashboard: React.FC = () => {
       }
     } catch (error) {
       console.error('Failed to delete conversation:', error);
-      toast.error('Не вдалося видалити розмову');
+      const ax = error as AxiosError<{ error?: string }>;
+      toast.error(ax.response?.data?.error || 'Не вдалося видалити розмову');
     } finally {
       setDeleteTarget(null);
     }

@@ -229,4 +229,23 @@ describe('useChatDocuments per-conversation selection', () => {
     rerender({ conversationId: null });
     expect(result.current.selectedDocIds).toEqual([]);
   });
+
+  it('catches delete error cleanly and displays backend message via toast.error', async () => {
+    const { toast } = await import('react-toastify');
+    vi.mocked(documentsAPI.getAll).mockResolvedValue({
+      data: { documents: [{ id: 10, filename: 'doc.txt', status: 'ready' }], total: 1 },
+    } as never);
+    vi.mocked(documentsAPI.delete).mockRejectedValueOnce({
+      response: { data: { error: 'Немає прав на видалення' } },
+    });
+
+    const { wrapper } = createTestContext();
+    const { result } = renderHook(() => useChatDocuments(1), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.handleDeleteDoc(10)).resolves.toBeUndefined();
+    });
+
+    expect(toast.error).toHaveBeenCalledWith('Немає прав на видалення');
+  });
 });

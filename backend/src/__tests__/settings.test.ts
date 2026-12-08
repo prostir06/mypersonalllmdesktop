@@ -350,4 +350,29 @@ describe('Settings API (Prisma)', () => {
 
     expect(badRes.status).toBe(400);
   });
+
+  it('logs logger.error when PUT /settings hits EncryptionConfigError', async () => {
+    const logger = require('../logger');
+    const prevKey = process.env.ENCRYPTION_KEY;
+    process.env.ENCRYPTION_KEY = 'invalid-short-key';
+    const token = jwt.sign({ userId: 9 }, process.env.JWT_SECRET, {
+      expiresIn: '1h',
+      issuer: 'llm-assistant',
+      audience: 'llm-assistant-api',
+    });
+
+    try {
+      const res = await request(app)
+        .put('/api/settings')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ openai_api_key: 'sk-valid-test-key-123456' });
+
+      expect(res.status).toBe(503);
+      expect(logger.error).toHaveBeenCalledWith(
+        expect.stringContaining('PUT /settings (encryption config)')
+      );
+    } finally {
+      process.env.ENCRYPTION_KEY = prevKey;
+    }
+  });
 });

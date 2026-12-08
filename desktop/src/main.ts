@@ -283,6 +283,9 @@ if (!gotSingleInstanceLock) {
         showMainWindow();
       }
     });
+  }).catch((err: unknown) => {
+    reportUiUnavailable(err);
+    app.quit();
   });
 
   app.on('window-all-closed', () => {

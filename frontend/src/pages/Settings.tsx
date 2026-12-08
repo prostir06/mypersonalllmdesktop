@@ -178,7 +178,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
       const msg = ax.response?.data?.error || ax.message || 'Помилка збереження';
       setError(msg);
-      toast.error('Не вдалося зберегти налаштування');
+      toast.error(msg);
     }
   };
 
@@ -196,7 +196,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
       const msg = ax.response?.data?.error || ax.message || 'Не вдалося зберегти ключ OpenAI';
       setError(msg);
-      toast.error('Не вдалося зберегти ключ OpenAI');
+      toast.error(msg);
       throw err;
     }
   };
@@ -210,7 +210,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
       const msg = ax.response?.data?.error || ax.message || 'Не вдалося зберегти ключ Gemini';
       setError(msg);
-      toast.error('Не вдалося зберегти ключ Gemini');
+      toast.error(msg);
       throw err;
     }
   };
@@ -224,7 +224,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
       const msg = ax.response?.data?.error || ax.message || 'Не вдалося видалити ключ Gemini';
       setError(msg);
-      toast.error('Не вдалося видалити ключ Gemini');
+      toast.error(msg);
       throw err;
     }
   };
@@ -238,7 +238,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
       const msg = ax.response?.data?.error || ax.message || 'Не вдалося зберегти ключ Claude';
       setError(msg);
-      toast.error('Не вдалося зберегти ключ Claude');
+      toast.error(msg);
       throw err;
     }
   };
@@ -252,7 +252,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
       const msg = ax.response?.data?.error || ax.message || 'Не вдалося видалити ключ Claude';
       setError(msg);
-      toast.error('Не вдалося видалити ключ Claude');
+      toast.error(msg);
       throw err;
     }
   };

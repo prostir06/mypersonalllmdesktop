@@ -97,4 +97,23 @@ describe('createUpdateChecker', () => {
     const second = await check();
     assert.deepEqual(second, { state: 'error', message: 'network down' });
   });
+
+  it('preserves error status when runCheck emits error and resolves null', async () => {
+    let status: UpdateStatus = { state: 'idle' };
+
+    const check = createUpdateChecker({
+      canCheck: () => true,
+      runCheck: async () => {
+        status = { state: 'error', message: 'feed unreachable' };
+        return null;
+      },
+      emit: (next) => {
+        status = next;
+      },
+      getStatus: () => status,
+    });
+
+    const result = await check();
+    assert.deepEqual(result, { state: 'error', message: 'feed unreachable' });
+  });
 });
