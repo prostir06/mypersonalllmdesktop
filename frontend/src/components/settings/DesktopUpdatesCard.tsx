@@ -39,13 +39,33 @@ const DesktopUpdatesCard = () => {
     try {
       const next = await window.electron.checkForUpdates();
       setStatus(next);
+    } catch (err: unknown) {
+      console.warn('Update check failed:', err);
+      setStatus({
+        state: 'error',
+        message:
+          err instanceof Error && err.message
+            ? err.message
+            : 'Не вдалося перевірити оновлення',
+      });
     } finally {
       setChecking(false);
     }
   }, []);
 
   const handleInstall = useCallback(async () => {
-    await window.electron?.quitAndInstall();
+    try {
+      await window.electron?.quitAndInstall();
+    } catch (err: unknown) {
+      console.warn('Quit and install failed:', err);
+      setStatus({
+        state: 'error',
+        message:
+          err instanceof Error && err.message
+            ? err.message
+            : 'Не вдалося встановити оновлення',
+      });
+    }
   }, []);
 
   if (!isElectronApp()) return null;

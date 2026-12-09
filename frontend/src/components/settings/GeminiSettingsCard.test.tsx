@@ -123,4 +123,27 @@ describe('GeminiSettingsCard', () => {
       'AIzaSyValidKey123'
     );
   });
+
+  it('handles onClearKey rejection without unhandled error', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onClearKey = vi.fn().mockRejectedValue(new Error('Clear failed'));
+    render(
+      <GeminiSettingsCard
+        hasKey={true}
+        onSaveKey={vi.fn()}
+        onClearKey={onClearKey}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Видалити ключ/i }));
+
+    await waitFor(() => {
+      expect(onClearKey).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        'Failed to clear Gemini API key:',
+        expect.any(Error)
+      );
+    });
+    warn.mockRestore();
+  });
 });

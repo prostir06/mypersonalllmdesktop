@@ -53,9 +53,13 @@ export default function ClaudeSettingsCard({
     }
   };
 
-  const handleClearClick = () => {
+  const handleClearClick = async () => {
     if (handleClear) {
-      handleClear();
+      try {
+        await handleClear();
+      } catch (err: unknown) {
+        console.warn('Failed to clear Claude API key:', err);
+      }
     }
   };
 
@@ -128,7 +132,7 @@ export default function ClaudeSettingsCard({
                 type="button"
                 variant="outline-danger"
                 disabled={effectiveSaving}
-                onClick={handleClearClick}
+                onClick={() => void handleClearClick()}
               >
                 Видалити ключ Claude
               </Button>

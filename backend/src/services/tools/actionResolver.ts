@@ -9,6 +9,45 @@ import {
   type ToolTraceEntry,
 } from './types';
 
+async function markActionFailed(
+  actionId: string,
+  messageId: number,
+  errorMessage: string
+): Promise<void> {
+  // Вторинне оновлення статусу не повинно маскувати первинну помилку виконання
+  try {
+    await prisma.pendingToolAction.update({
+      where: { id: actionId },
+      data: { status: 'failed', resolvedAt: new Date() },
+    });
+  } catch (markErr: unknown) {
+    const markMsg = markErr instanceof Error ? markErr.message : String(markErr);
+    logger.error(`Failed to mark pending action ${actionId} as failed: ${markMsg}`);
+  }
+
+  try {
+    const message = await prisma.message.findUnique({
+      where: { id: messageId },
+      select: { id: true, toolTrace: true },
+    });
+    if (message && Array.isArray(message.toolTrace)) {
+      const trace = message.toolTrace as unknown as ToolTraceEntry[];
+      const updatedTrace = trace.map((entry) =>
+        entry.pendingActionId === actionId
+          ? { ...entry, status: 'failed' as const, error: errorMessage }
+          : entry
+      );
+      await prisma.message.update({
+        where: { id: message.id },
+        data: { toolTrace: updatedTrace as unknown as Prisma.InputJsonValue },
+      });
+    }
+  } catch (traceErr: unknown) {
+    const traceMsg = traceErr instanceof Error ? traceErr.message : String(traceErr);
+    logger.error(`Failed to update toolTrace for failed action ${actionId}: ${traceMsg}`);
+  }
+}
+
 async function claimPending(actionId: string): Promise<void> {
   const updated = await prisma.pendingToolAction.updateMany({
     where: { id: actionId, status: 'pending' },
@@ -87,11 +126,9 @@ export async function resolvePendingToolAction(
   // decision === 'approve'
   const tool = toolRegistry.get(action.toolName);
   if (!tool) {
-    await prisma.pendingToolAction.update({
-      where: { id: actionId },
-      data: { status: 'failed', resolvedAt: new Date() },
-    });
-    throw new ChatError(404, `Tool "${action.toolName}" not found in registry`);
+    const notFoundMsg = `Tool "${action.toolName}" not found in registry`;
+    await markActionFailed(actionId, action.messageId, notFoundMsg);
+    throw new ChatError(404, notFoundMsg);
   }
 
   const ctx: ToolExecutionContext = {
@@ -107,16 +144,7 @@ export async function resolvePendingToolAction(
     logger.error(
       `Malformed pending tool action arguments for action ${actionId}: ${parseErr instanceof Error ? parseErr.message : String(parseErr)}`
     );
-    // Вторинне оновлення статусу не повинно маскувати первинну помилку виконання
-    try {
-      await prisma.pendingToolAction.update({
-        where: { id: actionId },
-        data: { status: 'failed', resolvedAt: new Date() },
-      });
-    } catch (markErr: unknown) {
-      const markMsg = markErr instanceof Error ? markErr.message : String(markErr);
-      logger.error(`Failed to mark pending action ${actionId} as failed: ${markMsg}`);
-    }
+    await markActionFailed(actionId, action.messageId, 'Invalid tool arguments format');
     throw new ChatError(400, 'Invalid tool arguments format', { cause: parseErr });
   }
 
@@ -124,25 +152,15 @@ export async function resolvePendingToolAction(
   try {
     result = await tool.execute(args, ctx);
   } catch (execErr: unknown) {
-    logger.error(
-      `Failed to execute approved tool "${action.toolName}": ${execErr instanceof Error ? execErr.message : String(execErr)}`
-    );
-    // Вторинне оновлення статусу не повинно маскувати первинну помилку виконання
-    try {
-      await prisma.pendingToolAction.update({
-        where: { id: actionId },
-        data: { status: 'failed', resolvedAt: new Date() },
-      });
-    } catch (markErr: unknown) {
-      const markMsg = markErr instanceof Error ? markErr.message : String(markErr);
-      logger.error(`Failed to mark pending action ${actionId} as failed: ${markMsg}`);
-    }
+    const execMsg = execErr instanceof Error ? execErr.message : String(execErr);
+    logger.error(`Failed to execute approved tool "${action.toolName}": ${execMsg}`);
+    await markActionFailed(actionId, action.messageId, execMsg);
     if (execErr instanceof ChatError || execErr instanceof ToolValidationError) {
       throw execErr;
     }
     throw new ChatError(
       500,
-      `Tool execution failed: ${execErr instanceof Error ? execErr.message : String(execErr)}`,
+      `Tool execution failed: ${execMsg}`,
       { cause: execErr }
     );
   }

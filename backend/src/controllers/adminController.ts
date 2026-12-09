@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import logger from '../logger';
 import { jsonError } from '../utils/httpJson';
 import { parsePositiveIntId } from '../utils/parseId';
 import type { AuthRequest } from '../types/express';
@@ -10,6 +11,8 @@ function fail(req: AuthRequest, res: Response, error: unknown, fallback: string)
     jsonError(res, req, error.statusCode, error.message);
     return;
   }
+  const message = error instanceof Error ? error.message : String(error);
+  logger.error(`${req.method} ${req.originalUrl || req.url} error: ${message}`);
   jsonError(res, req, 500, fallback);
 }
 

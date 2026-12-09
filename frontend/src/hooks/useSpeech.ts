@@ -34,7 +34,16 @@ export function useSpeech(
       setIsListening(false);
       toast.info(`🎤 Голос розпізнано: "${transcript}"`);
     };
-    recognition.onerror = () => setIsListening(false);
+    recognition.onerror = (event?: { error?: string }) => {
+      setIsListening(false);
+      if (event?.error === 'aborted') return;
+      console.warn('Speech recognition error:', event?.error);
+      toast.error(
+        event?.error === 'not-allowed' || event?.error === 'service-not-allowed'
+          ? 'Доступ до мікрофона заборонено'
+          : 'Помилка розпізнавання голосу'
+      );
+    };
     recognition.onend = () => setIsListening(false);
 
     recognitionRef.current = recognition;
@@ -93,9 +102,20 @@ export function useSpeech(
       );
       utterance.lang = 'uk-UA';
       utterance.onend = () => setSpeakingIdx(null);
-      utterance.onerror = () => setSpeakingIdx(null);
-      setSpeakingIdx(idx);
-      window.speechSynthesis.speak(utterance);
+      utterance.onerror = (event: { error?: string }) => {
+        setSpeakingIdx(null);
+        if (event?.error === 'canceled' || event?.error === 'interrupted') return;
+        console.warn('Speech synthesis error:', event?.error);
+        toast.error('Не вдалося озвучити повідомлення');
+      };
+      try {
+        setSpeakingIdx(idx);
+        window.speechSynthesis.speak(utterance);
+      } catch (err: unknown) {
+        setSpeakingIdx(null);
+        console.warn('Speech synthesis start failed:', err);
+        toast.error('Не вдалося озвучити повідомлення');
+      }
     },
     [speakingIdx]
   );

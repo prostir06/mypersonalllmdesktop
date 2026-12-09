@@ -152,4 +152,27 @@ describe('ClaudeSettingsCard', () => {
       'sk-ant-api03-my-test-key'
     );
   });
+
+  it('handles handleClear rejection without unhandled error', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const handleClear = vi.fn().mockRejectedValue(new Error('Clear failed'));
+    render(
+      <ClaudeSettingsCard
+        hasKey={true}
+        handleSave={vi.fn()}
+        handleClear={handleClear}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Видалити/i }));
+
+    await waitFor(() => {
+      expect(handleClear).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        'Failed to clear Claude API key:',
+        expect.any(Error)
+      );
+    });
+    warn.mockRestore();
+  });
 });

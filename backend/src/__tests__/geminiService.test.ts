@@ -658,5 +658,27 @@ describe('geminiService', () => {
       expect(result.content).toBe('Відповідь заблоковано фільтрами безпеки Google Gemini.');
       expect(onChunk).toHaveBeenCalledWith('Відповідь заблоковано фільтрами безпеки Google Gemini.');
     });
+
+    it('logs logger.warn when formatting malformed JSON tool call arguments', () => {
+      const logger = require('../logger');
+      const { contents } = buildGeminiPayload([
+        {
+          role: 'assistant',
+          content: '',
+          tool_calls: [
+            {
+              id: 'tc-1',
+              type: 'function',
+              function: { name: 'calculate', arguments: '{bad-json' },
+            },
+          ],
+        } as unknown as { role: string; content?: unknown },
+      ]);
+
+      expect(contents).toHaveLength(1);
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('Failed to parse Gemini tool arguments')
+      );
+    });
   });
 });

@@ -33,6 +33,14 @@ export default function GeminiSettingsCard({
     }
   };
 
+  const handleClear = async () => {
+    try {
+      await onClearKey();
+    } catch (err: unknown) {
+      console.warn('Failed to clear Gemini API key:', err);
+    }
+  };
+
   return (
     <Card className="bg-dark text-light border-secondary mb-4 shadow-sm">
       <Card.Header className="d-flex justify-content-between align-items-center border-secondary">
@@ -86,7 +94,7 @@ export default function GeminiSettingsCard({
                 type="button"
                 variant="outline-danger"
                 disabled={saving}
-                onClick={onClearKey}
+                onClick={() => void handleClear()}
               >
                 Видалити ключ
               </Button>

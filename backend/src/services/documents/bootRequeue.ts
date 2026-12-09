@@ -50,42 +50,51 @@ export async function requeueOrFailStaleOnBoot(
   let failed = 0;
 
   for (const doc of pending) {
-    const stagingPath = doc.stagingPath;
-    const reason = stagingPath
-      ? await stagingFailureReason(stagingPath)
-      : MISSING_STAGING;
-    if (!stagingPath || reason) {
-      await prisma.document.update({
-        where: { id: doc.id },
-        data: {
-          status: 'failed',
-          failureReason: truncateFailureReason(reason ?? MISSING_STAGING),
-        },
-      });
-      failed += 1;
-      continue;
-    }
-
-    enqueueDocumentJob(async () => {
-      try {
-        await DocumentService.finalizeUpload(
-          doc.id,
-          doc.userId,
-          {
-            originalname: doc.filename,
-            mimetype: doc.fileType,
-            size: doc.fileSize,
+    try {
+      const stagingPath = doc.stagingPath;
+      const reason = stagingPath
+        ? await stagingFailureReason(stagingPath)
+        : MISSING_STAGING;
+      if (!stagingPath || reason) {
+        await prisma.document.update({
+          where: { id: doc.id },
+          data: {
+            status: 'failed',
+            failureReason: truncateFailureReason(reason ?? MISSING_STAGING),
           },
-          stagingPath
-        );
-      } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.error(
-          `Boot requeue finalize failed id=${doc.id}: ${message}`
-        );
+        });
+        failed += 1;
+        continue;
       }
-    });
-    requeued += 1;
+
+      const accepted = enqueueDocumentJob(async () => {
+        try {
+          await DocumentService.finalizeUpload(
+            doc.id,
+            doc.userId,
+            {
+              originalname: doc.filename,
+              mimetype: doc.fileType,
+              size: doc.fileSize,
+            },
+            stagingPath
+          );
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : String(error);
+          logger.error(
+            `Boot requeue finalize failed id=${doc.id}: ${message}`
+          );
+        }
+      });
+      if (accepted === false) {
+        logger.warn(`Boot requeue queue full, deferred id=${doc.id}`);
+        continue;
+      }
+      requeued += 1;
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.warn(`Boot requeue skipped id=${doc.id}: ${message}`);
+    }
   }
 
   if (requeued || failed || staleFailed) {

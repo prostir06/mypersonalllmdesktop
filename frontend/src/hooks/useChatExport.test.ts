@@ -5,6 +5,7 @@ import { conversationAPI } from '../services/api';
 import type { Message } from '../types/api';
 import {
   buildPdfFromMessages,
+  downloadBlobFile,
   downloadTextFile,
   useChatExport,
 } from './useChatExport';
@@ -325,5 +326,36 @@ describe('downloadTextFile', () => {
     expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     expect(click).toHaveBeenCalledOnce();
     expect(toast.success).toHaveBeenCalledWith('Чат експортовано у PDF! 📕');
+  });
+
+  it('revokes object URL in finally even if anchor click throws', () => {
+    const createObjectURL = vi.fn(() => 'blob:fail-url');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      writable: true,
+      value: createObjectURL,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      writable: true,
+      value: revokeObjectURL,
+    });
+
+    const originalCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
+      const element = originalCreateElement(tagName);
+      if (tagName === 'a') {
+        element.click = () => {
+          throw new Error('click blocked');
+        };
+      }
+      return element;
+    });
+
+    expect(() =>
+      downloadBlobFile(new Blob(['hello'], { type: 'text/plain' }), 'fail.txt')
+    ).toThrow('click blocked');
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:fail-url');
   });
 });

@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import logger from '../../logger';
 import type { NormalizedToolCall, ToolDefinitionSpec } from '../providers/types';
 
 export type GeminiMessagePart =
@@ -41,7 +42,10 @@ function parseArgs(raw: unknown): Record<string, unknown> {
   if (typeof raw === 'string') {
     try {
       return asRecord(JSON.parse(raw)) ?? {};
-    } catch {
+    } catch (err: unknown) {
+      logger.warn(
+        `Failed to parse Gemini tool arguments: ${err instanceof Error ? err.message : String(err)}`
+      );
       return {};
     }
   }

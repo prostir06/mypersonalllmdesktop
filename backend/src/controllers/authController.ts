@@ -103,9 +103,9 @@ export async function register(req: AuthRequest, res: Response): Promise<void> {
         return;
       }
     }
-    const existingUsers = await prisma.user.count();
     let user: { id: number };
     try {
+      const existingUsers = await prisma.user.count();
       user = await prisma.user.create({
         data: {
           name,
@@ -116,7 +116,16 @@ export async function register(req: AuthRequest, res: Response): Promise<void> {
         select: { id: true },
       });
     } catch (error: unknown) {
-      if (invite) await releaseInvite(invite);
+      // Не маскуємо первинну помилку реєстрації збоєм відкату інвайту
+      if (invite) {
+        try {
+          await releaseInvite(invite);
+        } catch (releaseErr: unknown) {
+          const releaseMsg =
+            releaseErr instanceof Error ? releaseErr.message : String(releaseErr);
+          logger.warn(`Failed to release invite after registration error: ${releaseMsg}`);
+        }
+      }
       throw error;
     }
 
@@ -208,7 +217,8 @@ export async function refresh(req: AuthRequest, res: Response): Promise<void> {
       jsonError(res, req, 500, 'Помилка конфігурації сервера');
       return;
     }
-    jsonError(res, req, 401, 'Невалідний токен');
+    // Невалідні/відкликані токени повертають null вище; сюди потрапляють лише збої БД/рантайму
+    jsonError(res, req, 500, 'Помилка сервера при оновленні токена');
   }
 }
 

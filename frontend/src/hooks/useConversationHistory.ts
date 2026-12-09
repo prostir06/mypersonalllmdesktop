@@ -7,7 +7,9 @@ import {
   type SetStateAction,
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AxiosError } from 'axios';
 import { chatAPI } from '../services/api';
+import { isAbortError } from '../services/sseParse';
 import type { Message } from '../types/api';
 import { queryKeys } from './queryKeys';
 
@@ -34,15 +36,20 @@ export function useConversationHistory(
         return (Array.isArray(history) ? history : []) as Message[];
       } catch (err: unknown) {
         if (
-          typeof err === 'object' &&
-          err !== null &&
-          'name' in err &&
-          (err as { name: string }).name === 'CanceledError'
+          isAbortError(err) ||
+          (typeof err === 'object' &&
+            err !== null &&
+            'name' in err &&
+            (err as { name: string }).name === 'CanceledError')
         ) {
           throw err;
         }
+        console.warn('Failed to load conversation history:', err);
         if (setError) {
-          setError('Не вдалося завантажити історію повідомлень');
+          const ax = err as AxiosError<{ error?: string }>;
+          setError(
+            ax.response?.data?.error || 'Не вдалося завантажити історію повідомлень'
+          );
         }
         throw err;
       }

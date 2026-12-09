@@ -1,6 +1,7 @@
 import { PrismaClient } from '../generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
+import logger from '../logger';
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
@@ -24,6 +25,10 @@ function createAdapter(): PrismaPg {
       max,
       idleTimeoutMillis: 30_000,
     });
+    // Без обробника подія 'error' на idle-клієнті падає як uncaughtException
+    pool.on('error', (err: Error) => {
+      logger.error(`Postgres pool idle client error: ${err.message}`);
+    });
     activePool = pool;
     if (process.env.NODE_ENV !== 'production') {
       globalForPrisma.prismaPool = pool;
@@ -46,13 +51,17 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 export async function disconnectPrisma(): Promise<void> {
-  await prisma.$disconnect();
-  if (activePool) {
-    await activePool.end();
+  try {
+    await prisma.$disconnect();
+  } finally {
+    const pool = activePool;
     activePool = null;
+    globalForPrisma.prisma = undefined;
+    globalForPrisma.prismaPool = null;
+    if (pool) {
+      await pool.end();
+    }
   }
-  globalForPrisma.prisma = undefined;
-  globalForPrisma.prismaPool = null;
 }
 
 export default prisma;

@@ -11,27 +11,36 @@ const errorHandler = (
   _next: NextFunction
 ): void => {
   const requestId = (req as RequestWithId).id;
+  const rawMessage =
+    typeof err?.message === 'string'
+      ? err.message
+      : String(err || 'Internal Server Error');
   logger.error({
-    message: err.message,
-    stack: err.stack,
+    message: rawMessage,
+    stack: err?.stack,
     url: req.url,
     method: req.method,
     requestId,
     timestamp: new Date().toISOString(),
   });
 
+  if (res.headersSent) {
+    _next(err);
+    return;
+  }
+
   const multerCode = (err as { code?: string; name?: string }).code;
   const multerName = (err as { name?: string }).name;
   if (multerName === 'MulterError' || multerCode?.startsWith('LIMIT_')) {
     const statusCode = multerCode === 'LIMIT_FILE_SIZE' ? 413 : 400;
     res.status(statusCode).json({
-      error: err.message,
+      error: rawMessage,
       requestId,
     });
     return;
   }
-  if (err.message.startsWith('Непідтримуваний формат')) {
-    res.status(400).json({ error: err.message, requestId });
+  if (rawMessage.startsWith('Непідтримуваний формат')) {
+    res.status(400).json({ error: rawMessage, requestId });
     return;
   }
 
@@ -40,7 +49,7 @@ const errorHandler = (
   const message =
     process.env.NODE_ENV === 'production' && !isClientError
       ? 'Internal Server Error'
-      : err.message || 'Internal Server Error';
+      : rawMessage || 'Internal Server Error';
 
   res.status(statusCode).json({
     error: message,

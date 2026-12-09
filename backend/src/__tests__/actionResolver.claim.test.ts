@@ -104,4 +104,41 @@ describe('resolvePendingToolAction claim', () => {
       message: expect.stringContaining('External disk full'),
     });
   });
+
+  it('updates message.toolTrace to failed with execution error and preserves primary ChatError if trace update rejects', async () => {
+    mockPrisma.pendingToolAction.updateMany.mockResolvedValue({ count: 1 });
+    execute.mockRejectedValueOnce(new Error('Tool crashed'));
+    mockPrisma.message.findUnique.mockResolvedValueOnce({
+      id: 42,
+      toolTrace: [
+        {
+          tool: 'test_tool',
+          args: {},
+          category: 'write',
+          pendingActionId: 'act-1',
+          status: 'pending_confirmation',
+        },
+      ],
+    });
+    mockPrisma.message.update.mockRejectedValueOnce(new Error('trace write failed'));
+
+    await expect(resolvePendingToolAction('act-1', 1, 'approve')).rejects.toMatchObject({
+      statusCode: 500,
+      message: expect.stringContaining('Tool crashed'),
+    });
+    expect(mockPrisma.message.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 42 },
+        data: {
+          toolTrace: [
+            expect.objectContaining({
+              pendingActionId: 'act-1',
+              status: 'failed',
+              error: 'Tool crashed',
+            }),
+          ],
+        },
+      })
+    );
+  });
 });

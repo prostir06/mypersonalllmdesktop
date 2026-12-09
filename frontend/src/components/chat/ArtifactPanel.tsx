@@ -113,7 +113,12 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
         .trim()
         .replace(/[^\w\u0400-\u04FF-]+/gi, '_')
         .replace(/^_+|_+$/g, '') || 'artifact';
-    downloadTextFile(editedContent, `${safeTitle}.${extension}`, mimeType);
+    try {
+      downloadTextFile(editedContent, `${safeTitle}.${extension}`, mimeType);
+    } catch (err: unknown) {
+      console.error('Artifact download failed:', err);
+      toast.error('Не вдалося завантажити файл');
+    }
   };
 
   const handleExportDocx = async () => {

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Badge, Spinner, Table } from 'react-bootstrap';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { AxiosError } from 'axios';
 import { chatAPI } from '../../services/api';
 import { queryKeys } from '../../hooks/queryKeys';
 import type { ToolTraceEntry } from '../../types/api';
@@ -147,15 +148,15 @@ export const ConfirmActionCard: React.FC<ConfirmActionCardProps> = ({
           </div>
         )}
 
-        {(approveMutation.error || rejectMutation.error) && (
-          <div className="alert alert-danger py-1 px-2 mb-2 small">
-            {approveMutation.error instanceof Error
-              ? approveMutation.error.message
-              : rejectMutation.error instanceof Error
-                ? rejectMutation.error.message
-                : 'Помилка обробки дії'}
-          </div>
-        )}
+        {(approveMutation.error || rejectMutation.error) && (() => {
+          const actionError = approveMutation.error ?? rejectMutation.error;
+          const ax = actionError as AxiosError<{ error?: string }>;
+          const msg =
+            ax?.response?.data?.error ||
+            (actionError instanceof Error ? actionError.message : null) ||
+            'Помилка обробки дії';
+          return <div className="alert alert-danger py-1 px-2 mb-2 small">{msg}</div>;
+        })()}
 
         <div className="d-flex align-items-center gap-2 mt-2">
           <Button
