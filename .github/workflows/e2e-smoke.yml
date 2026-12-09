@@ -28,11 +28,10 @@ jobs:
           cache: 'npm'
           cache-dependency-path: e2e/package-lock.json
 
-      - name: Start Docker stack
+      - name: Start mock stack
         run: |
           cp .env.example .env
-          grep -q '^ALLOW_REGISTRATION=' .env && sed -i 's/^ALLOW_REGISTRATION=.*/ALLOW_REGISTRATION=true/' .env || echo "ALLOW_REGISTRATION=true" >> .env
-          docker compose up -d --build
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
 
       - name: Wait for API health
         run: |
@@ -43,7 +42,7 @@ jobs:
             sleep 5
           done
           echo "Backend health check failed"
-          docker compose logs backend
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml logs backend
           exit 1
 
       - name: Wait for frontend
@@ -55,7 +54,7 @@ jobs:
             sleep 3
           done
           echo "Frontend not ready"
-          docker compose logs frontend
+          docker compose -f docker-compose.yml -f docker-compose.e2e.yml logs frontend
           exit 1
 
       - name: Install Playwright
@@ -89,8 +88,8 @@ jobs:
 
       - name: Docker logs on failure
         if: failure()
-        run: docker compose logs
+        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml logs
 
       - name: Tear down
         if: always()
-        run: docker compose down -v
+        run: docker compose -f docker-compose.yml -f docker-compose.e2e.yml down -v
