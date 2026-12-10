@@ -8,6 +8,14 @@ updates:
     ignore:
       - dependency-name: "typescript"
         versions: [">= 6.0.0"]
+      - dependency-name: "jest"
+        versions: [">= 30.0.0"]
+      - dependency-name: "@types/jest"
+        versions: [">= 30.0.0"]
+      - dependency-name: "bcryptjs"
+        versions: [">= 3.0.0"]
+      - dependency-name: "@types/bcryptjs"
+        versions: [">= 3.0.0"]
   - package-ecosystem: npm
     directory: /frontend
     schedule:
@@ -16,6 +24,8 @@ updates:
     ignore:
       - dependency-name: "typescript"
         versions: [">= 6.0.0"]
+      - dependency-name: "@testing-library/jest-dom"
+        versions: [">= 8.0.0"]
   - package-ecosystem: npm
     directory: /desktop
     schedule:
@@ -24,6 +34,8 @@ updates:
     ignore:
       - dependency-name: "typescript"
         versions: [">= 6.0.0"]
+      - dependency-name: "electron-builder"
+        versions: [">= 26.0.0"]
   - package-ecosystem: npm
     directory: /e2e
     schedule:
