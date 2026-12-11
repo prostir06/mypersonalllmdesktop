@@ -1,4 +1,4 @@
-FROM pgvector/pgvector:0.8.7-pg15
+FROM pgvector/pgvector:1.0.0-pg15
 
 USER root
 RUN apt-get update \
