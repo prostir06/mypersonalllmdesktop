@@ -43,7 +43,7 @@ const streamEventSchema = z.discriminatedUnion('type', [
       id: z.string().optional(),
       name: z.string().optional(),
       tool: z.string().optional(),
-      args: z.record(z.unknown()).optional(),
+      args: z.record(z.string(), z.unknown()).optional(),
       uiSummary: z.string().optional(),
       status: z.string().optional(),
     })
@@ -68,7 +68,7 @@ const streamEventSchema = z.discriminatedUnion('type', [
       toolName: z.string(),
       title: z.string(),
       summary: z.string(),
-      diff: z.record(z.object({ from: z.unknown(), to: z.unknown() })).optional(),
+      diff: z.record(z.string(), z.object({ from: z.unknown(), to: z.unknown() })).optional(),
       expiresAt: z.string().optional(),
     })
     .passthrough(),
