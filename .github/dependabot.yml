@@ -92,6 +92,9 @@ updates:
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "pgvector/pgvector"
+        versions: [">= 1.0.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
