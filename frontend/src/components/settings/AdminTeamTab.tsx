@@ -18,23 +18,21 @@ const AdminTeamTab: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<number | null>(null);
 
-  const load = async () => {
-    setError('');
-    const [userRes, dayRes, monthRes, inviteRes] = await Promise.all([
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
       adminAPI.listUsers(),
       adminAPI.spend('day'),
       adminAPI.spend('month'),
       adminAPI.listInvites(),
-    ]);
-    setUsers(userRes.data.users);
-    setDay(dayRes.data.rows);
-    setMonth(monthRes.data.rows);
-    setInvites(inviteRes.data.invites);
-  };
-
-  useEffect(() => {
-    let cancelled = false;
-    load()
+    ])
+      .then(([userRes, dayRes, monthRes, inviteRes]) => {
+        if (cancelled) return;
+        setUsers(userRes.data.users);
+        setDay(dayRes.data.rows);
+        setMonth(monthRes.data.rows);
+        setInvites(inviteRes.data.invites);
+      })
       .catch((err: unknown) => {
         if (!cancelled) setError(errorText(err, 'Не вдалося завантажити команду'));
       })
@@ -94,7 +92,7 @@ const AdminTeamTab: React.FC = () => {
               <th>Роль</th>
               <th>Блок</th>
               <th>Ліміт $/день</th>
-              <th />
+              <th scope="col"><span className="visually-hidden">Дії</span></th>
             </tr>
           </thead>
           <tbody>

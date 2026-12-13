@@ -16,8 +16,15 @@ export default function NewConversationModal({
   onHide,
   onCreate,
 }: Props) {
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
   return (
-    <Modal show={show} onHide={onHide} centered>
+    <Modal
+      show={show}
+      onHide={onHide}
+      onEntered={() => inputRef.current?.focus()}
+      centered
+    >
       <Modal.Header closeButton className="bg-dark text-light border-secondary">
         <Modal.Title className="h6">Створити нову розмову</Modal.Title>
       </Modal.Header>
@@ -37,8 +44,8 @@ export default function NewConversationModal({
               placeholder="Наприклад: Аналіз коду, Генерація ідей..."
               value={title}
               onChange={(e) => onTitleChange(e.target.value)}
+              ref={inputRef}
               className="bg-secondary bg-opacity-25 text-light border-secondary shadow-none"
-              autoFocus
             />
           </Form.Group>
         </Modal.Body>

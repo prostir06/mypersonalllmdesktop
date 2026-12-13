@@ -9,24 +9,20 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
-import type { AxiosError } from 'axios';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import { chatAPI } from '../services/api';
-import { isSessionExpiredError } from '../services/api/authRefresh';
-import { isAbortError, isSseStreamError } from '../services/sseParse';
 import type { Message, RagSource, TokenUsage, ToolTraceEntry } from '../types/api';
 import { queryKeys } from './queryKeys';
+import { handleChatStreamError } from './chatStreamErrorHandler';
 import {
   appendOrReplaceAssistant,
   buildChatRequestOptions,
   buildDoneAssistantMessage,
-  buildFallbackAssistantMessage,
   cleanupStreamAttachments,
   handleTokenUsageEvent,
   initConversationHistory,
   invalidateChatQueries,
-  mapChatError,
   type AttachedImage,
   type UseChatStreamArgs,
   type SendOptions,
@@ -281,112 +277,28 @@ export function useChatStream({
         sentOk = true;
         invalidateChatQueries(queryClient, activeConversationId, conversationId);
       } catch (err: unknown) {
-        if (isAbortError(err)) {
-          if (rafRef.current != null) {
-            cancelAnimationFrame(rafRef.current);
-            rafRef.current = null;
-          }
-          const partial = pendingTextRef.current || currentStreamText;
-          const applyAbortMessages = (prev: Message[]): Message[] => {
-            const withUser =
-              !opts.skipOptimisticUser &&
-              !prev.some((m) => m.role === 'user' && m.content === userContent)
-                ? [
-                    ...prev,
-                    {
-                      role: 'user' as const,
-                      content: userContent,
-                      created_at: new Date().toISOString(),
-                    },
-                  ]
-                : prev;
-            return upsertStreamingAssistantMessage(
-              withUser,
-              inFlightAssistantIndex ?? null,
-              partial,
-              toolTraceRef.current
-            ).messages;
-          };
-          if (!conversationId && activeConversationId != null) {
-            void queryClient.cancelQueries({
-              queryKey: queryKeys.history(activeConversationId),
-            });
-            queryClient.setQueryData<Message[]>(
-              queryKeys.history(activeConversationId),
-              (prev) => applyAbortMessages(prev ?? [])
-            );
-          }
-          if (mountedRef.current) {
-            setMessages((prev) => applyAbortMessages(prev));
-            setStreamedText('');
-            toast.info('Генерацію зупинено');
-          }
-          return;
-        }
-
-        if (isSessionExpiredError(err)) {
-          if (rafRef.current != null) {
-            cancelAnimationFrame(rafRef.current);
-            rafRef.current = null;
-          }
-          if (mountedRef.current) {
-            setStreamedText('');
-            setError(err.message);
-          }
-          return;
-        }
-
-        if (isSseStreamError(err)) {
-          if (mountedRef.current) {
-            setError(mapChatError(err.message));
-          }
-          return;
-        }
-
-        if (receivedStreamByte) {
-          if (mountedRef.current) {
-            setError(mapChatError(err instanceof Error ? err.message : String(err)));
-          }
-          return;
-        }
-
-        console.warn('Stream failed before any byte, falling back to /send:', err);
-        try {
-          const response = await chatAPI.sendMessage(
-            conversationId,
-            userContent,
-            selectedModel,
-            selectedProvider,
-            requestOptions
-          );
-          const assistantMsg = buildFallbackAssistantMessage(response.data);
-          if (mountedRef.current) {
-            setMessages((prev) =>
-              appendOrReplaceAssistant(
-                prev,
-                assistantMsg,
-                inFlightAssistantIndex ?? opts.replaceAssistantIndex
-              )
-            );
-            if (onNewMessage) onNewMessage(response.data.conversationId);
-          }
-          sentOk = true;
-          invalidateChatQueries(
-            queryClient,
-            response.data.conversationId,
-            conversationId
-          );
-        } catch (fallbackErr: unknown) {
-          const ax = fallbackErr as AxiosError<{ error?: string }>;
-          const msg =
-            ax.response?.data?.error ||
-            (fallbackErr instanceof Error
-              ? fallbackErr.message
-              : String(fallbackErr));
-          if (mountedRef.current) {
-            setError(mapChatError(msg));
-          }
-        }
+        sentOk = await handleChatStreamError({
+          err,
+          rafRef,
+          mountedRef,
+          pendingTextRef,
+          toolTraceRef,
+          currentStreamText,
+          receivedStreamByte,
+          conversationId,
+          activeConversationId,
+          inFlightAssistantIndex,
+          userContent,
+          selectedModel,
+          selectedProvider,
+          requestOptions,
+          opts,
+          queryClient,
+          setMessages,
+          setStreamedText,
+          setError,
+          onNewMessage,
+        });
       } finally {
         abortRef.current = null;
         inFlightConvIdRef.current = null;

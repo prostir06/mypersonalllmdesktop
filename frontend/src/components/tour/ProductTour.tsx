@@ -82,13 +82,14 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
 
   useLayoutEffect(() => {
     if (isActive) {
-      updatePosition();
+      const raf = requestAnimationFrame(updatePosition);
       const onResize = () => updatePosition();
       window.addEventListener('resize', onResize);
       window.addEventListener('scroll', onResize, true);
       const t1 = setTimeout(updatePosition, 100);
       const t2 = setTimeout(updatePosition, 300);
       return () => {
+        cancelAnimationFrame(raf);
         window.removeEventListener('resize', onResize);
         window.removeEventListener('scroll', onResize, true);
         clearTimeout(t1);

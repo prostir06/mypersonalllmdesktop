@@ -1,4 +1,4 @@
-import React, { useMemo, useState, type FormEvent, type HTMLAttributes, type MouseEvent } from 'react';
+import React, { useEffect, useMemo, useRef, useState, type FormEvent, type HTMLAttributes, type MouseEvent } from 'react';
 import { Button, Form, Spinner } from 'react-bootstrap';
 import MessageSearch from '../../components/MessageSearch';
 import VirtualFrame from '../../components/VirtualFrame';
@@ -60,6 +60,13 @@ function DashboardSidebar({
   onTogglePin,
 }: Props) {
   const [searchTerm, setSearchTerm] = useState('');
+  const renameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (renamingId !== null) {
+      renameInputRef.current?.focus();
+    }
+  }, [renamingId]);
 
   const filteredConversations = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
@@ -97,22 +104,20 @@ function DashboardSidebar({
       <div
         key={conv.id}
         className={`conversation-card ${isActive ? 'active' : ''}`}
-        onClick={() => selectConversation(conv.id)}
       >
         {renamingId === conv.id ? (
           <Form
             className="d-flex gap-1 flex-grow-1 me-1"
-            onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               saveRename(conv.id, e);
             }}
           >
             <Form.Control
+              ref={renameInputRef}
               size="sm"
               value={renameTitle}
               onChange={(e) => setRenameTitle(e.target.value)}
-              autoFocus
               className="bg-dark text-light border-secondary shadow-none"
             />
             <Button type="submit" size="sm" variant="success" aria-label="Зберегти назву">
@@ -120,20 +125,14 @@ function DashboardSidebar({
             </Button>
           </Form>
         ) : (
-          <div
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
             aria-current={isActive ? 'true' : undefined}
-            className="text-truncate me-2 fw-medium flex-grow-1"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                selectConversation(conv.id);
-              }
-            }}
+            className="bg-transparent border-0 p-0 text-start text-reset text-truncate me-2 fw-medium flex-grow-1"
+            onClick={() => selectConversation(conv.id)}
           >
             💬 {conv.title || 'Новий чат'}
-          </div>
+          </button>
         )}
         <div className="d-flex gap-1">
           <Button
