@@ -1,6 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
+import { config as esmTransitionConfig } from 'react-transition-group';
+import cjsTransitionConfig from 'react-transition-group/cjs/config.js';
 import { afterEach } from 'vitest';
+
+// Disable CSS transition timers in unit tests so dom-helpers transitionEnd
+// fallback timeouts do not fire after jsdom environment teardown.
+esmTransitionConfig.disabled = true;
+cjsTransitionConfig.disabled = true;
 
 afterEach(() => {
   cleanup();
