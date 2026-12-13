@@ -16,7 +16,7 @@ The deployment is a small trusted team on one server.
 
 `npm run audit:ci` allows no high/critical GHSA (`ALLOWED_GHSA` is empty).
 
-Overrides: `minimatch` `^11.0.8` (closes Dependabot medium GHSAs on 7.x–11.0.7). Remaining `glob` ≤14.0.5 medium needs majors (Jest 30 / tooling) and stays open until that wave.
+Overrides: scoped `nodemon.minimatch` `^11.0.8` (global minimatch override breaks Jest coverage/`test-exclude`). Residual medium: transitive `glob` ≤14.0.5 and `minimatch` 9.x under `testcontainers`/`exceljs` — wait for Jest 30 / tooling wave.
 
 `xlsx` was replaced with `exceljs` on 2026-10-30 (`GHSA-4r6h-8v6p-xvw6`, `GHSA-5pgg-2g8v-p4x9`).
 

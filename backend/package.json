@@ -78,6 +78,8 @@
     "qs": "6.17.1",
     "unzipper": "^0.12.5",
     "uuid": "11.1.1",
-    "minimatch": "^11.0.8"
+    "nodemon": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
