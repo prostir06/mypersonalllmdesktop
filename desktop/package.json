@@ -62,7 +62,7 @@
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "cross-env": "^10.1.0",
     "electron": "^45.6.1",
     "electron-builder": "^25.1.8",
