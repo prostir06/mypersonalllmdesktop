@@ -1,7 +1,7 @@
 # npm audit baseline
 
 **Recorded:** 2026-12-13 (post v23.1 Dependabot CVE triage)  
-**Policy:** CI fails on a high or critical advisory that is not in the allowlist. Do not run `npm audit fix --force`. TypeScript 7, Prisma 8, Jest 30, Vitest 5, and `electron-builder` ≥26 stay parked until an explicit wave.
+**Policy:** CI fails on a high or critical advisory that is not in the allowlist. Do not run `npm audit fix --force`. TypeScript 7, Prisma 8, Jest 30, Vitest 5, and `electron-builder` ≥27 stay parked until an explicit wave.
 
 The deployment is a small trusted team on one server.
 
@@ -33,20 +33,13 @@ Zod 4 shipped in v22.3; `scripts/audit-allowlists/frontend.json` may still list 
 
 ## Desktop (`desktop/`)
 
-Full tree after overrides (`builder-util-runtime` `^9.7.0`, `minimatch` `^11.0.8`, `tar` `^8.0.2`): **0 critical**, **4 high**, residual moderate.
+`electron-builder` **^26.18.1** (not 27). Overrides still pin `builder-util-runtime` `^9.7.0`, `minimatch` `^11.0.8`, `tar` `^8.0.2`.
 
-Allowlisted in `scripts/audit-allowlists/desktop.json` (electron-builder **25** packaging tree only):
+Full tree: **0 critical**, **0 high**. Residual moderate (`glob` via packaging tools). `scripts/audit-allowlists/desktop.json` is empty.
 
-| Id | Notes |
-|----|-------|
-| `GHSA-7g7r-gx96-252g` | `app-builder-lib` — fix is electron-builder 26 |
-| `package:dmg-builder` | same EB26 gate |
-| `package:electron-builder` | same |
-| `package:electron-builder-squirrel-windows` | same |
+Dependabot ignores `electron-builder` `>= 27` only.
 
-`tar` / `builder-util-runtime` highs from the previous baseline are closed by overrides without bumping electron-builder. EB26 remains Dependabot-ignored until a dedicated desktop packaging wave.
-
-CI runs `npm run audit:ci` on the full tree and fails on any id outside that file.
+CI runs `npm run audit:ci` on the full tree and fails on any high/critical id.
 
 ## Verification
 
