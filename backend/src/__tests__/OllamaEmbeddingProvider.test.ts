@@ -65,6 +65,7 @@ describe('OllamaEmbeddingProvider', () => {
       'http://127.0.0.1:11434/api/embed'
     );
     expect(mockedAxios.post.mock.calls[0][1].model).toBe('nomic-embed-text');
+    expect(mockedAxios.post.mock.calls[0][2].timeout).toBe(120000);
   });
 
   it('returns null on failure', async () => {
