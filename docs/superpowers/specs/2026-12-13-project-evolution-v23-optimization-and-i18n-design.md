@@ -7,7 +7,7 @@
 
 | Wave | Tag | Focus |
 |------|-----|--------|
-| W1 | v23.0 | Split registry / ollama helpers / Settings / docxExport; perf baseline `docs/perf-baseline-2026-12-13.md` (bundle 218.76 KB gzip; TTFT N/A without live provider) |
+| W1 | v23.0 | Split registry / ollama helpers / Settings / docxExport; perf baseline `docs/perf-baseline-2026-12-13.md` (bundle 218.76 KB gzip; Ollama TTFT ~7.8–8.1 s idle) |
 | W2 | v23.1 | UI i18n `uk` (default) / `en` for Login, Register, Navigation, Settings tabs, Product Tour, 404 |
 
 **Non-goals for v23:**
