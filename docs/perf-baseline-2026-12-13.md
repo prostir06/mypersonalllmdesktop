@@ -43,6 +43,8 @@ Same run, 8 short strings:
 | Ollama `nomic-embed-text` | **61378 ms**, 0/8 ok (30s timeout per call; overlapped the discarded TTFT turn) |
 | OpenAI | **1096 ms**, 0/8 ok (invalid API key) |
 
+`POST /api/embed` itself is fine: host **588 ms** (768 dims), container via `host.docker.internal` **93 ms**. The batch died because four parallel calls waited behind the chat runner and each axios timeout was 30s. Default is now concurrency 1 and timeout 120s. Idle remeasure through `OllamaEmbeddingProvider`: **242 ms, 8/8**.
+
 ## S4 — recent messages
 
 Skipped: `PERF_CONVERSATION_ID` was not set.

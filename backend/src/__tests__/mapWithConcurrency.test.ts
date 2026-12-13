@@ -24,8 +24,10 @@ describe('mapWithConcurrency', () => {
     expect(maxActive).toBeLessThanOrEqual(2);
   });
 
-  it('getOllamaEmbedConcurrency clamps env', () => {
+  it('getOllamaEmbedConcurrency clamps env and defaults to 1', () => {
     const prev = process.env.OLLAMA_EMBED_CONCURRENCY;
+    delete process.env.OLLAMA_EMBED_CONCURRENCY;
+    expect(getOllamaEmbedConcurrency()).toBe(1);
     process.env.OLLAMA_EMBED_CONCURRENCY = '2';
     expect(getOllamaEmbedConcurrency()).toBe(2);
     process.env.OLLAMA_EMBED_CONCURRENCY = '99';

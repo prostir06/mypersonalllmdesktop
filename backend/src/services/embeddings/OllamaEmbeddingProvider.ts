@@ -3,6 +3,7 @@ import logger from '../../logger';
 import { resolveOllamaEmbeddingsUrl } from '../../utils/ollamaEmbeddingsUrl';
 import {
   getOllamaEmbedConcurrency,
+  getOllamaEmbedTimeoutMs,
   mapWithConcurrency,
 } from '../../utils/mapWithConcurrency';
 import { UrlNotAllowedError } from '../../utils/urlAllowlist';
@@ -28,7 +29,7 @@ export class OllamaEmbeddingProvider {
         },
         {
           headers: { 'Content-Type': 'application/json' },
-          timeout: 30000,
+          timeout: getOllamaEmbedTimeoutMs(),
           maxRedirects: 0,
         }
       );
