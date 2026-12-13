@@ -25,7 +25,7 @@ export default function ModelCatalogTable({
           <th>Провайдер</th>
           <th>Temp</th>
           <th>Max tokens</th>
-          <th />
+          <th scope="col"><span className="visually-hidden">Дії</span></th>
         </tr>
       </thead>
       <tbody>

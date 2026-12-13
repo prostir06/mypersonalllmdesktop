@@ -25,7 +25,15 @@ function useChunkPump(size: number, onDone: () => void) {
       onDone();
       return;
     }
-    setCount((n) => Math.min(CHUNKS.length, n + size));
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        setCount((n) => Math.min(CHUNKS.length, n + size));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [count, onDone, size]);
   return text;
 }
@@ -62,7 +70,7 @@ function BatchedStream({ onDone }: { onDone: () => void }) {
   );
 }
 
-function measure(node: React.ReactElement): Promise<Sample> {
+function measure(node: React.ReactElement, isDone: () => boolean): Promise<Sample> {
   const sample: Sample = { commits: 0, renderMs: 0, firstTextMs: null };
   const started = performance.now();
   const onRender: ProfilerOnRenderCallback = (_id, _phase, actualDuration) => {
@@ -75,17 +83,18 @@ function measure(node: React.ReactElement): Promise<Sample> {
   render(<Profiler id="stream" onRender={onRender}>{node}</Profiler>);
   return waitFor(() => {
     expect(document.body.textContent).toContain('Абзац 39');
+    expect(isDone()).toBe(true);
   }).then(() => sample);
 }
 
 describe('stream render cost', () => {
   it('coalesces a long tool-bearing reply into fewer commits than per-token markdown', async () => {
     let perDone = false;
-    const perToken = await measure(<PerTokenStream onDone={() => { perDone = true; }} />);
+    const perToken = await measure(<PerTokenStream onDone={() => { perDone = true; }} />, () => perDone);
     expect(perDone).toBe(true);
 
     let batchedDone = false;
-    const batched = await measure(<BatchedStream onDone={() => { batchedDone = true; }} />);
+    const batched = await measure(<BatchedStream onDone={() => { batchedDone = true; }} />, () => batchedDone);
     expect(batchedDone).toBe(true);
 
     expect(batched.commits).toBeLessThan(perToken.commits / 2);

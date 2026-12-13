@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import DashboardSidebar from './DashboardSidebar';
 
@@ -132,7 +133,8 @@ describe('DashboardSidebar', () => {
     expect(screen.getByText(/Beta/)).toBeInTheDocument();
   });
 
-  it('supports keyboard selection via Enter/Space on non-nested title button and sets aria-current="true"', () => {
+  it('supports keyboard selection via Enter/Space on non-nested title button and sets aria-current="true"', async () => {
+    const user = userEvent.setup();
     const selectConversation = vi.fn();
     render(
       <DashboardSidebar
@@ -154,11 +156,13 @@ describe('DashboardSidebar', () => {
     expect(secondTitleBtn).not.toHaveAttribute('aria-current');
     expect(activeTitleBtn.closest('.conversation-card')).not.toHaveAttribute('tabindex');
     expect(activeTitleBtn.closest('.conversation-card')).not.toHaveAttribute('role');
+    expect(secondTitleBtn.tagName).toBe('BUTTON');
 
-    fireEvent.keyDown(secondTitleBtn, { key: 'Enter' });
+    secondTitleBtn.focus();
+    await user.keyboard('{Enter}');
     expect(selectConversation).toHaveBeenNthCalledWith(1, 2);
 
-    fireEvent.keyDown(secondTitleBtn, { key: ' ' });
+    await user.keyboard(' ');
     expect(selectConversation).toHaveBeenNthCalledWith(2, 2);
   });
 });

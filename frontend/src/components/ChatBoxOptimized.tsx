@@ -52,16 +52,14 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
   });
   const [toolsHydrated, setToolsHydrated] = useState(false);
 
-  useEffect(() => {
-    if (settings && !toolsHydrated) {
-      if (settings.tools_enabled !== undefined) {
-        setToolsEnabled(Boolean(settings.tools_enabled));
-      } else if (settings.toolsEnabled !== undefined) {
-        setToolsEnabled(Boolean(settings.toolsEnabled));
-      }
-      setToolsHydrated(true);
+  if (settings && !toolsHydrated) {
+    setToolsHydrated(true);
+    if (settings.tools_enabled !== undefined) {
+      setToolsEnabled(Boolean(settings.tools_enabled));
+    } else if (settings.toolsEnabled !== undefined) {
+      setToolsEnabled(Boolean(settings.toolsEnabled));
     }
-  }, [settings, toolsHydrated]);
+  }
 
   const [showPromptModal, setShowPromptModal] = useState(false);
   const guide = useGuideModal();
