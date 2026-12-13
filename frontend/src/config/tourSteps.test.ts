@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { productTourSteps, CURRENT_TOUR_VERSION, TOUR_STORAGE_KEY } from './tourSteps';
+import {
+  productTourSteps,
+  buildProductTourSteps,
+  CURRENT_TOUR_VERSION,
+  TOUR_STORAGE_KEY,
+} from './tourSteps';
 
 describe('tourSteps configuration', () => {
   it('defines valid CURRENT_TOUR_VERSION and TOUR_STORAGE_KEY', () => {
@@ -22,5 +27,11 @@ describe('tourSteps configuration', () => {
     const web = productTourSteps.find((s) => s.id === 'web-search-toggle');
     expect(tools?.isNew).toBe(true);
     expect(web?.isNew).toBe(true);
+  });
+
+  it('builds English copy for tour steps', () => {
+    const en = buildProductTourSteps('en');
+    expect(en[0].title).toBe('Conversations and search');
+    expect(en[0].title).not.toBe(productTourSteps[0].title);
   });
 });

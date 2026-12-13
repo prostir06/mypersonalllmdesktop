@@ -4,6 +4,8 @@ Superpowers SDD specs for this project. Newest first:
 
 | Spec | Status |
 |------|--------|
+| [2026-12-13-project-evolution-v23-optimization-and-i18n-design.md](./2026-12-13-project-evolution-v23-optimization-and-i18n-design.md) | Implemented — W1 hotspots + bundle baseline (`v23.0`); W2 i18n uk/en (`v23.1`); framework majors remain parked |
+| [2026-12-13-project-evolution-v22-hardening-design.md](./2026-12-13-project-evolution-v22-hardening-design.md) | Implemented (W0–W3, tags v22.0–v22.3) — security hardening, error hygiene, openai 7 / genai 3 / Zod 4, ESLint `--max-warnings=0` |
 | [2026-11-09-project-evolution-v21-framework-upgrades-design.md](./2026-11-09-project-evolution-v21-framework-upgrades-design.md) | Implemented — Express 5.3.0 and React 19.3.1; TypeScript 7 parked until ts-jest accepts it; Prisma 8 waits for a stable release |
 | [2026-11-07-project-evolution-v20-optimization-and-docx-design.md](./2026-11-07-project-evolution-v20-optimization-and-docx-design.md) | Implemented — W1 code optimization and W2 full-cycle `.docx` artifacts |
 | [2026-11-07-project-evolution-v19-hardening-design.md](./2026-11-07-project-evolution-v19-hardening-design.md) | Implemented (W1–W5, tags v19.0–v19.4) — hot fixes, provider unification, multi-user, performance, dependencies/tests/CI |

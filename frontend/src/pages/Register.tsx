@@ -10,6 +10,7 @@ import { toast } from 'react-toastify';
 import type { AxiosError } from 'axios';
 import { authAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
 
 const Register: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -21,6 +22,7 @@ const Register: React.FC = () => {
   const [searchParams] = useSearchParams();
   const invite = searchParams.get('invite') || '';
   const { login } = useAuth();
+  const { t } = useI18n();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -62,7 +64,7 @@ const Register: React.FC = () => {
           <div className="glass-panel p-4 p-md-5">
             <div className="text-center mb-4">
               <span style={{ fontSize: '3rem' }}>🚀</span>
-              <h3 className="fw-bold mt-2">Створити акаунт</h3>
+              <h3 className="fw-bold mt-2">{t('auth.registerTitle')}</h3>
               <p className="text-muted small">Приєднуйтесь до платформи LLM Personal Assistant</p>
             </div>
 
@@ -88,7 +90,7 @@ const Register: React.FC = () => {
               </Form.Group>
 
               <Form.Group>
-                <Form.Label className="small fw-semibold">Email адреса</Form.Label>
+                <Form.Label className="small fw-semibold">{t('auth.email')}</Form.Label>
                 <Form.Control
                   type="email"
                   placeholder="name@example.com"
@@ -102,7 +104,7 @@ const Register: React.FC = () => {
               </Form.Group>
 
               <Form.Group>
-                <Form.Label className="small fw-semibold">Пароль</Form.Label>
+                <Form.Label className="small fw-semibold">{t('auth.password')}</Form.Label>
                 <Form.Control
                   type="password"
                   placeholder="Мінімум 8 символів"
@@ -124,14 +126,14 @@ const Register: React.FC = () => {
                 className="btn-accent py-2 mt-2 d-flex justify-content-center align-items-center gap-2"
                 disabled={loading}
               >
-                {loading ? <Spinner size="sm" animation="border" /> : <span>Зареєструватися ✨</span>}
+                {loading ? <Spinner size="sm" animation="border" /> : <span>{t('auth.submitRegister')}</span>}
               </Button>
             </Form>
 
             <p className="mt-4 mb-0 text-center small text-muted">
-              Вже маєте обліковий запис?{' '}
+              {t('auth.haveAccount')}{' '}
               <Link to="/login" className="text-primary fw-semibold text-decoration-none">
-                Увійти
+                {t('auth.loginLink')}
               </Link>
             </p>
           </div>

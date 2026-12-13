@@ -22,6 +22,7 @@ import {
   useElectronDeepLinks,
   useElectronShellListeners,
 } from './hooks/useElectronDesktop';
+import { I18nProvider, useI18n } from './i18n/I18nContext';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -78,11 +79,12 @@ const LoadingFallback = () => (
 );
 
 function NotFound() {
+  const { t } = useI18n();
   return (
     <div className="text-center py-5">
-      <h1 className="fw-bold">404</h1>
-      <p className="text-muted">Сторінку не знайдено</p>
-      <Link to="/">На головну</Link>
+      <h1 className="fw-bold">{t('common.notFoundTitle')}</h1>
+      <p className="text-muted">{t('common.notFoundBody')}</p>
+      <Link to="/">{t('common.notFoundHome')}</Link>
     </div>
   );
 }
@@ -92,6 +94,7 @@ function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
+          <I18nProvider>
           <ProductTourProvider>
           <Router>
             <GuideModalProvider>
@@ -109,6 +112,7 @@ function App() {
             theme="dark"
           />
           </ProductTourProvider>
+          </I18nProvider>
         </AuthProvider>
       </QueryClientProvider>
     </ErrorBoundary>
