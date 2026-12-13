@@ -4,18 +4,29 @@ type TextRun = InstanceType<DocxModule['TextRun']>;
 type Paragraph = InstanceType<DocxModule['Paragraph']>;
 type Table = InstanceType<DocxModule['Table']>;
 
+/** Repeated strip so nested/broken tags cannot leave residual markup for CodeQL. */
+function stripHtmlTags(value: string): string {
+  let previous = '';
+  let current = value;
+  while (current !== previous) {
+    previous = current;
+    current = current.replace(/<\/?[a-zA-Z][^>]*>/g, '');
+  }
+  return current.replace(/[<>]/g, '');
+}
+
 export function htmlToMarkdown(html: string): string {
   return html
     .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, lvl: string, text: string) =>
-      `\n${'#'.repeat(Number(lvl))} ${text.trim()}\n\n`
+      `\n${'#'.repeat(Number(lvl))} ${stripHtmlTags(text).trim()}\n\n`
     )
-    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, (_, text: string) => `\n${text.trim()}\n\n`)
+    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, (_, text: string) => `\n${stripHtmlTags(text).trim()}\n\n`)
     .replace(/<ul[^>]*>([\s\S]*?)<\/ul>/gi, (_, c: string) =>
-      `\n${c.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_, item: string) => `- ${item.trim()}\n`).replace(/<[^>]+>/g, '')}\n`
+      `\n${c.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_m: string, item: string) => `- ${stripHtmlTags(item).trim()}\n`)}\n`
     )
     .replace(/<ol[^>]*>([\s\S]*?)<\/ol>/gi, (_, c: string) => {
       let idx = 1;
-      return `\n${c.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_, item: string) => `${idx++}. ${item.trim()}\n`).replace(/<[^>]+>/g, '')}\n`;
+      return `\n${c.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_m: string, item: string) => `${idx++}. ${stripHtmlTags(item).trim()}\n`)}\n`;
     })
     .replace(/<table[^>]*>([\s\S]*?)<\/table>/gi, (_, c: string) => {
       const rows: string[][] = [];
@@ -26,7 +37,7 @@ export function htmlToMarkdown(html: string): string {
         const cellRegex = /<(?:th|td)[^>]*>([\s\S]*?)<\/(?:th|td)>/gi;
         let cellMatch: RegExpExecArray | null;
         while ((cellMatch = cellRegex.exec(trMatch[1])) !== null) {
-          cells.push(cellMatch[1].replace(/<[^>]+>/g, '').trim());
+          cells.push(stripHtmlTags(cellMatch[1]).trim());
         }
         if (cells.length > 0) rows.push(cells);
       }
