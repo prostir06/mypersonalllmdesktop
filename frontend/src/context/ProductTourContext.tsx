@@ -1,13 +1,19 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
-import { CURRENT_TOUR_VERSION, productTourSteps, TOUR_STORAGE_KEY } from '../config/tourSteps';
+import { CURRENT_TOUR_VERSION, buildProductTourSteps, TOUR_STORAGE_KEY } from '../config/tourSteps';
+import { useI18n } from '../i18n/I18nContext';
 import type { TourContextValue, TourStep } from '../types/tour';
 
 const ProductTourContext = createContext<TourContextValue | null>(null);
 
 export const ProductTourProvider: React.FC<{ children: React.ReactNode; steps?: TourStep[] }> = ({
   children,
-  steps = productTourSteps,
+  steps: stepsOverride,
 }) => {
+  const { locale } = useI18n();
+  const steps = useMemo(
+    () => stepsOverride ?? buildProductTourSteps(locale),
+    [stepsOverride, locale]
+  );
   const [isActive, setIsActive] = useState(false);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [savedVersion, setSavedVersion] = useState<string | null>(() => {

@@ -10,6 +10,7 @@ import { toast } from 'react-toastify';
 import type { AxiosError } from 'axios';
 import { authAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/I18nContext';
 
 function returnPath(state: unknown): string {
   const from = (state as { from?: { pathname?: string; search?: string } } | null)?.from;
@@ -28,6 +29,7 @@ const Login: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
+  const { t } = useI18n();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -55,7 +57,7 @@ const Login: React.FC = () => {
           <div className="glass-panel p-4 p-md-5">
             <div className="text-center mb-4">
               <span style={{ fontSize: '3rem' }}>🤖</span>
-              <h3 className="fw-bold mt-2">Вхід до LLM Assistant</h3>
+              <h3 className="fw-bold mt-2">{t('auth.loginTitle')}</h3>
               <p className="text-muted small">Увійдіть для доступу до вашого персонального помічника</p>
             </div>
 
@@ -67,7 +69,7 @@ const Login: React.FC = () => {
 
             <Form onSubmit={handleSubmit} className="d-flex flex-column gap-3">
               <Form.Group>
-                <Form.Label className="small fw-semibold">Email адреса</Form.Label>
+                <Form.Label className="small fw-semibold">{t('auth.email')}</Form.Label>
                 <Form.Control
                   type="email"
                   placeholder="name@example.com"
@@ -82,7 +84,7 @@ const Login: React.FC = () => {
               </Form.Group>
 
               <Form.Group>
-                <Form.Label className="small fw-semibold">Пароль</Form.Label>
+                <Form.Label className="small fw-semibold">{t('auth.password')}</Form.Label>
                 <Form.Control
                   type="password"
                   placeholder="••••••••"
@@ -102,14 +104,14 @@ const Login: React.FC = () => {
                 disabled={loading}
                 data-testid="login-submit"
               >
-                {loading ? <Spinner size="sm" animation="border" /> : <span>Увійти в кабінет 🚀</span>}
+                {loading ? <Spinner size="sm" animation="border" /> : <span>{t('auth.submitLogin')}</span>}
               </Button>
             </Form>
 
             <p className="mt-4 mb-0 text-center small text-muted">
-              Немаєте облікового запису?{' '}
+              {t('auth.noAccount')}{' '}
               <Link to="/register" className="text-primary fw-semibold text-decoration-none">
-                Зареєструватись
+                {t('auth.registerLink')}
               </Link>
             </p>
           </div>
