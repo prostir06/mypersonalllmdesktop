@@ -14,7 +14,7 @@
 
 - MCP client, multi-model comparison, ReAct fallback, vector long-term memory, Redis/BullMQ
 - Electron signing / auto-update feed
-- TypeScript 7, Prisma 8, Jest 30, Vitest 5, electron-builder 26, bcryptjs 3, pgvector image ≥1.0
+- TypeScript 7, Prisma 8, Jest 30, Vitest 5, electron-builder 27, bcryptjs 3, pgvector image ≥1.0
 
 ## 1. W1 — Hotspots (v23.0)
 
@@ -48,7 +48,8 @@ ESLint `max-lines` warn threshold remains 400. Priority extract targets measured
 | TypeScript 7 | `ts-jest` on Jest 29 (or adopted Jest 30 path) accepts TS 7 compiler API |
 | Prisma 8 | `npm view prisma version` is stable `8.x` without `-rc`; smoke `$extends`, nested writes, `P2002` |
 | Jest 30 | Separate wave after TS 7 decision |
-| Vitest 5 / electron-builder 26 / bcryptjs 3 | Dependabot ignores until explicit wave |
+| Vitest 5 / bcryptjs 3 | Dependabot ignores until explicit wave |
+| electron-builder ≥27 | 26.18.1 shipped; ESM v27 stays parked |
 | pgvector `>=1.0` image | Coordinated with Postgres major + restore drill |
 
 ## 4. Testing
