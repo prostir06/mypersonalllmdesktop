@@ -32,7 +32,9 @@ OpenAI chat TTFT was not measured. The configured key is rejected by the embeddi
 
 ## S2 — hybrid retrieve
 
-`npm run perf:baseline` inside `llm-assistant-backend`: **614 ms**, 0 chunks, `userId=1` (empty hit set).
+`npm run perf:baseline` inside `llm-assistant-backend`: **614 ms**, 0 chunks, `userId=1`. That user has no documents.
+
+After the live Compose checkout was fast-forwarded to `89d0148` and the backend restarted, one `.txt` was indexed for user 230 (`default_provider=ollama`): status `ready`, 1 Ollama embedding. Remeasure with `PERF_QUERY=pine-quartz-7741`: **586 ms, 1 chunk** (hybrid). The same run's S3 Ollama batch was **273 ms, 8/8**.
 
 ## S3 — embedding batch
 
