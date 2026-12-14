@@ -1,4 +1,5 @@
 import type { Locale } from './locales';
+import { toolbarMessages, type ToolbarMessages } from './toolbarMessages';
 
 export interface Messages {
   nav: {
@@ -86,6 +87,7 @@ export interface Messages {
     noMessages: string;
     chatFallback: string;
   };
+  toolbar: ToolbarMessages;
   tour: {
     sidebarSearchTitle: string;
     sidebarSearchContent: string;
@@ -189,6 +191,7 @@ export const messages: Record<Locale, Messages> = {
       noMessages: 'Повідомлень не знайдено',
       chatFallback: 'Чат #{id}',
     },
+    toolbar: toolbarMessages.uk,
     tour: {
       sidebarSearchTitle: 'Керування розмовами та пошук',
       sidebarSearchContent:
@@ -296,6 +299,7 @@ export const messages: Record<Locale, Messages> = {
       noMessages: 'No messages found',
       chatFallback: 'Chat #{id}',
     },
+    toolbar: toolbarMessages.en,
     tour: {
       sidebarSearchTitle: 'Conversations and search',
       sidebarSearchContent:

@@ -38,7 +38,7 @@ ESLint `max-lines` warn threshold remains 400. Priority extract targets measured
 
 - Default locale: `uk`. Alternate: `en`.
 - Mechanism: lightweight `I18nProvider` + dictionaries under `frontend/src/i18n/`; persist choice in `localStorage` key `ui.locale`.
-- Surfaces in scope: Login / Register, Navigation, Dashboard sidebar (`sidebar.*` on `DashboardSidebar` and `MessageSearch`) + composer chrome (`composer.*` on `MessageInput`), Settings tab labels, Product Tour step copy.
+- Surfaces in scope: Login / Register, Navigation, Dashboard sidebar (`sidebar.*`), chat toolbar (`toolbar.*` on `ChatControls`), and composer chrome (`composer.*`), Settings tab labels, Product Tour step copy.
 - Out of scope: LLM system prompts, system knowledge registry body (stays Ukrainian advisory as today), backend error messages.
 
 ## 3. Framework watchlist (do not start)

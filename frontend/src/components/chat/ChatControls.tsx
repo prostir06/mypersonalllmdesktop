@@ -4,6 +4,7 @@
 import React, { type ChangeEvent, useState } from 'react';
 import { Form, Button, Dropdown } from 'react-bootstrap';
 import { useChatSession } from '../../context/ChatSessionContext';
+import { useI18n } from '../../i18n/I18nContext';
 import MemoryPanel from './MemoryPanel';
 
 export type ModelSelectOption = { value: string; label: string };
@@ -30,6 +31,7 @@ export type ChatControlsProps = {
 };
 
 const ChatControls = React.memo(function ChatControls(props: ChatControlsProps) {
+  const { t } = useI18n();
   const session = useChatSession();
   const selectedProvider = session?.model.selectedProvider ?? props.selectedProvider ?? 'openai';
   const onProviderChange = session?.model.handleProviderChange ?? props.onProviderChange ?? (() => {});
@@ -66,14 +68,14 @@ const ChatControls = React.memo(function ChatControls(props: ChatControlsProps) 
             value={selectedProvider}
             onChange={onProviderChange}
             disabled={streaming}
-            aria-label="Провайдер AI"
+            aria-label={t('toolbar.provider')}
             className="bg-dark text-light border-secondary shadow-none"
             style={{ width: 'auto' }}
           >
-            <option value="openai">⚡ OpenAI</option>
-            <option value="anthropic">🧠 Anthropic Claude</option>
-            <option value="gemini">✨ Google Gemini</option>
-            <option value="ollama">🦙 Ollama (Local)</option>
+            <option value="openai">{t('toolbar.providerOpenai')}</option>
+            <option value="anthropic">{t('toolbar.providerAnthropic')}</option>
+            <option value="gemini">{t('toolbar.providerGemini')}</option>
+            <option value="ollama">{t('toolbar.providerOllama')}</option>
           </Form.Select>
 
           <Form.Select
@@ -81,7 +83,7 @@ const ChatControls = React.memo(function ChatControls(props: ChatControlsProps) 
             value={selectedModel}
             onChange={(e) => onModelChange(e.target.value)}
             disabled={streaming}
-            aria-label="Модель AI"
+            aria-label={t('toolbar.model')}
             className="bg-dark text-light border-secondary shadow-none"
             style={{ width: 'auto' }}
           >
@@ -101,7 +103,7 @@ const ChatControls = React.memo(function ChatControls(props: ChatControlsProps) 
             aria-controls="chat-toolbar-actions"
             onClick={() => setActionsOpen((open) => !open)}
           >
-            Дії
+            {t('toolbar.actions')}
           </Button>
           <div
             id="chat-toolbar-actions"
@@ -111,23 +113,23 @@ const ChatControls = React.memo(function ChatControls(props: ChatControlsProps) 
             variant="outline-info"
             size="sm"
             onClick={onShowPromptModal}
-            title="Бібліотека готових системних ролей"
+            title={t('toolbar.rolesTitle')}
             className="d-flex align-items-center gap-1"
           >
-            💡 Ролі AI
+            💡 {t('toolbar.roles')}
           </Button>
 
           <Button
             variant={selectedDocIds.length > 0 ? 'success' : 'outline-secondary'}
             size="sm"
             onClick={onShowDocModal}
-            title="Прикріпити RAG документи"
+            title={t('toolbar.docsTitle')}
             className="d-flex align-items-center gap-1"
           >
             📎{' '}
             {selectedDocIds.length > 0
-              ? `RAG (${selectedDocIds.length})`
-              : 'Документи'}
+              ? t('toolbar.docsCount').replace('{count}', String(selectedDocIds.length))
+              : t('toolbar.docs')}
           </Button>
 
           {onToggleWebSearch && (
@@ -136,18 +138,14 @@ const ChatControls = React.memo(function ChatControls(props: ChatControlsProps) 
               size="sm"
               onClick={onToggleWebSearch}
               disabled={streaming}
-              title={
-                webSearchEnabled
-                  ? 'Вимкнути веб-пошук'
-                  : 'Увімкнути веб-пошук (Google Search / SearXNG / Tavily)'
-              }
-              aria-label="Веб-пошук"
+              title={webSearchEnabled ? t('toolbar.webSearchOn') : t('toolbar.webSearchOff')}
+              aria-label={t('toolbar.webSearch')}
               data-tour="web-search-toggle"
               className="d-flex align-items-center gap-1"
             >
-              🌐 Веб-пошук
+              🌐 {t('toolbar.webSearch')}
               {webSearchEnabled ? (
-                <span className="badge bg-light text-dark ms-1">Увімк</span>
+                <span className="badge bg-light text-dark ms-1">{t('toolbar.badgeOn')}</span>
               ) : null}
             </Button>
           )}
@@ -160,20 +158,20 @@ const ChatControls = React.memo(function ChatControls(props: ChatControlsProps) 
               disabled={streaming || toolsSupported === false}
               title={
                 toolsSupported === false
-                  ? 'Обрана модель не підтримує автономні інструменти'
+                  ? t('toolbar.toolsUnsupported')
                   : toolsEnabled
-                  ? 'Вимкнути автономні інструменти'
-                  : 'Увімкнути автономні інструменти (Tools)'
+                    ? t('toolbar.toolsDisable')
+                    : t('toolbar.toolsEnable')
               }
-              aria-label="Автономні інструменти"
+              aria-label={t('toolbar.toolsLabel')}
               data-tour="tools-toggle"
               className="d-flex align-items-center gap-1"
             >
-              🛠 Інструменти
+              🛠 {t('toolbar.tools')}
               {toolsSupported === false ? (
-                <span className="badge bg-secondary ms-1">Н/Д</span>
+                <span className="badge bg-secondary ms-1">{t('toolbar.badgeUnavailable')}</span>
               ) : toolsEnabled ? (
-                <span className="badge bg-light text-dark ms-1">Увімк</span>
+                <span className="badge bg-light text-dark ms-1">{t('toolbar.badgeOn')}</span>
               ) : null}
             </Button>
           )}
@@ -185,7 +183,7 @@ const ChatControls = React.memo(function ChatControls(props: ChatControlsProps) 
               onClick={() => setShowMemoryPanel(true)}
               className="d-flex align-items-center gap-1"
             >
-              🧠 Memory
+              🧠 {t('toolbar.memory')}
             </Button>
           )}
 
@@ -196,14 +194,14 @@ const ChatControls = React.memo(function ChatControls(props: ChatControlsProps) 
                 size="sm"
                 id="chat-export-menu"
               >
-                Експорт
+                {t('toolbar.export')}
               </Dropdown.Toggle>
               <Dropdown.Menu variant="dark">
-                <Dropdown.Item onClick={onExportChat} title="Експорт чату у Markdown">
-                  💾 Експорт MD
+                <Dropdown.Item onClick={onExportChat} title={t('toolbar.exportMdTitle')}>
+                  💾 {t('toolbar.exportMd')}
                 </Dropdown.Item>
-                <Dropdown.Item onClick={onExportPdf} title="Експорт чату у PDF">
-                  📕 Експорт PDF
+                <Dropdown.Item onClick={onExportPdf} title={t('toolbar.exportPdfTitle')}>
+                  📕 {t('toolbar.exportPdf')}
                 </Dropdown.Item>
               </Dropdown.Menu>
             </Dropdown>

@@ -3,6 +3,8 @@ import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ChatControls from './ChatControls';
+import { I18nProvider } from '../../i18n/I18nContext';
+import { LOCALE_STORAGE_KEY } from '../../i18n/locales';
 
 describe('ChatControls', () => {
   afterEach(() => cleanup());
@@ -118,5 +120,49 @@ describe('ChatControls', () => {
     await user.click(screen.getByRole('button', { name: 'Експорт' }));
     await user.click(screen.getByRole('button', { name: /Експорт PDF/i }));
     expect(onExportPdf).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches toolbar labels to English', async () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
+    const user = userEvent.setup();
+    render(
+      <I18nProvider>
+        <ChatControls
+          selectedProvider="openai"
+          onProviderChange={vi.fn()}
+          selectedModel="gpt-4"
+          onModelChange={vi.fn()}
+          availableModels={[{ value: 'gpt-4', label: 'GPT-4' }]}
+          selectedDocIds={[]}
+          streaming={false}
+          onShowPromptModal={vi.fn()}
+          onShowDocModal={vi.fn()}
+          onExportChat={vi.fn()}
+          onExportPdf={vi.fn()}
+          messagesCount={1}
+          onToggleWebSearch={vi.fn()}
+          onToggleTools={vi.fn()}
+          webSearchEnabled={false}
+          toolsEnabled={false}
+          toolsSupported
+        />
+      </I18nProvider>
+    );
+
+    expect(screen.getByLabelText('AI provider')).toBeInTheDocument();
+    expect(screen.getByLabelText('AI model')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /AI roles/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Documents/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Web search/i })).toHaveAttribute(
+      'title',
+      'Turn on web search (Google Search / SearXNG / Tavily)'
+    );
+    expect(screen.getByRole('button', { name: /Autonomous tools/i })).toHaveAttribute(
+      'title',
+      'Turn on autonomous tools'
+    );
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    expect(screen.getByRole('button', { name: /Export MD/i })).toBeInTheDocument();
+    localStorage.removeItem(LOCALE_STORAGE_KEY);
   });
 });
