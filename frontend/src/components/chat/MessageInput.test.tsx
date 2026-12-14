@@ -3,6 +3,8 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MessageInput from './MessageInput';
+import { I18nProvider } from '../../i18n/I18nContext';
+import { LOCALE_STORAGE_KEY } from '../../i18n/locales';
 
 const baseProps = {
   inputMessage: 'hi',
@@ -121,5 +123,32 @@ describe('MessageInput', () => {
 
     const webSearchBtn = screen.getByRole('button', { name: /Перемикач пошуку в інтернеті/i });
     expect(webSearchBtn).toHaveAttribute('title', 'Вимкнути веб-пошук');
+  });
+
+  it('switches composer labels to English', () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
+    render(
+      <I18nProvider>
+        <MessageInput
+          {...baseProps}
+          streaming
+          supportsVision
+          isGeminiProvider
+          webSearchEnabled={false}
+          chatAttachments={[{ filename: 'plan.pdf', content: 'plan' }]}
+        />
+      </I18nProvider>
+    );
+
+    expect(screen.getByRole('button', { name: 'Stop generation' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add image' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add file' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Web search toggle' })).toHaveAttribute(
+      'title',
+      'Turn on web search (Google Search Grounding)'
+    );
+    expect(screen.getByLabelText('Message input')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove attachment plan.pdf' })).toBeInTheDocument();
+    localStorage.removeItem(LOCALE_STORAGE_KEY);
   });
 });

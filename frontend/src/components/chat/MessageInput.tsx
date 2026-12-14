@@ -4,6 +4,7 @@
 import React, { type FormEvent, type KeyboardEvent } from 'react';
 import { Form, Button } from 'react-bootstrap';
 import { useChatSession } from '../../context/ChatSessionContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { modelSupportsVision } from '../../utils/modelSupportsVision';
 import type { AttachedImage } from '../../hooks/useChatStream';
 import type { ChatAttachmentPayload } from '../../types/api';
@@ -29,6 +30,7 @@ export type MessageInputProps = {
 };
 
 const MessageInput = React.memo(function MessageInput(props: MessageInputProps) {
+  const { t } = useI18n();
   const session = useChatSession();
   const inputMessage = props.inputMessage;
   const onInputChange = props.onInputChange;
@@ -75,7 +77,7 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
         >
           <img
             src={attachedImage.url}
-            alt="Прикріплене зображення"
+            alt={t('composer.attachedImageAlt')}
             style={{
               height: 56,
               width: 56,
@@ -85,15 +87,15 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
             }}
           />
           <small className="text-muted flex-grow-1">
-            🖼️ Зображення буде передано моделі
+            {t('composer.attachedImageHint')}
           </small>
           <Button
             variant="link"
             size="sm"
             onClick={onClearImage}
             className="p-0 text-danger text-decoration-none"
-            title="Видалити зображення"
-            aria-label="Видалити зображення"
+            title={t('composer.removeImage')}
+            aria-label={t('composer.removeImage')}
           >
             <span aria-hidden="true">✕</span>
           </Button>
@@ -118,8 +120,8 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
                 size="sm"
                 onClick={() => onRemoveAttachment(i)}
                 className="p-0 text-danger text-decoration-none"
-                title="Видалити вкладення"
-                aria-label={`Видалити вкладення ${a.filename}`}
+                title={t('composer.removeAttachment')}
+                aria-label={`${t('composer.removeAttachment')} ${a.filename}`}
               >
                 <span aria-hidden="true">✕</span>
               </Button>
@@ -132,11 +134,11 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
         <Form.Control
           as="textarea"
           rows={2}
-          placeholder="Напишіть запитання... (Enter — надіслати, Shift+Enter — новий рядок)"
+          placeholder={t('composer.placeholder')}
           value={inputMessage}
           onChange={(e) => onInputChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          aria-label="Введення повідомлення"
+          aria-label={t('composer.messageLabel')}
           className="bg-dark text-light border-secondary shadow-none"
           style={{ resize: 'none' }}
         />
@@ -147,8 +149,8 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
             variant={attachedImage ? 'info' : 'outline-info'}
             onClick={onAttachImage}
             disabled={streaming}
-            title="Додати зображення (Vision)"
-            aria-label="Додати зображення"
+            title={t('composer.attachImageTitle')}
+            aria-label={t('composer.attachImage')}
             className="py-3 px-3"
           >
             <span aria-hidden="true">🖼️</span>
@@ -160,8 +162,8 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
           variant={chatAttachments.length > 0 ? 'success' : 'outline-success'}
           onClick={onAttachFile}
           disabled={streaming}
-          title="Додати файл (PDF, XLSX, TXT, MD)"
-          aria-label="Додати файл"
+          title={t('composer.attachFileTitle')}
+          aria-label={t('composer.attachFile')}
             className="py-3 px-3"
         >
           <span aria-hidden="true">📎</span>
@@ -174,10 +176,10 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
           disabled={streaming || !isGeminiProvider}
           title={
             isGeminiProvider
-              ? (webSearchEnabled ? 'Вимкнути веб-пошук' : 'Увімкнути веб-пошук (Google Search Grounding)')
-              : 'Веб-пошук доступний для Google Gemini'
+              ? (webSearchEnabled ? t('composer.webSearchOn') : t('composer.webSearchOff'))
+              : t('composer.webSearchGeminiOnly')
           }
-          aria-label="Перемикач пошуку в інтернеті"
+          aria-label={t('composer.webSearchToggle')}
           className="py-3 px-3"
         >
           <span aria-hidden="true">🌐</span>
@@ -188,8 +190,8 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
           variant={isListening ? 'danger' : 'outline-primary'}
           onClick={onToggleListening}
           disabled={streaming}
-          title={isListening ? 'Зупинити запис' : 'Голосове введення (STT)'}
-          aria-label={isListening ? 'Зупинити запис' : 'Увімкнути голосове введення'}
+          title={isListening ? t('composer.stopRecording') : t('composer.voiceTitle')}
+          aria-label={isListening ? t('composer.stopRecording') : t('composer.startVoice')}
           className="py-3 px-3"
         >
           <span aria-hidden="true">{isListening ? '⏹️' : '🎤'}</span>
@@ -201,10 +203,10 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
             variant="danger"
             className="px-4 py-3"
             onClick={onStop}
-            title="Зупинити генерацію"
-            aria-label="Зупинити генерацію"
+            title={t('composer.stopGeneration')}
+            aria-label={t('composer.stopGeneration')}
           >
-            Зупинити
+            {t('composer.stop')}
           </Button>
         ) : (
           <Button
@@ -216,7 +218,7 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
               !attachedImage
             }
           >
-            <span>Надіслати <span aria-hidden="true">🚀</span></span>
+            <span>{t('composer.send')} <span aria-hidden="true">🚀</span></span>
           </Button>
         )}
       </Form>
