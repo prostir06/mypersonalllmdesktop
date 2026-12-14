@@ -40,6 +40,28 @@ export interface Messages {
     notFoundBody: string;
     notFoundHome: string;
   };
+  composer: {
+    attachedImageAlt: string;
+    attachedImageHint: string;
+    removeImage: string;
+    removeAttachment: string;
+    placeholder: string;
+    messageLabel: string;
+    attachImage: string;
+    attachImageTitle: string;
+    attachFile: string;
+    attachFileTitle: string;
+    webSearchOn: string;
+    webSearchOff: string;
+    webSearchGeminiOnly: string;
+    webSearchToggle: string;
+    stopRecording: string;
+    startVoice: string;
+    voiceTitle: string;
+    stopGeneration: string;
+    stop: string;
+    send: string;
+  };
   tour: {
     sidebarSearchTitle: string;
     sidebarSearchContent: string;
@@ -96,6 +118,28 @@ export const messages: Record<Locale, Messages> = {
       notFoundTitle: '404',
       notFoundBody: 'Сторінку не знайдено',
       notFoundHome: 'На головну',
+    },
+    composer: {
+      attachedImageAlt: 'Прикріплене зображення',
+      attachedImageHint: '🖼️ Зображення буде передано моделі',
+      removeImage: 'Видалити зображення',
+      removeAttachment: 'Видалити вкладення',
+      placeholder: 'Напишіть запитання... (Enter — надіслати, Shift+Enter — новий рядок)',
+      messageLabel: 'Введення повідомлення',
+      attachImage: 'Додати зображення',
+      attachImageTitle: 'Додати зображення (Vision)',
+      attachFile: 'Додати файл',
+      attachFileTitle: 'Додати файл (PDF, XLSX, TXT, MD)',
+      webSearchOn: 'Вимкнути веб-пошук',
+      webSearchOff: 'Увімкнути веб-пошук (Google Search Grounding)',
+      webSearchGeminiOnly: 'Веб-пошук доступний для Google Gemini',
+      webSearchToggle: 'Перемикач пошуку в інтернеті',
+      stopRecording: 'Зупинити запис',
+      startVoice: 'Увімкнути голосове введення',
+      voiceTitle: 'Голосове введення (STT)',
+      stopGeneration: 'Зупинити генерацію',
+      stop: 'Зупинити',
+      send: 'Надіслати',
     },
     tour: {
       sidebarSearchTitle: 'Керування розмовами та пошук',
@@ -157,6 +201,28 @@ export const messages: Record<Locale, Messages> = {
       notFoundTitle: '404',
       notFoundBody: 'Page not found',
       notFoundHome: 'Go home',
+    },
+    composer: {
+      attachedImageAlt: 'Attached image',
+      attachedImageHint: '🖼️ The image will be sent to the model',
+      removeImage: 'Remove image',
+      removeAttachment: 'Remove attachment',
+      placeholder: 'Write a question... (Enter to send, Shift+Enter for a new line)',
+      messageLabel: 'Message input',
+      attachImage: 'Add image',
+      attachImageTitle: 'Add image (Vision)',
+      attachFile: 'Add file',
+      attachFileTitle: 'Add file (PDF, XLSX, TXT, MD)',
+      webSearchOn: 'Turn off web search',
+      webSearchOff: 'Turn on web search (Google Search Grounding)',
+      webSearchGeminiOnly: 'Web search is available for Google Gemini',
+      webSearchToggle: 'Web search toggle',
+      stopRecording: 'Stop recording',
+      startVoice: 'Start voice input',
+      voiceTitle: 'Voice input (STT)',
+      stopGeneration: 'Stop generation',
+      stop: 'Stop',
+      send: 'Send',
     },
     tour: {
       sidebarSearchTitle: 'Conversations and search',
