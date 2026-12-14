@@ -5,6 +5,7 @@ import React, { useState, type FormEvent } from 'react';
 import { Form, Button, Spinner, ListGroup } from 'react-bootstrap';
 import type { AxiosError } from 'axios';
 import { chatAPI } from '../services/api';
+import { useI18n } from '../i18n/I18nContext';
 import type { ChatSearchHit } from '../types/api';
 
 export type MessageSearchProps = {
@@ -16,6 +17,7 @@ const MessageSearch: React.FC<MessageSearchProps> = ({
   onSelectConversation,
   onSearchChange,
 }) => {
+  const { t } = useI18n();
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<ChatSearchHit[]>([]);
@@ -44,7 +46,7 @@ const MessageSearch: React.FC<MessageSearchProps> = ({
     e?.preventDefault();
     const query = q.trim();
     if (query.length < 2) {
-      setError('Мінімум 2 символи');
+      setError(t('sidebar.searchMinLength'));
       return;
     }
     setError('');
@@ -55,7 +57,7 @@ const MessageSearch: React.FC<MessageSearchProps> = ({
       setResults(res.data.results || []);
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
-      setError(ax.response?.data?.error || 'Помилка пошуку');
+      setError(ax.response?.data?.error || t('sidebar.searchFailed'));
       setResults([]);
     } finally {
       setLoading(false);
@@ -68,11 +70,11 @@ const MessageSearch: React.FC<MessageSearchProps> = ({
         <Form.Control
           size="sm"
           type="search"
-          placeholder="Пошук розмов та повідомлень..."
+          placeholder={t('sidebar.searchPlaceholder')}
           value={q}
           onChange={(e) => handleInputChange(e.target.value)}
           className="bg-dark text-light border-secondary shadow-none"
-          aria-label="Пошук розмов та повідомлень"
+          aria-label={t('sidebar.searchLabel')}
         />
         {q && (
           <Button
@@ -80,8 +82,8 @@ const MessageSearch: React.FC<MessageSearchProps> = ({
             size="sm"
             variant="outline-secondary"
             onClick={handleClear}
-            title="Очистити пошук"
-            aria-label="Очистити пошук"
+            title={t('sidebar.clearSearch')}
+            aria-label={t('sidebar.clearSearch')}
             className="px-2"
           >
             ✕
@@ -92,7 +94,7 @@ const MessageSearch: React.FC<MessageSearchProps> = ({
           size="sm"
           variant="outline-secondary"
           disabled={loading}
-          aria-label="Шукати"
+          aria-label={t('sidebar.searchSubmit')}
         >
           {loading ? <Spinner size="sm" animation="border" /> : '🔍'}
         </Button>
@@ -100,7 +102,7 @@ const MessageSearch: React.FC<MessageSearchProps> = ({
       {error && <small className="text-danger d-block mt-1">{error}</small>}
       {searched && !loading && !error && results.length === 0 && (
         <small className="text-muted d-block mt-1">
-          Повідомлень не знайдено
+          {t('sidebar.noMessages')}
         </small>
       )}
       {results.length > 0 && (
@@ -120,7 +122,8 @@ const MessageSearch: React.FC<MessageSearchProps> = ({
               }}
             >
               <div className="small fw-semibold text-truncate">
-                {r.conversation_title || `Чат #${r.conversation_id}`}
+                {r.conversation_title ||
+                  t('sidebar.chatFallback').replace('{id}', String(r.conversation_id))}
               </div>
               <div className="text-muted small text-truncate">
                 {String(r.content || '').slice(0, 80)}

@@ -62,6 +62,30 @@ export interface Messages {
     stop: string;
     send: string;
   };
+  sidebar: {
+    listLabel: string;
+    pinned: string;
+    recent: string;
+    saveTitle: string;
+    untitled: string;
+    pin: string;
+    unpin: string;
+    rename: string;
+    delete: string;
+    newConversation: string;
+    loading: string;
+    empty: string;
+    noResults: string;
+    loadMore: string;
+    searchPlaceholder: string;
+    searchLabel: string;
+    clearSearch: string;
+    searchSubmit: string;
+    searchMinLength: string;
+    searchFailed: string;
+    noMessages: string;
+    chatFallback: string;
+  };
   tour: {
     sidebarSearchTitle: string;
     sidebarSearchContent: string;
@@ -140,6 +164,30 @@ export const messages: Record<Locale, Messages> = {
       stopGeneration: 'Зупинити генерацію',
       stop: 'Зупинити',
       send: 'Надіслати',
+    },
+    sidebar: {
+      listLabel: 'Список розмов',
+      pinned: '📌 Закріплені',
+      recent: '💬 Нещодавні',
+      saveTitle: 'Зберегти назву',
+      untitled: 'Новий чат',
+      pin: 'Закріпити',
+      unpin: 'Відкріпити',
+      rename: 'Перейменувати',
+      delete: 'Видалити розмову',
+      newConversation: 'Нова розмова',
+      loading: 'Завантаження розмов…',
+      empty: 'Немає збережених розмов',
+      noResults: 'Розмов не знайдено за запитом "{query}"',
+      loadMore: 'Показати ще',
+      searchPlaceholder: 'Пошук розмов та повідомлень...',
+      searchLabel: 'Пошук розмов та повідомлень',
+      clearSearch: 'Очистити пошук',
+      searchSubmit: 'Шукати',
+      searchMinLength: 'Мінімум 2 символи',
+      searchFailed: 'Помилка пошуку',
+      noMessages: 'Повідомлень не знайдено',
+      chatFallback: 'Чат #{id}',
     },
     tour: {
       sidebarSearchTitle: 'Керування розмовами та пошук',
@@ -223,6 +271,30 @@ export const messages: Record<Locale, Messages> = {
       stopGeneration: 'Stop generation',
       stop: 'Stop',
       send: 'Send',
+    },
+    sidebar: {
+      listLabel: 'Conversation list',
+      pinned: '📌 Pinned',
+      recent: '💬 Recent',
+      saveTitle: 'Save title',
+      untitled: 'New chat',
+      pin: 'Pin',
+      unpin: 'Unpin',
+      rename: 'Rename',
+      delete: 'Delete conversation',
+      newConversation: 'New conversation',
+      loading: 'Loading conversations…',
+      empty: 'No saved conversations',
+      noResults: 'No conversations match "{query}"',
+      loadMore: 'Show more',
+      searchPlaceholder: 'Search conversations and messages...',
+      searchLabel: 'Search conversations and messages',
+      clearSearch: 'Clear search',
+      searchSubmit: 'Search',
+      searchMinLength: 'At least 2 characters',
+      searchFailed: 'Search failed',
+      noMessages: 'No messages found',
+      chatFallback: 'Chat #{id}',
     },
     tour: {
       sidebarSearchTitle: 'Conversations and search',
