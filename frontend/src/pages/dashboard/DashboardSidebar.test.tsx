@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import DashboardSidebar from './DashboardSidebar';
+import { I18nProvider } from '../../i18n/I18nContext';
+import { LOCALE_STORAGE_KEY } from '../../i18n/locales';
 
 const baseProps = {
   conversations: [] as Array<{ id: string | number; title?: string; is_pinned?: boolean }>,
@@ -164,5 +166,25 @@ describe('DashboardSidebar', () => {
 
     await user.keyboard(' ');
     expect(selectConversation).toHaveBeenNthCalledWith(2, 2);
+  });
+
+  it('switches sidebar labels to English', () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
+    render(
+      <I18nProvider>
+        <DashboardSidebar
+          {...baseProps}
+          isLoading={false}
+          conversations={[{ id: 1, title: 'Pinned chat', is_pinned: true }]}
+        />
+      </I18nProvider>
+    );
+
+    expect(screen.getByRole('button', { name: /New conversation/i })).toBeInTheDocument();
+    expect(screen.getByText(/📌 Pinned/i)).toBeInTheDocument();
+    expect(screen.getByTitle('Unpin')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Search conversations and messages/i)).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Conversation list' })).toBeInTheDocument();
+    localStorage.removeItem(LOCALE_STORAGE_KEY);
   });
 });

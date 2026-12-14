@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState, type FormEvent, type HTMLA
 import { Button, Form, Spinner } from 'react-bootstrap';
 import MessageSearch from '../../components/MessageSearch';
 import VirtualFrame from '../../components/VirtualFrame';
+import { useI18n } from '../../i18n/I18nContext';
 import { isSameConversation } from './isSameConversation';
 import type { Conversation } from '../../types/api';
 
@@ -31,7 +32,8 @@ type Props = {
 
 const SidebarList = React.forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   function SidebarList(props, ref) {
-    return <div {...props} ref={ref} role="list" aria-label="Список розмов" />;
+    const { t } = useI18n();
+    return <div {...props} ref={ref} role="list" aria-label={t('sidebar.listLabel')} />;
   }
 );
 
@@ -59,6 +61,7 @@ function DashboardSidebar({
   onNewConversation,
   onTogglePin,
 }: Props) {
+  const { t } = useI18n();
   const [searchTerm, setSearchTerm] = useState('');
   const renameInputRef = useRef<HTMLInputElement>(null);
 
@@ -84,10 +87,10 @@ function DashboardSidebar({
     const pushConv = (conv: Conversation) =>
       next.push({ key: `c-${conv.id}`, kind: 'conv', conv });
     if (pinned.length > 0) {
-      next.push({ key: 'h-pinned', kind: 'header', label: '📌 Закріплені' });
+      next.push({ key: 'h-pinned', kind: 'header', label: t('sidebar.pinned') });
       pinned.forEach(pushConv);
       if (others.length > 0) {
-        next.push({ key: 'h-recent', kind: 'header', label: '💬 Нещодавні' });
+        next.push({ key: 'h-recent', kind: 'header', label: t('sidebar.recent') });
         others.forEach(pushConv);
       }
     } else {
@@ -95,7 +98,7 @@ function DashboardSidebar({
     }
     if (hasMore && !searchTerm.trim()) next.push({ key: 'more', kind: 'more' });
     return next;
-  }, [filteredConversations, hasMore, others, pinned, searchTerm]);
+  }, [filteredConversations, hasMore, others, pinned, searchTerm, t]);
 
   const renderCard = (conv: Conversation) => {
     const isActive = isSameConversation(activeConversation, conv.id);
@@ -120,7 +123,7 @@ function DashboardSidebar({
               onChange={(e) => setRenameTitle(e.target.value)}
               className="bg-dark text-light border-secondary shadow-none"
             />
-            <Button type="submit" size="sm" variant="success" aria-label="Зберегти назву">
+            <Button type="submit" size="sm" variant="success" aria-label={t('sidebar.saveTitle')}>
               <span aria-hidden="true">✓</span>
             </Button>
           </Form>
@@ -131,7 +134,7 @@ function DashboardSidebar({
             className="bg-transparent border-0 p-0 text-start text-reset text-truncate me-2 fw-medium flex-grow-1"
             onClick={() => selectConversation(conv.id)}
           >
-            💬 {conv.title || 'Новий чат'}
+            💬 {conv.title || t('sidebar.untitled')}
           </button>
         )}
         <div className="d-flex gap-1">
@@ -143,8 +146,8 @@ function DashboardSidebar({
               e.stopPropagation();
               onTogglePin?.(conv.id, e);
             }}
-            title={isPinned ? 'Відкріпити' : 'Закріпити'}
-            aria-label={isPinned ? 'Відкріпити' : 'Закріпити'}
+            title={isPinned ? t('sidebar.unpin') : t('sidebar.pin')}
+            aria-label={isPinned ? t('sidebar.unpin') : t('sidebar.pin')}
           >
             <span aria-hidden="true" className={isPinned ? 'opacity-100' : 'opacity-50'}>
               📌
@@ -156,8 +159,8 @@ function DashboardSidebar({
               size="sm"
               className="p-0 text-muted text-decoration-none"
               onClick={(e) => startRename(conv, e)}
-              title="Перейменувати"
-              aria-label="Перейменувати"
+              title={t('sidebar.rename')}
+              aria-label={t('sidebar.rename')}
             >
               <span aria-hidden="true">✏️</span>
             </Button>
@@ -167,8 +170,8 @@ function DashboardSidebar({
             size="sm"
             className="p-0 text-muted hover-white text-decoration-none"
             onClick={(e) => handleDeleteConversation(conv.id, e)}
-            title="Видалити розмову"
-            aria-label="Видалити розмову"
+            title={t('sidebar.delete')}
+            aria-label={t('sidebar.delete')}
           >
             <span aria-hidden="true">🗑️</span>
           </Button>
@@ -184,7 +187,7 @@ function DashboardSidebar({
           className="btn-accent w-100 mb-3 py-2.5 d-flex align-items-center justify-content-center gap-2"
           onClick={onNewConversation}
         >
-          <span aria-hidden="true">➕</span> Нова розмова
+          <span aria-hidden="true">➕</span> {t('sidebar.newConversation')}
         </Button>
 
         <MessageSearch
@@ -202,15 +205,15 @@ function DashboardSidebar({
         {isLoading && conversations.length === 0 ? (
           <div className="text-center p-4" aria-live="polite" aria-busy="true">
             <Spinner animation="border" size="sm" variant="primary" />
-            <div className="small text-muted mt-2">Завантаження розмов…</div>
+            <div className="small text-muted mt-2">{t('sidebar.loading')}</div>
           </div>
         ) : conversations.length === 0 ? (
           <div className="text-center text-muted p-4">
-            <small>Немає збережених розмов</small>
+            <small>{t('sidebar.empty')}</small>
           </div>
         ) : filteredConversations.length === 0 && searchTerm.trim() ? (
           <div className="text-center text-muted p-4">
-            <small>Розмов не знайдено за запитом &quot;{searchTerm}&quot;</small>
+            <small>{t('sidebar.noResults').replace('{query}', searchTerm)}</small>
           </div>
         ) : (
           <VirtualFrame
@@ -237,7 +240,7 @@ function DashboardSidebar({
                       {isFetchingNextPage ? (
                         <Spinner animation="border" size="sm" />
                       ) : (
-                        'Показати ще'
+                        t('sidebar.loadMore')
                       )}
                     </Button>
                   </div>
