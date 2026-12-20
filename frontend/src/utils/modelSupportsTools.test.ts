@@ -27,8 +27,13 @@ describe('modelSupportsTools', () => {
     expect(modelSupportsTools('gpt-4o', [])).toBe(true);
     expect(modelSupportsTools('claude-3-5-sonnet', [])).toBe(true);
     expect(modelSupportsTools('gemini-1.5-pro', [])).toBe(true);
+    expect(modelSupportsTools('gemma4:latest', [])).toBe(true);
+    expect(modelSupportsTools('gemma-4:8b', [])).toBe(true);
+    expect(modelSupportsTools('minicpm-v4.5:latest', [])).toBe(true);
     expect(modelSupportsTools('llama3.1-8b', [])).toBe(true);
+    expect(modelSupportsTools('llama-3.1:8b', [])).toBe(true);
     expect(modelSupportsTools('qwen2.5-coder', [])).toBe(true);
+    expect(modelSupportsTools('qwen-3:8b', [])).toBe(true);
     expect(modelSupportsTools('mistral-large', [])).toBe(true);
     expect(modelSupportsTools('mixtral-8x7b', [])).toBe(true);
     expect(modelSupportsTools('command-r-plus', [])).toBe(true);

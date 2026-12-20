@@ -8,7 +8,12 @@ export type CatalogModelLike = {
   provider?: string;
 };
 
-export type ModelOption = { value: string; label: string };
+export type ModelOption = {
+  value: string;
+  label: string;
+  supports_vision?: boolean;
+  supports_tools?: boolean;
+};
 
 export const DEFAULT_GEMINI_MODEL_OPTIONS: ModelOption[] = [
   { value: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },

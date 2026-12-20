@@ -11,7 +11,7 @@ import {
   catalogModelsToOptions,
   type ModelOption,
 } from '../utils/catalogModelOptions';
-import type { UserSettings } from '../types/api';
+import type { ModelRecord, UserSettings } from '../types/api';
 import { parseFiniteInt, parseFiniteNumber } from '../utils/parseFiniteNumber';
 
 type UseChatModelSelectionArgs = {
@@ -62,9 +62,11 @@ export function useChatModelSelection({
       const raw = Array.isArray(response.data)
         ? response.data
         : response.data?.models || [];
-      const fetched = raw.map((m) => ({
+      const fetched: ModelOption[] = raw.map((m) => ({
         value: String(m.id || m.name || ''),
         label: `${m.name || m.id} (Локальна)`,
+        supports_vision: m.supports_vision,
+        supports_tools: m.supports_tools,
       }));
       if (fetched.length > 0) setRemoteModels(fetched);
     } catch (err: unknown) {
@@ -104,9 +106,11 @@ export function useChatModelSelection({
         const raw = Array.isArray(response.data)
           ? response.data
           : response.data?.models || [];
-        const fetched = raw.map((m) => ({
+        const fetched: ModelOption[] = raw.map((m) => ({
           value: String(m.id || m.name || ''),
           label: `${m.name || m.id} (Локальна)`,
+          supports_vision: m.supports_vision,
+          supports_tools: m.supports_tools,
         }));
         if (fetched.length > 0) setRemoteModels(fetched);
       } catch (err: unknown) {
@@ -134,8 +138,24 @@ export function useChatModelSelection({
     [catalogModels, fetchRemoteModels, settings?.default_ollama_host]
   );
 
+  const effectiveCatalogModels = useMemo(() => {
+    const remoteRecords: ModelRecord[] = remoteModels
+      .filter(
+        (m) => m.supports_tools !== undefined || m.supports_vision !== undefined
+      )
+      .map((m) => ({
+        id: m.value,
+        name: m.label,
+        model_id: m.value,
+        provider: 'ollama',
+        supports_tools: m.supports_tools,
+        supports_vision: m.supports_vision,
+      }));
+    return [...remoteRecords, ...catalogModels];
+  }, [remoteModels, catalogModels]);
+
   return {
-    catalogModels,
+    catalogModels: effectiveCatalogModels,
     selectedProvider,
     activeModel,
     availableModels,
