@@ -48,6 +48,7 @@ FROM node:24-alpine AS production
 
 WORKDIR /app
 
+ARG APK_CACHE_BUST=1
 RUN apk upgrade --no-cache && apk add --no-cache openssl su-exec
 
 COPY package*.json ./

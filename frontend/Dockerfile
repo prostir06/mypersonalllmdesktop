@@ -22,6 +22,7 @@ RUN npm run build
 # --- Stage 2: Serve with unprivileged Nginx (listens on 8080) ---
 FROM nginxinc/nginx-unprivileged:1.28-alpine3.23 AS production
 
+ARG APK_CACHE_BUST=1
 # Тег фіксує nginx=1.28.2-r1 у /etc/apk/world, тож звичайний upgrade його не чіпає.
 # Модулі geoip/image-filter/njs/xslt наша конфігурація не завантажує.
 USER root
