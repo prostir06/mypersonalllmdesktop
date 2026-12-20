@@ -20,7 +20,7 @@ FROM node:24-alpine AS build
 
 WORKDIR /app
 
-RUN apk add --no-cache openssl su-exec
+RUN apk upgrade --no-cache && apk add --no-cache openssl su-exec
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json tsconfig.json ./
@@ -48,7 +48,7 @@ FROM node:24-alpine AS production
 
 WORKDIR /app
 
-RUN apk add --no-cache openssl su-exec
+RUN apk upgrade --no-cache && apk add --no-cache openssl su-exec
 
 COPY package*.json ./
 # prisma CLI stays available for `migrate deploy` via ./node_modules/.bin/prisma;
