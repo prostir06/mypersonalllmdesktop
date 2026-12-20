@@ -1,6 +1,6 @@
 import axios from 'axios';
 import logger from '../../logger';
-import { assertAllowedHttpUrlWithDns } from '../../utils/urlAllowlist';
+import { resolveAllowedOrigin } from '../../utils/urlAllowlist';
 import {
   peekOllamaShow,
   rememberOllamaShow,
@@ -32,7 +32,7 @@ export async function loadOllamaShowCapabilities(
 
   let origin: string;
   try {
-    origin = (await assertAllowedHttpUrlWithDns(raw)).origin;
+    origin = await resolveAllowedOrigin(raw);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     logger.debug?.(`Ollama /api/show host rejected for ${name}: ${message}`);

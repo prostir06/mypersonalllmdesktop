@@ -4,6 +4,26 @@ import prisma from '../config/prisma';
 
 export const REFRESH_COOKIE = 'refresh_token';
 
+/** Parse a single named cookie from the raw `Cookie` request header. */
+export function readCookie(
+  cookieHeader: string | undefined,
+  name: string
+): string | undefined {
+  if (!cookieHeader) return undefined;
+  const prefix = `${name}=`;
+  for (const part of cookieHeader.split(';')) {
+    const trimmed = part.trim();
+    if (!trimmed.startsWith(prefix)) continue;
+    const raw = trimmed.slice(prefix.length);
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
+  return undefined;
+}
+
 function refreshTtlMs(): number {
   const raw = process.env.JWT_REFRESH_EXPIRE || '30d';
   const match = /^(\d+)([smhd])$/i.exec(raw.trim());

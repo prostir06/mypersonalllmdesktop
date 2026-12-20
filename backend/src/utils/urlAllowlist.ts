@@ -146,3 +146,46 @@ export async function assertAllowedHttpUrlWithDns(raw: string): Promise<URL> {
 
   return url;
 }
+
+function matchAllowlistedHost(hostname: string): string | null {
+  for (const allowed of DEFAULT_HOSTS) {
+    if (allowed === hostname) return allowed;
+  }
+  for (const allowed of extraAllowedHosts()) {
+    if (allowed === hostname) return allowed;
+  }
+  const bare = hostname.replace(/^\[|\]$/g, '');
+  const v4 = extractMappedIpv4(bare) ?? bare;
+  const parts = v4.split('.');
+  if (parts.length === 4) {
+    const nums = parts.map((p) => Number.parseInt(p, 10));
+    const valid = nums.every(
+      (n, idx) => Number.isInteger(n) && n >= 0 && n <= 255 && String(n) === parts[idx]
+    );
+    if (valid && nums[0] === 127) {
+      return `${nums[0]}.${nums[1]}.${nums[2]}.${nums[3]}`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Validate an Ollama/remote host URL and reconstruct its origin from
+ * allowlisted/validated components so downstream HTTP calls have no tainted URL.
+ */
+export async function resolveAllowedOrigin(raw: string): Promise<string> {
+  const parsed = await assertAllowedHttpUrlWithDns(raw);
+  const protocol = parsed.protocol === 'https:' ? 'https:' : 'http:';
+  const host = matchAllowlistedHost(parsed.hostname.toLowerCase());
+  if (!host) {
+    throw new UrlNotAllowedError('URL host is not allowed');
+  }
+  if (parsed.port) {
+    const portNum = Number.parseInt(parsed.port, 10);
+    if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+      throw new UrlNotAllowedError('Invalid URL port');
+    }
+    return `${protocol}//${host}:${portNum}`;
+  }
+  return `${protocol}//${host}`;
+}

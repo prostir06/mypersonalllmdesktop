@@ -754,4 +754,37 @@ describe('DocumentService (Prisma)', () => {
       }
     });
   });
+
+  describe('path injection guards', () => {
+    it('refuses to delete temp upload outside uploads directory', async () => {
+      const fs = require('fs/promises') as typeof import('fs/promises');
+      const unlinkSpy = jest.spyOn(fs, 'unlink').mockResolvedValue(undefined);
+
+      try {
+        await deleteTempUpload('../etc/passwd');
+        expect(unlinkSpy).not.toHaveBeenCalled();
+        expect(logger.warn).toHaveBeenCalledWith(
+          expect.stringMatching(/Refusing to delete temp upload outside uploads dir/)
+        );
+      } finally {
+        unlinkSpy.mockRestore();
+      }
+    });
+
+    it('rejects finalizeUpload when source path is outside uploads directory', async () => {
+      mockedPrisma.document.update.mockResolvedValue({
+        id: 99,
+        status: 'failed',
+      });
+
+      await expect(
+        DocumentService.finalizeUpload(
+          99,
+          1,
+          { originalname: 'secret.txt', mimetype: 'text/plain', size: 10 },
+          '../etc/passwd'
+        )
+      ).rejects.toThrow(/Invalid upload file path/);
+    });
+  });
 });

@@ -1,6 +1,7 @@
 import express from 'express';
 import { body } from 'express-validator';
 import { login, logout, refresh, register } from '../controllers/authController';
+import { csrfOriginGuard } from '../middleware/csrfOriginGuard';
 
 const router = express.Router();
 
@@ -31,7 +32,7 @@ router.post(
   login
 );
 
-router.post('/refresh', refresh);
-router.post('/logout', logout);
+router.post('/refresh', csrfOriginGuard, refresh);
+router.post('/logout', csrfOriginGuard, logout);
 
 export default router;

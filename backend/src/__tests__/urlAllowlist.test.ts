@@ -2,6 +2,7 @@ import {
   assertAllowedHttpUrl,
   assertAllowedHttpUrlWithDns,
   isUnsafeResolvedAddress,
+  resolveAllowedOrigin,
   UrlNotAllowedError,
 } from '../utils/urlAllowlist';
 
@@ -130,5 +131,42 @@ describe('isUnsafeResolvedAddress', () => {
     expect(isUnsafeResolvedAddress('::ffff:a9fe:a9fe')).toBe(true);
     expect(isUnsafeResolvedAddress('::ffff:0.0.0.0')).toBe(true);
     expect(isUnsafeResolvedAddress('::ffff:0:0')).toBe(true);
+  });
+});
+
+describe('resolveAllowedOrigin', () => {
+  const prev = process.env.OLLAMA_URL_ALLOWLIST;
+
+  afterEach(() => {
+    if (prev === undefined) delete process.env.OLLAMA_URL_ALLOWLIST;
+    else process.env.OLLAMA_URL_ALLOWLIST = prev;
+    dns.lookup.mockReset();
+  });
+
+  it('reconstructs loopback IPv4, IPv6, and custom port origins', async () => {
+    await expect(
+      resolveAllowedOrigin('http://127.0.0.1:11434/v1/chat/completions')
+    ).resolves.toBe('http://127.0.0.1:11434');
+    await expect(
+      resolveAllowedOrigin('http://[::1]:11434/api/tags')
+    ).resolves.toBe('http://[::1]:11434');
+    dns.lookup.mockResolvedValueOnce([{ address: '127.0.0.1', family: 4 }]);
+    await expect(
+      resolveAllowedOrigin('https://localhost/api/tags')
+    ).resolves.toBe('https://localhost');
+  });
+
+  it('reconstructs allowlisted host origin from OLLAMA_URL_ALLOWLIST', async () => {
+    process.env.OLLAMA_URL_ALLOWLIST = 'ollama.lan';
+    dns.lookup.mockResolvedValue([{ address: '192.168.1.10', family: 4 }]);
+    await expect(
+      resolveAllowedOrigin('http://ollama.lan:11434/v1/chat/completions')
+    ).resolves.toBe('http://ollama.lan:11434');
+  });
+
+  it('rejects non-allowlisted hosts', async () => {
+    await expect(
+      resolveAllowedOrigin('http://169.254.169.254/latest/meta-data')
+    ).rejects.toThrow(/not allowed/i);
   });
 });

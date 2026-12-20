@@ -2,7 +2,7 @@ import axios from 'axios';
 import prisma from '../config/prisma';
 import logger from '../logger';
 import {
-  assertAllowedHttpUrlWithDns,
+  resolveAllowedOrigin,
   UrlNotAllowedError,
 } from '../utils/urlAllowlist';
 import {
@@ -263,7 +263,7 @@ export async function discoverRemoteOllamaModels(
 
   let origin: string;
   try {
-    origin = (await assertAllowedHttpUrlWithDns(hostUrl)).origin;
+    origin = await resolveAllowedOrigin(hostUrl);
   } catch (err: unknown) {
     if (err instanceof UrlNotAllowedError) {
       throw new RemoteModelsError(err.statusCode, err.message);

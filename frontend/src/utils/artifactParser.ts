@@ -9,18 +9,36 @@ const HTML_MARKUP_REGEX =
 
 const GENERAL_HTML_TAG_REGEX = /<[a-z!][\w-]*(\s+[^>]*)?>/i;
 
+const HTML_ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&apos;': "'",
+};
+
 function decodeHtmlEntities(str: string): string {
-  return str
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&apos;/g, "'");
+  return str.replace(
+    /&(?:amp|lt|gt|quot|#39|apos);/g,
+    (entity) => HTML_ENTITIES[entity] ?? entity
+  );
 }
 
 function stripTags(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^>]+>/g, '')).trim();
+  let out = '';
+  let inTag = false;
+  for (let i = 0; i < html.length; i++) {
+    const ch = html[i];
+    if (ch === '<') {
+      inTag = true;
+    } else if (ch === '>') {
+      inTag = false;
+    } else if (!inTag) {
+      out += ch;
+    }
+  }
+  return decodeHtmlEntities(out).trim();
 }
 
 function extractTitle(

@@ -8,6 +8,7 @@ import {
   REFRESH_COOKIE,
   clearRefreshCookie,
   issueRefreshToken,
+  readCookie,
   revokeRefreshToken,
   rotateRefreshToken,
   setRefreshCookie,
@@ -182,7 +183,7 @@ export async function login(req: AuthRequest, res: Response): Promise<void> {
 
 export async function refresh(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const raw = req.cookies?.[REFRESH_COOKIE] as string | undefined;
+    const raw = readCookie(req.headers.cookie, REFRESH_COOKIE);
     if (!raw) {
       jsonError(res, req, 401, 'Токен відсутній');
       return;
@@ -224,7 +225,7 @@ export async function refresh(req: AuthRequest, res: Response): Promise<void> {
 
 export async function logout(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const raw = req.cookies?.[REFRESH_COOKIE] as string | undefined;
+    const raw = readCookie(req.headers.cookie, REFRESH_COOKIE);
     if (raw) {
       await revokeRefreshToken(raw);
     }

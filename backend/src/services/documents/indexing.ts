@@ -1,4 +1,5 @@
 const fs = require('fs/promises');
+import path from 'path';
 import prisma from '../../config/prisma';
 import logger from '../../logger';
 import EmbeddingService from '../EmbeddingService';
@@ -6,7 +7,7 @@ import { resolveEmbeddingContext } from '../embeddings/resolveEmbeddingContext';
 import { chunkText } from './chunking';
 import { toPublicDocument } from './publicDocument';
 import { truncateFailureReason } from './status';
-import { deleteTempUpload } from './tempUploads';
+import { deleteTempUpload, UPLOADS_PREFIX } from './tempUploads';
 import { extractTextOffThread } from './extractOffThread';
 import { DocumentQueueFullError } from '../../utils/documentJobQueue';
 
@@ -84,8 +85,16 @@ export async function finalizeUpload(
   let succeeded = false;
 
   try {
-    const buffer =
-      typeof source === 'string' ? await fs.readFile(source) : source;
+    let buffer: Buffer;
+    if (typeof source === 'string') {
+      const resolved = path.resolve(source);
+      if (!resolved.startsWith(UPLOADS_PREFIX)) {
+        throw new Error('Invalid upload file path');
+      }
+      buffer = await fs.readFile(resolved);
+    } else {
+      buffer = source;
+    }
     const extractedText = await extractTextOffThread(buffer, mimetype, originalname);
 
     if (!extractedText || extractedText.trim().length === 0) {

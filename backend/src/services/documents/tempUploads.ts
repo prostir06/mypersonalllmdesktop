@@ -3,7 +3,10 @@ const path = require('path');
 const { randomUUID } = require('crypto');
 import logger from '../../logger';
 
-const UPLOADS_DIR = path.join(__dirname, '../../../uploads');
+export const UPLOADS_DIR = path.resolve(__dirname, '../../../uploads');
+export const UPLOADS_PREFIX = UPLOADS_DIR.endsWith(path.sep)
+  ? UPLOADS_DIR
+  : `${UPLOADS_DIR}${path.sep}`;
 
 async function ensureUploadsDir(): Promise<void> {
   await fs.mkdir(UPLOADS_DIR, { recursive: true });
@@ -18,8 +21,13 @@ export async function writeTempUpload(buffer: Buffer): Promise<string> {
 
 export async function deleteTempUpload(tempPath: string | null): Promise<void> {
   if (!tempPath) return;
+  const resolved = path.resolve(tempPath);
+  if (!resolved.startsWith(UPLOADS_PREFIX)) {
+    logger.warn(`Refusing to delete temp upload outside uploads dir: ${tempPath}`);
+    return;
+  }
   try {
-    await fs.unlink(tempPath);
+    await fs.unlink(resolved);
   } catch (err: unknown) {
     const code = (err as NodeJS.ErrnoException)?.code;
     if (code !== 'ENOENT') {

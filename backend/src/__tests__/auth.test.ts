@@ -1,5 +1,4 @@
 import express from 'express';
-const cookieParser = require('cookie-parser');
 const request = require('supertest');
 const crypto = require('crypto');
 
@@ -38,7 +37,6 @@ import authRouter from '../routes/auth';
 
 const app = express();
 app.use(express.json());
-app.use(cookieParser());
 app.use('/api/auth', authRouter);
 
 const mockedPrisma = prisma as unknown as {
@@ -367,6 +365,30 @@ describe('Auth API (Prisma)', () => {
 
       expect(res.status).toBe(500);
       expect(res.body.error).toBe('Помилка сервера при оновленні токена');
+    });
+
+    it('POST /refresh and POST /logout reject cross-site and untrusted Origin requests', async () => {
+      const evilRefresh = await request(app)
+        .post('/api/auth/refresh')
+        .set('Origin', 'https://evil.example')
+        .set('Cookie', ['refresh_token=valid-cookie']);
+      expect(evilRefresh.status).toBe(403);
+
+      const crossSiteLogout = await request(app)
+        .post('/api/auth/logout')
+        .set('Sec-Fetch-Site', 'cross-site')
+        .set('Cookie', ['refresh_token=valid-cookie']);
+      expect(crossSiteLogout.status).toBe(403);
+    });
+
+    it('POST /logout allows trusted Origin and clears cookie', async () => {
+      mockedPrisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 1 });
+      const res = await request(app)
+        .post('/api/auth/logout')
+        .set('Origin', 'http://localhost:3000')
+        .set('Cookie', ['refresh_token=valid-cookie']);
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
     });
   });
 });

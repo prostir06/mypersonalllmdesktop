@@ -342,4 +342,28 @@ def foo():
     expect(a2[0].type).toBe('docx');
     expect(a2[0].title).toBe('Документ Word (DOCX)');
   });
+
+  it('strips nested/malformed tags inside <title> without reconstructing tags', () => {
+    const md = [
+      '```html',
+      '<html><head><title><scr<script>ipt>Hello</title></head><body><p>Body</p></body></html>',
+      '```',
+    ].join('\n');
+
+    const artifacts = parseArtifacts(md);
+    expect(artifacts).toHaveLength(1);
+    expect(artifacts[0].title).toBe('iptHello');
+  });
+
+  it('decodes double-encoded HTML entities in <title> only once', () => {
+    const md = [
+      '```html',
+      '<html><head><title>A &amp;lt; B</title></head><body><p>Body</p></body></html>',
+      '```',
+    ].join('\n');
+
+    const artifacts = parseArtifacts(md);
+    expect(artifacts).toHaveLength(1);
+    expect(artifacts[0].title).toBe('A &lt; B');
+  });
 });
