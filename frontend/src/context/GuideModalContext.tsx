@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -40,10 +41,31 @@ export function GuideModalProvider({ children }: { children: React.ReactNode }) 
   const navigate = useNavigate();
   const [show, setShow] = useState(false);
   const [live, setLive] = useState<GuideRegistration>({});
+  const pendingPromptRef = useRef<string | null>(null);
+  const pendingActionRef = useRef<'open_documents' | 'open_prompts' | null>(null);
   const { data, isLoading, isError, refetch } = useSystemKnowledge(live.params);
 
   const register = useCallback((next: GuideRegistration) => {
     setLive(next);
+
+    const pendingPrompt = pendingPromptRef.current;
+    if (pendingPrompt && next.onAskPrompt) {
+      pendingPromptRef.current = null;
+      const askFn = next.onAskPrompt;
+      queueMicrotask(() => askFn(pendingPrompt));
+    }
+
+    const pendingAction = pendingActionRef.current;
+    if (pendingAction === 'open_documents' && next.onOpenDocuments) {
+      pendingActionRef.current = null;
+      const openDocsFn = next.onOpenDocuments;
+      queueMicrotask(() => openDocsFn());
+    } else if (pendingAction === 'open_prompts' && next.onOpenPrompts) {
+      pendingActionRef.current = null;
+      const openPromptsFn = next.onOpenPrompts;
+      queueMicrotask(() => openPromptsFn());
+    }
+
     return () => setLive({});
   }, []);
 
@@ -54,18 +76,30 @@ export function GuideModalProvider({ children }: { children: React.ReactNode }) 
         return;
       }
       if (tip.actionType === 'open_documents') {
-        if (live.onOpenDocuments) live.onOpenDocuments();
-        else navigate('/dashboard');
+        if (live.onOpenDocuments) {
+          live.onOpenDocuments();
+        } else {
+          pendingActionRef.current = 'open_documents';
+          navigate('/dashboard');
+        }
         return;
       }
       if (tip.actionType === 'open_prompts') {
-        if (live.onOpenPrompts) live.onOpenPrompts();
-        else navigate('/dashboard');
+        if (live.onOpenPrompts) {
+          live.onOpenPrompts();
+        } else {
+          pendingActionRef.current = 'open_prompts';
+          navigate('/dashboard');
+        }
         return;
       }
       if (tip.actionType === 'ask_ai' && tip.suggestedPrompt) {
-        if (live.onAskPrompt) live.onAskPrompt(tip.suggestedPrompt);
-        else navigate('/dashboard');
+        if (live.onAskPrompt) {
+          live.onAskPrompt(tip.suggestedPrompt);
+        } else {
+          pendingPromptRef.current = tip.suggestedPrompt;
+          navigate('/dashboard');
+        }
       }
     },
     [live, navigate]
@@ -96,8 +130,12 @@ export function GuideModalProvider({ children }: { children: React.ReactNode }) 
         onRetry={() => void refetch()}
         onAction={onAction}
         onAskPrompt={(prompt) => {
-          if (live.onAskPrompt) live.onAskPrompt(prompt);
-          else navigate('/dashboard');
+          if (live.onAskPrompt) {
+            live.onAskPrompt(prompt);
+          } else {
+            pendingPromptRef.current = prompt;
+            navigate('/dashboard');
+          }
         }}
       />
     </GuideModalContext.Provider>

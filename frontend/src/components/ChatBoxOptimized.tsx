@@ -178,7 +178,14 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
         selectedDocCount: selectedDocIds.length,
         webSearchEnabled,
       },
-      onAskPrompt: (prompt) => setInputMessage(prompt),
+      onAskPrompt: (prompt) => {
+        setInputMessage(prompt);
+        requestAnimationFrame(() => {
+          document
+            .querySelector<HTMLTextAreaElement>('textarea.form-control')
+            ?.focus();
+        });
+      },
       onOpenDocuments: () => setShowDocModal(true),
       onOpenPrompts: () => setShowPromptModal(true),
     });
