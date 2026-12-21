@@ -71,6 +71,7 @@
   "overrides": {
     "builder-util-runtime": "^9.7.0",
     "minimatch": "^11.0.8",
+    "semver@^7.0.0": "^7.8.6",
     "tar": "^8.0.2"
   }
 }
