@@ -39,11 +39,13 @@ jest.mock('fs/promises', () => ({
 }));
 
 import fs from 'fs/promises';
+import path from 'path';
 import prisma from '../config/prisma';
 import logger from '../logger';
 import DocumentService from '../services/DocumentService';
 import { enqueueDocumentJob } from '../utils/documentJobQueue';
 import { requeueOrFailStaleOnBoot } from '../services/documents/bootRequeue';
+import { UPLOADS_DIR } from '../services/documents/tempUploads';
 
 const mockedPrisma = prisma as unknown as {
   document: {
@@ -59,6 +61,8 @@ describe('requeueOrFailStaleOnBoot', () => {
   });
 
   it('requeues pending with staging file and fails missing staging', async () => {
+    const fileA = path.join(UPLOADS_DIR, 'a.txt');
+    const fileMissing = path.join(UPLOADS_DIR, 'missing.txt');
     mockedPrisma.document.findMany.mockResolvedValue([
       {
         id: 1,
@@ -66,7 +70,7 @@ describe('requeueOrFailStaleOnBoot', () => {
         filename: 'a.txt',
         fileType: 'text/plain',
         fileSize: 10,
-        stagingPath: '/tmp/a.txt',
+        stagingPath: fileA,
       },
       {
         id: 2,
@@ -74,7 +78,7 @@ describe('requeueOrFailStaleOnBoot', () => {
         filename: 'b.txt',
         fileType: 'text/plain',
         fileSize: 10,
-        stagingPath: '/tmp/missing.txt',
+        stagingPath: fileMissing,
       },
     ]);
     const missing = Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
@@ -90,7 +94,7 @@ describe('requeueOrFailStaleOnBoot', () => {
       1,
       9,
       expect.objectContaining({ originalname: 'a.txt' }),
-      '/tmp/a.txt'
+      fileA
     );
     expect(mockedPrisma.document.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -111,7 +115,7 @@ describe('requeueOrFailStaleOnBoot', () => {
         filename: 'c.txt',
         fileType: 'text/plain',
         fileSize: 10,
-        stagingPath: '/tmp/locked.txt',
+        stagingPath: path.join(UPLOADS_DIR, 'locked.txt'),
       },
     ]);
     (fs.access as jest.Mock).mockRejectedValueOnce(
@@ -152,7 +156,7 @@ describe('requeueOrFailStaleOnBoot', () => {
         filename: 'queued.txt',
         fileType: 'text/plain',
         fileSize: 5,
-        stagingPath: '/tmp/queued.txt',
+        stagingPath: path.join(UPLOADS_DIR, 'queued.txt'),
       },
     ]);
     mockedPrisma.document.update.mockRejectedValueOnce(new Error('DB write error'));
@@ -167,6 +171,27 @@ describe('requeueOrFailStaleOnBoot', () => {
     );
     expect(logger.warn).toHaveBeenCalledWith(
       expect.stringContaining('Boot requeue queue full, deferred id=11')
+    );
+  });
+
+  it('refuses stagingPath outside uploads directory without calling fs.access', async () => {
+    mockedPrisma.document.findMany.mockResolvedValueOnce([
+      {
+        id: 12,
+        userId: 1,
+        filename: 'escape.txt',
+        fileType: 'text/plain',
+        fileSize: 5,
+        stagingPath: '../etc/passwd',
+      },
+    ]);
+
+    const result = await requeueOrFailStaleOnBoot(1_700_000_000_000);
+
+    expect(result.failed).toBe(1);
+    expect(fs.access).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Boot requeue refused staging path outside uploads dir')
     );
   });
 });

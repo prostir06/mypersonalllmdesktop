@@ -154,6 +154,13 @@ describe('resolveAllowedOrigin', () => {
     await expect(
       resolveAllowedOrigin('https://localhost/api/tags')
     ).resolves.toBe('https://localhost');
+    dns.lookup.mockResolvedValueOnce([{ address: '127.0.0.1', family: 4 }]);
+    await expect(
+      resolveAllowedOrigin('http://LOCALHOST:11434/api/tags')
+    ).resolves.toBe('http://localhost:11434');
+    await expect(
+      resolveAllowedOrigin('http://[::ffff:127.0.0.1]:11434/api/tags')
+    ).resolves.toBe('http://127.0.0.1:11434');
   });
 
   it('reconstructs allowlisted host origin from OLLAMA_URL_ALLOWLIST', async () => {
@@ -164,9 +171,12 @@ describe('resolveAllowedOrigin', () => {
     ).resolves.toBe('http://ollama.lan:11434');
   });
 
-  it('rejects non-allowlisted hosts', async () => {
+  it('rejects non-allowlisted hosts and invalid ports', async () => {
     await expect(
       resolveAllowedOrigin('http://169.254.169.254/latest/meta-data')
     ).rejects.toThrow(/not allowed/i);
+    await expect(
+      resolveAllowedOrigin('http://127.0.0.1:99999/api/tags')
+    ).rejects.toThrow(/Invalid URL/i);
   });
 });

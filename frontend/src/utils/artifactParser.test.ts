@@ -352,7 +352,24 @@ def foo():
 
     const artifacts = parseArtifacts(md);
     expect(artifacts).toHaveLength(1);
-    expect(artifacts[0].title).toBe('iptHello');
+    expect(artifacts[0].title).not.toContain('<script>');
+    expect(artifacts[0].title).toBe('ipt>Hello');
+  });
+
+  it('preserves literal < comparisons inside <title>', () => {
+    const md1 = [
+      '```html',
+      '<html><head><title>Score < 100</title></head><body><p>Body</p></body></html>',
+      '```',
+    ].join('\n');
+    expect(parseArtifacts(md1)[0].title).toBe('Score < 100');
+
+    const md2 = [
+      '```html',
+      '<html><head><title>a < b && c > d</title></head><body><p>Body</p></body></html>',
+      '```',
+    ].join('\n');
+    expect(parseArtifacts(md2)[0].title).toBe('a < b && c > d');
   });
 
   it('decodes double-encoded HTML entities in <title> only once', () => {

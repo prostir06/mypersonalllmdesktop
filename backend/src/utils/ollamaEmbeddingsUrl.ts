@@ -1,4 +1,4 @@
-import { assertAllowedHttpUrlWithDns } from './urlAllowlist';
+import { resolveAllowedOrigin } from './urlAllowlist';
 
 /** Derive Ollama /api/embed URL from chat completions or base URL. */
 export async function resolveOllamaEmbeddingsUrl(chatOrBaseUrl: string): Promise<string> {
@@ -8,5 +8,7 @@ export async function resolveOllamaEmbeddingsUrl(chatOrBaseUrl: string): Promise
   base = base.replace(/\/api\/embed\/?$/i, '');
   base = base.replace(/\/+$/, '');
   const url = `${base}/api/embed`;
-  return (await assertAllowedHttpUrlWithDns(url)).href;
+  const origin = await resolveAllowedOrigin(url);
+  const parsed = new URL(url);
+  return `${origin}${parsed.pathname}`;
 }

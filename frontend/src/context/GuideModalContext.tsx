@@ -36,34 +36,39 @@ export function useGuideModal(): GuideModalValue {
   return useContext(GuideModalContext);
 }
 
+type PendingEntry<T> = { value: T; expiresAt: number };
+const PENDING_TTL_MS = 5000;
+
 /** One system guide for the shell. Chat registers live params and actions. */
 export function GuideModalProvider({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const [show, setShow] = useState(false);
   const [live, setLive] = useState<GuideRegistration>({});
-  const pendingPromptRef = useRef<string | null>(null);
-  const pendingActionRef = useRef<'open_documents' | 'open_prompts' | null>(null);
+  const pendingPromptRef = useRef<PendingEntry<string> | null>(null);
+  const pendingActionRef = useRef<PendingEntry<'open_documents' | 'open_prompts'> | null>(null);
   const { data, isLoading, isError, refetch } = useSystemKnowledge(live.params);
 
   const register = useCallback((next: GuideRegistration) => {
     setLive(next);
+    const now = Date.now();
 
     const pendingPrompt = pendingPromptRef.current;
-    if (pendingPrompt && next.onAskPrompt) {
-      pendingPromptRef.current = null;
+    pendingPromptRef.current = null;
+    if (pendingPrompt && now <= pendingPrompt.expiresAt && next.onAskPrompt) {
       const askFn = next.onAskPrompt;
-      queueMicrotask(() => askFn(pendingPrompt));
+      queueMicrotask(() => askFn(pendingPrompt.value));
     }
 
     const pendingAction = pendingActionRef.current;
-    if (pendingAction === 'open_documents' && next.onOpenDocuments) {
-      pendingActionRef.current = null;
-      const openDocsFn = next.onOpenDocuments;
-      queueMicrotask(() => openDocsFn());
-    } else if (pendingAction === 'open_prompts' && next.onOpenPrompts) {
-      pendingActionRef.current = null;
-      const openPromptsFn = next.onOpenPrompts;
-      queueMicrotask(() => openPromptsFn());
+    pendingActionRef.current = null;
+    if (pendingAction && now <= pendingAction.expiresAt) {
+      if (pendingAction.value === 'open_documents' && next.onOpenDocuments) {
+        const openDocsFn = next.onOpenDocuments;
+        queueMicrotask(() => openDocsFn());
+      } else if (pendingAction.value === 'open_prompts' && next.onOpenPrompts) {
+        const openPromptsFn = next.onOpenPrompts;
+        queueMicrotask(() => openPromptsFn());
+      }
     }
 
     return () => setLive({});
@@ -79,7 +84,10 @@ export function GuideModalProvider({ children }: { children: React.ReactNode }) 
         if (live.onOpenDocuments) {
           live.onOpenDocuments();
         } else {
-          pendingActionRef.current = 'open_documents';
+          pendingActionRef.current = {
+            value: 'open_documents',
+            expiresAt: Date.now() + PENDING_TTL_MS,
+          };
           navigate('/dashboard');
         }
         return;
@@ -88,7 +96,10 @@ export function GuideModalProvider({ children }: { children: React.ReactNode }) 
         if (live.onOpenPrompts) {
           live.onOpenPrompts();
         } else {
-          pendingActionRef.current = 'open_prompts';
+          pendingActionRef.current = {
+            value: 'open_prompts',
+            expiresAt: Date.now() + PENDING_TTL_MS,
+          };
           navigate('/dashboard');
         }
         return;
@@ -97,7 +108,10 @@ export function GuideModalProvider({ children }: { children: React.ReactNode }) 
         if (live.onAskPrompt) {
           live.onAskPrompt(tip.suggestedPrompt);
         } else {
-          pendingPromptRef.current = tip.suggestedPrompt;
+          pendingPromptRef.current = {
+            value: tip.suggestedPrompt,
+            expiresAt: Date.now() + PENDING_TTL_MS,
+          };
           navigate('/dashboard');
         }
       }
@@ -133,7 +147,10 @@ export function GuideModalProvider({ children }: { children: React.ReactNode }) 
           if (live.onAskPrompt) {
             live.onAskPrompt(prompt);
           } else {
-            pendingPromptRef.current = prompt;
+            pendingPromptRef.current = {
+              value: prompt,
+              expiresAt: Date.now() + PENDING_TTL_MS,
+            };
             navigate('/dashboard');
           }
         }}
