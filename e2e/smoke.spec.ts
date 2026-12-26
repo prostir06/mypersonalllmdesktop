@@ -25,5 +25,5 @@ test('register and open dashboard chat', async ({ page }) => {
   await page.getByRole('button', { name: /Надіслати/i }).click();
 
   // User bubble should appear even if provider/stream fails in CI.
-  await expect(page.getByText('Hello e2e')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Hello e2e', { exact: true })).toBeVisible({ timeout: 20_000 });
 });
