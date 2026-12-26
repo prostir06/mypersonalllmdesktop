@@ -185,6 +185,9 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
           chatInputRef.current?.focus();
         });
       },
+      onFocusInput: () => {
+        chatInputRef.current?.focus();
+      },
       onOpenDocuments: () => setShowDocModal(true),
       onOpenPrompts: () => setShowPromptModal(true),
     });

@@ -55,8 +55,7 @@ export async function loadOllamaShowCapabilities(
     const capabilities = response.data?.capabilities;
     if (!Array.isArray(capabilities)) return undefined;
     const flags = flagsFromCapabilities(capabilities);
-    rememberOllamaShow(cacheKey, name, flags);
-    return flags;
+    return rememberOllamaShow(cacheKey, name, flags);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     logger.debug?.(`Ollama /api/show failed for ${name}: ${message}`);

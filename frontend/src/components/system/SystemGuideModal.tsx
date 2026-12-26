@@ -28,6 +28,7 @@ export interface SystemGuideModalProps {
   onRetry?: () => void;
   onAction?: (tip: AdvisoryTip) => void;
   onAskPrompt?: (prompt: string) => void;
+  onAfterAskPrompt?: () => void;
 }
 
 const CATEGORIES: Array<{ key: 'all' | KnowledgeCategory; label: string }> = [
@@ -60,11 +61,19 @@ const SystemGuideModal: React.FC<SystemGuideModalProps> = ({
   onRetry,
   onAction,
   onAskPrompt,
+  onAfterAskPrompt,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<
     'all' | KnowledgeCategory
   >('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [suppressRestoreFocus, setSuppressRestoreFocus] = useState(false);
+
+  const handleAskPrompt = (prompt: string) => {
+    setSuppressRestoreFocus(true);
+    onAskPrompt?.(prompt);
+    onHide();
+  };
 
   const snapshot = knowledge?.snapshot;
   const advisories = knowledge?.advisories ?? [];
@@ -103,6 +112,14 @@ const SystemGuideModal: React.FC<SystemGuideModalProps> = ({
       size="xl"
       centered
       className="glass-modal"
+      restoreFocus={!suppressRestoreFocus}
+      onEnter={() => setSuppressRestoreFocus(false)}
+      onExited={() => {
+        if (suppressRestoreFocus) {
+          setSuppressRestoreFocus(false);
+          onAfterAskPrompt?.();
+        }
+      }}
     >
       <Modal.Header
         closeButton
@@ -201,10 +218,7 @@ const SystemGuideModal: React.FC<SystemGuideModalProps> = ({
                             <Button
                               size="sm"
                               variant="outline-light"
-                              onClick={() => {
-                                onAskPrompt?.(tip.suggestedPrompt!);
-                                onHide();
-                              }}
+                              onClick={() => handleAskPrompt(tip.suggestedPrompt!)}
                             >
                               Запитати AI
                             </Button>
@@ -215,6 +229,9 @@ const SystemGuideModal: React.FC<SystemGuideModalProps> = ({
                               tip.severity === 'warning' ? 'warning' : 'info'
                             }
                             onClick={() => {
+                              if (tip.actionType === 'ask_ai') {
+                                setSuppressRestoreFocus(true);
+                              }
                               onAction?.(tip);
                               onHide();
                             }}
@@ -325,12 +342,11 @@ const SystemGuideModal: React.FC<SystemGuideModalProps> = ({
                               <Button
                                 size="sm"
                                 variant="outline-info"
-                                onClick={() => {
-                                  onAskPrompt?.(
+                                onClick={() =>
+                                  handleAskPrompt(
                                     `Розкажи детальніше про функцію "${card.title}" та як її найефективніше використовувати.`
-                                  );
-                                  onHide();
-                                }}
+                                  )
+                                }
                               >
                                 Запитати AI про цю функцію
                               </Button>

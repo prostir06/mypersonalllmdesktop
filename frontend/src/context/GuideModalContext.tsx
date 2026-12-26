@@ -14,6 +14,7 @@ import type { AdvisoryTip, SystemKnowledgeQueryParams } from '../types/api';
 type GuideRegistration = {
   params?: SystemKnowledgeQueryParams;
   onAskPrompt?: (prompt: string) => void;
+  onFocusInput?: () => void;
   onOpenDocuments?: () => void;
   onOpenPrompts?: () => void;
 };
@@ -143,6 +144,7 @@ export function GuideModalProvider({ children }: { children: React.ReactNode }) 
         isError={isError}
         onRetry={() => void refetch()}
         onAction={onAction}
+        onAfterAskPrompt={() => live.onFocusInput?.()}
         onAskPrompt={(prompt) => {
           if (live.onAskPrompt) {
             live.onAskPrompt(prompt);
