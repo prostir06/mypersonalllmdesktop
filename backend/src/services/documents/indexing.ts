@@ -7,7 +7,11 @@ import { resolveEmbeddingContext } from '../embeddings/resolveEmbeddingContext';
 import { chunkText } from './chunking';
 import { toPublicDocument } from './publicDocument';
 import { truncateFailureReason } from './status';
-import { deleteTempUpload, UPLOADS_PREFIX } from './tempUploads';
+import {
+  deleteTempUpload,
+  normalizeUploadPathForCheck,
+  UPLOADS_PREFIX_NORM,
+} from './tempUploads';
 import { extractTextOffThread } from './extractOffThread';
 import { DocumentQueueFullError } from '../../utils/documentJobQueue';
 
@@ -88,7 +92,7 @@ export async function finalizeUpload(
     let buffer: Buffer;
     if (typeof source === 'string') {
       const resolved = path.resolve(source);
-      if (!resolved.startsWith(UPLOADS_PREFIX)) {
+      if (!normalizeUploadPathForCheck(resolved).startsWith(UPLOADS_PREFIX_NORM)) {
         throw new Error('Invalid upload file path');
       }
       buffer = await fs.readFile(resolved);
@@ -194,8 +198,13 @@ export async function retryIndexing(
     );
   }
 
+  const resolvedStaging = path.resolve(doc.stagingPath);
+  if (!normalizeUploadPathForCheck(resolvedStaging).startsWith(UPLOADS_PREFIX_NORM)) {
+    throw new Error('Invalid upload file path');
+  }
+
   try {
-    await fs.access(doc.stagingPath);
+    await fs.access(resolvedStaging);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     logger.warn(

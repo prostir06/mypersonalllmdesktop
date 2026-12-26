@@ -64,6 +64,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
   const [showPromptModal, setShowPromptModal] = useState(false);
   const guide = useGuideModal();
   const lastUserContentRef = useRef('');
+  const chatInputRef = useRef<HTMLTextAreaElement>(null);
   const updateSettings = useUpdateSettings();
   const model = useChatModelSelection({ settings });
   const {
@@ -181,9 +182,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
       onAskPrompt: (prompt) => {
         setInputMessage(prompt);
         requestAnimationFrame(() => {
-          document
-            .querySelector<HTMLTextAreaElement>('textarea.form-control')
-            ?.focus();
+          chatInputRef.current?.focus();
         });
       },
       onOpenDocuments: () => setShowDocModal(true),
@@ -350,6 +349,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
           />
 
           <MessageInput
+            inputRef={chatInputRef}
             inputMessage={inputMessage}
             onInputChange={setInputMessage}
             onSubmit={handleSendMessage}

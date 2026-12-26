@@ -1,10 +1,12 @@
 import fs from 'fs/promises';
+import path from 'path';
 import prisma from '../../config/prisma';
 import logger from '../../logger';
 import { enqueueDocumentJob } from '../../utils/documentJobQueue';
 import DocumentService from '../DocumentService';
 import { failStalePendingDocuments, getIndexingStaleMs } from './indexingWatchdog';
 import { truncateFailureReason } from './status';
+import { normalizeUploadPathForCheck, UPLOADS_PREFIX_NORM } from './tempUploads';
 
 const MISSING_STAGING = 'Файл індексації відсутній після перезапуску';
 
@@ -108,8 +110,13 @@ export async function requeueOrFailStaleOnBoot(
 
 /** null when the file is readable. ENOENT is "missing"; other errors keep their message. */
 async function stagingFailureReason(stagingPath: string): Promise<string | null> {
+  const resolved = path.resolve(stagingPath);
+  if (!normalizeUploadPathForCheck(resolved).startsWith(UPLOADS_PREFIX_NORM)) {
+    logger.warn(`Boot requeue refused staging path outside uploads dir: ${stagingPath}`);
+    return MISSING_STAGING;
+  }
   try {
-    await fs.access(stagingPath);
+    await fs.access(resolved);
     return null;
   } catch (err: unknown) {
     const code = (err as NodeJS.ErrnoException)?.code;

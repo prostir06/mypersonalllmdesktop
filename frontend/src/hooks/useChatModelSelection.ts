@@ -56,25 +56,6 @@ export function useChatModelSelection({
     return availableModels[0].value;
   }, [availableModels, selectedModel]);
 
-  const fetchRemoteModels = useCallback(async (hostUrl?: string) => {
-    try {
-      const response = await modelsAPI.getRemote('ollama', hostUrl);
-      const raw = Array.isArray(response.data)
-        ? response.data
-        : response.data?.models || [];
-      const fetched: ModelOption[] = raw.map((m) => ({
-        value: String(m.id || m.name || ''),
-        label: `${m.name || m.id} (Локальна)`,
-        supports_vision: m.supports_vision,
-        supports_tools: m.supports_tools,
-      }));
-      if (fetched.length > 0) setRemoteModels(fetched);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.warn('Could not fetch remote Ollama models:', message);
-    }
-  }, []);
-
   const settingsFingerprint = settings
     ? `${settings.default_provider}|${settings.default_model}|${settings.temperature}|${settings.max_tokens}|${settings.default_ollama_host}`
     : '';
@@ -129,13 +110,10 @@ export function useChatModelSelection({
       const provider = e.target.value;
       setSelectedProvider(provider);
       setRemoteModels([]);
-      if (provider === 'ollama') {
-        void fetchRemoteModels(settings?.default_ollama_host);
-      }
       const models = catalogModelsToOptions(catalogModels, provider);
       setSelectedModel(models[0]?.value || '');
     },
-    [catalogModels, fetchRemoteModels, settings?.default_ollama_host]
+    [catalogModels]
   );
 
   const effectiveCatalogModels = useMemo(() => {
@@ -151,7 +129,11 @@ export function useChatModelSelection({
         supports_tools: m.supports_tools,
         supports_vision: m.supports_vision,
       }));
-    return [...remoteRecords, ...catalogModels];
+    const remoteIds = new Set(remoteRecords.map((m) => m.model_id));
+    return [
+      ...remoteRecords,
+      ...catalogModels.filter((m) => !remoteIds.has(m.model_id)),
+    ];
   }, [remoteModels, catalogModels]);
 
   return {

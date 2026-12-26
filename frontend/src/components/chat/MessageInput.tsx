@@ -27,6 +27,7 @@ export type MessageInputProps = {
   webSearchEnabled?: boolean;
   onToggleWebSearch?: () => void;
   isGeminiProvider?: boolean;
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
 };
 
 const MessageInput = React.memo(function MessageInput(props: MessageInputProps) {
@@ -132,6 +133,7 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
 
       <Form onSubmit={onSubmit} className="d-flex gap-2 align-items-end">
         <Form.Control
+          ref={props.inputRef}
           as="textarea"
           rows={2}
           placeholder={t('composer.placeholder')}
