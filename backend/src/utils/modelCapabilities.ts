@@ -64,20 +64,12 @@ export function rememberOllamaShow(
   cacheKey: string,
   modelId: string,
   flags: ModelCapabilityFlags
-): ModelCapabilityFlags {
-  const key = modelId.trim().toLowerCase();
-  const merged: ModelCapabilityFlags = {
-    vision: flags.vision || detectStaticVision(key, 'ollama'),
-    tools: flags.tools || detectStaticTools(key, 'ollama'),
-    webSearchGrounding:
-      flags.webSearchGrounding || detectStaticWebSearchGrounding(key, 'ollama'),
-  };
+): void {
   ollamaShowCache.set(cacheKey, {
-    flags: merged,
+    flags,
     expiresAt: Date.now() + 10 * 60 * 1000,
   });
-  storeExactCapabilities(modelId, merged);
-  return merged;
+  storeExactCapabilities(modelId, flags);
 }
 
 function detectStaticVision(m: string, provider?: string | null): boolean {

@@ -42,23 +42,4 @@ describe('loadOllamaShowCapabilities', () => {
     expect(flags).toBeUndefined();
     expect(modelSupportsVision('llava:latest', 'ollama')).toBe(true);
   });
-
-  it('merges static vision and tools heuristics when /api/show only reports completion', async () => {
-    jest.spyOn(axios, 'post').mockResolvedValue({
-      data: { capabilities: ['completion'] },
-    });
-
-    const gemmaFlags = await loadOllamaShowCapabilities('gemma4:latest', 'http://127.0.0.1:11434');
-    expect(gemmaFlags).toEqual({ vision: true, tools: true, webSearchGrounding: false });
-    expect(modelSupportsVision('gemma4:latest', 'ollama')).toBe(true);
-    expect(modelSupportsTools('gemma4:latest', 'ollama')).toBe(true);
-
-    const embedFlags = await loadOllamaShowCapabilities(
-      'nomic-embed-text:latest',
-      'http://127.0.0.1:11434'
-    );
-    expect(embedFlags).toEqual({ vision: false, tools: false, webSearchGrounding: false });
-    expect(modelSupportsVision('nomic-embed-text:latest', 'ollama')).toBe(false);
-    expect(modelSupportsTools('nomic-embed-text:latest', 'ollama')).toBe(false);
-  });
 });
