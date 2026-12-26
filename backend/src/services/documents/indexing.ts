@@ -9,8 +9,8 @@ import { toPublicDocument } from './publicDocument';
 import { truncateFailureReason } from './status';
 import {
   deleteTempUpload,
-  normalizeUploadPathForCheck,
-  UPLOADS_PREFIX_NORM,
+  UPLOADS_DIR,
+  UPLOADS_PREFIX,
 } from './tempUploads';
 import { extractTextOffThread } from './extractOffThread';
 import { DocumentQueueFullError } from '../../utils/documentJobQueue';
@@ -91,8 +91,11 @@ export async function finalizeUpload(
   try {
     let buffer: Buffer;
     if (typeof source === 'string') {
-      const resolved = path.resolve(source);
-      if (!normalizeUploadPathForCheck(resolved).startsWith(UPLOADS_PREFIX_NORM)) {
+      const resolved = path.resolve(
+        UPLOADS_DIR,
+        path.relative(UPLOADS_DIR, path.resolve(source))
+      );
+      if (!resolved.startsWith(UPLOADS_PREFIX)) {
         throw new Error('Invalid upload file path');
       }
       buffer = await fs.readFile(resolved);
@@ -198,8 +201,11 @@ export async function retryIndexing(
     );
   }
 
-  const resolvedStaging = path.resolve(doc.stagingPath);
-  if (!normalizeUploadPathForCheck(resolvedStaging).startsWith(UPLOADS_PREFIX_NORM)) {
+  const resolvedStaging = path.resolve(
+    UPLOADS_DIR,
+    path.relative(UPLOADS_DIR, path.resolve(doc.stagingPath))
+  );
+  if (!resolvedStaging.startsWith(UPLOADS_PREFIX)) {
     throw new Error('Invalid upload file path');
   }
 

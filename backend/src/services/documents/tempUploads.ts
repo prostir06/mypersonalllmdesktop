@@ -7,12 +7,6 @@ export const UPLOADS_DIR = path.resolve(__dirname, '../../../uploads');
 export const UPLOADS_PREFIX = UPLOADS_DIR.endsWith(path.sep)
   ? UPLOADS_DIR
   : `${UPLOADS_DIR}${path.sep}`;
-export const UPLOADS_PREFIX_NORM =
-  process.platform === 'win32' ? UPLOADS_PREFIX.toLowerCase() : UPLOADS_PREFIX;
-
-export function normalizeUploadPathForCheck(resolved: string): string {
-  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
-}
 
 async function ensureUploadsDir(): Promise<void> {
   await fs.mkdir(UPLOADS_DIR, { recursive: true });
@@ -27,8 +21,11 @@ export async function writeTempUpload(buffer: Buffer): Promise<string> {
 
 export async function deleteTempUpload(tempPath: string | null): Promise<void> {
   if (!tempPath) return;
-  const resolved = path.resolve(tempPath);
-  if (!normalizeUploadPathForCheck(resolved).startsWith(UPLOADS_PREFIX_NORM)) {
+  const resolved = path.resolve(
+    UPLOADS_DIR,
+    path.relative(UPLOADS_DIR, path.resolve(tempPath))
+  );
+  if (!resolved.startsWith(UPLOADS_PREFIX)) {
     logger.warn(`Refusing to delete temp upload outside uploads dir: ${tempPath}`);
     return;
   }
