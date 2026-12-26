@@ -25,20 +25,33 @@ function decodeHtmlEntities(str: string): string {
   );
 }
 
-function stripTags(html: string): string {
+function stripTagsOnce(html: string): string {
   let out = '';
-  let inTag = false;
   for (let i = 0; i < html.length; i++) {
-    const ch = html[i];
-    if (ch === '<') {
-      inTag = true;
-    } else if (ch === '>') {
-      inTag = false;
-    } else if (!inTag) {
-      out += ch;
+    if (
+      html[i] === '<' &&
+      i + 1 < html.length &&
+      /[a-zA-Z/!?]/.test(html[i + 1])
+    ) {
+      const closeIdx = html.indexOf('>', i + 1);
+      if (closeIdx !== -1) {
+        i = closeIdx;
+        continue;
+      }
     }
+    out += html[i];
   }
-  return decodeHtmlEntities(out).trim();
+  return out;
+}
+
+function stripTags(html: string): string {
+  let prev: string;
+  let curr = html;
+  do {
+    prev = curr;
+    curr = stripTagsOnce(prev);
+  } while (curr !== prev);
+  return decodeHtmlEntities(curr).trim();
 }
 
 function extractTitle(

@@ -374,11 +374,50 @@ describe('Auth API (Prisma)', () => {
         .set('Cookie', ['refresh_token=valid-cookie']);
       expect(evilRefresh.status).toBe(403);
 
+      const nullOriginRefresh = await request(app)
+        .post('/api/auth/refresh')
+        .set('Origin', 'null')
+        .set('Cookie', ['refresh_token=valid-cookie']);
+      expect(nullOriginRefresh.status).toBe(403);
+
+      const evilRefererRefresh = await request(app)
+        .post('/api/auth/refresh')
+        .set('Referer', 'https://evil.example/attack.html')
+        .set('Cookie', ['refresh_token=valid-cookie']);
+      expect(evilRefererRefresh.status).toBe(403);
+
       const crossSiteLogout = await request(app)
         .post('/api/auth/logout')
         .set('Sec-Fetch-Site', 'cross-site')
         .set('Cookie', ['refresh_token=valid-cookie']);
       expect(crossSiteLogout.status).toBe(403);
+    });
+
+    it('POST /logout supports comma-separated CORS_ORIGIN and readCookie edge cases', async () => {
+      const prevOrigin = process.env.CORS_ORIGIN;
+      process.env.CORS_ORIGIN = 'http://localhost:3000, https://app.example.com';
+      try {
+        mockedPrisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 1 });
+        const res = await request(app)
+          .post('/api/auth/logout')
+          .set('Origin', 'https://app.example.com')
+          .set('Cookie', ['my_refresh_token=decoy; refresh_token=real%2Btoken; bad=%E0%A4%A']);
+        expect(res.status).toBe(200);
+        expect(res.body.success).toBe(true);
+        const { hashRefreshToken } = require('../utils/refreshTokens') as {
+          hashRefreshToken: (raw: string) => string;
+        };
+        expect(mockedPrisma.refreshToken.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              tokenHash: hashRefreshToken('real+token'),
+            }),
+          })
+        );
+      } finally {
+        if (prevOrigin === undefined) delete process.env.CORS_ORIGIN;
+        else process.env.CORS_ORIGIN = prevOrigin;
+      }
     });
 
     it('POST /logout allows trusted Origin and clears cookie', async () => {

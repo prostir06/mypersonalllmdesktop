@@ -1,4 +1,4 @@
-import { assertAllowedHttpUrlWithDns } from '../../utils/urlAllowlist';
+import { resolveAllowedOrigin } from '../../utils/urlAllowlist';
 import { buildTokenUsage } from '../providers/shared';
 import type { TokenUsage } from '../chat/types';
 import type { ProviderMessage, ToolDefinitionSpec } from '../providers/types';
@@ -38,7 +38,9 @@ export type RawOllamaToolCall = {
 
 export async function resolveOllamaUrl(ollama_host?: string): Promise<string> {
   const raw = ollama_host || DEFAULT_OLLAMA_API_URL;
-  return (await assertAllowedHttpUrlWithDns(raw)).href;
+  const origin = await resolveAllowedOrigin(raw);
+  const parsed = new URL(raw);
+  return `${origin}${parsed.pathname}${parsed.search}`;
 }
 
 export function isAllowlistError(error: unknown): boolean {

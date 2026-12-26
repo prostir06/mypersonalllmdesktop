@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import { rateLimit } from 'express-rate-limit';
+import { getAllowedOrigins } from './config/cors';
 import logger from './logger';
 import errorHandler from './middleware/errorHandler';
 import requestId from './middleware/requestId';
@@ -49,7 +50,7 @@ app.use(
   })
 );
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+  origin: getAllowedOrigins(),
   credentials: true
 }));
 app.use(express.json({ limit: '10mb' }));

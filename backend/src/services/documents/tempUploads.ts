@@ -21,7 +21,10 @@ export async function writeTempUpload(buffer: Buffer): Promise<string> {
 
 export async function deleteTempUpload(tempPath: string | null): Promise<void> {
   if (!tempPath) return;
-  const resolved = path.resolve(tempPath);
+  const resolved = path.resolve(
+    UPLOADS_DIR,
+    path.relative(UPLOADS_DIR, path.resolve(tempPath))
+  );
   if (!resolved.startsWith(UPLOADS_PREFIX)) {
     logger.warn(`Refusing to delete temp upload outside uploads dir: ${tempPath}`);
     return;

@@ -94,7 +94,7 @@ import DocumentService from '../services/DocumentService';
 import EmbeddingService from '../services/EmbeddingService';
 import { resolveEmbeddingContext } from '../services/embeddings/resolveEmbeddingContext';
 import { computeNeedsReindex } from '../services/documents/publicDocument';
-import { deleteTempUpload } from '../services/documents/tempUploads';
+import { deleteTempUpload, UPLOADS_DIR } from '../services/documents/tempUploads';
 import { DocumentQueueFullError } from '../utils/documentJobQueue';
 
 const mockedPrisma = prisma as unknown as {
@@ -633,11 +633,12 @@ describe('DocumentService (Prisma)', () => {
   describe('retryIndexing', () => {
     it('logs the original access error when staging file is gone', async () => {
       const fs = require('fs/promises') as typeof import('fs/promises');
+      const path = require('path') as typeof import('path');
       mockedPrisma.document.findFirst.mockResolvedValue({
         id: 7,
         userId: 1,
         status: 'failed',
-        stagingPath: '/tmp/gone.xlsx',
+        stagingPath: path.join(UPLOADS_DIR, 'gone.xlsx'),
         filename: 'gone.xlsx',
         fileType:
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -723,6 +724,7 @@ describe('DocumentService (Prisma)', () => {
 
   describe('retryIndexing', () => {
     it('still throws DocumentQueueFullError when rollback document.update rejects', async () => {
+      const path = require('path') as typeof import('path');
       mockedPrisma.document.findFirst.mockResolvedValue({
         id: 88,
         userId: 1,
@@ -730,7 +732,7 @@ describe('DocumentService (Prisma)', () => {
         fileType: 'text/plain',
         fileSize: 20,
         status: 'failed',
-        stagingPath: '/tmp/retry.txt',
+        stagingPath: path.join(UPLOADS_DIR, 'retry.txt'),
       });
       mockedPrisma.document.update
         .mockResolvedValueOnce({ id: 88, status: 'pending' })
@@ -785,6 +787,22 @@ describe('DocumentService (Prisma)', () => {
           '../etc/passwd'
         )
       ).rejects.toThrow(/Invalid upload file path/);
+    });
+
+    it('rejects retryIndexing when stagingPath is outside uploads directory', async () => {
+      mockedPrisma.document.findFirst.mockResolvedValue({
+        id: 101,
+        userId: 1,
+        filename: 'outside.txt',
+        fileType: 'text/plain',
+        fileSize: 10,
+        status: 'failed',
+        stagingPath: '../outside.txt',
+      });
+
+      await expect(DocumentService.retryIndexing(101, 1)).rejects.toThrow(
+        /Invalid upload file path/
+      );
     });
   });
 });
