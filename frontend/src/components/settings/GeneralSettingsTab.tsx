@@ -1,5 +1,5 @@
 import React from 'react';
-import { Form, Button, Alert } from 'react-bootstrap';
+import { Form, Button } from 'react-bootstrap';
 import ProviderAndModelCard from './ProviderAndModelCard';
 import GenerationParamsCard from './GenerationParamsCard';
 import SystemPromptCard from './SystemPromptCard';
@@ -52,7 +52,6 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
   onSystemPromptChange,
   onSubmit,
   isSaving,
-  error,
   ragEmbeddingMode,
   hasOpenaiKey,
   tools_enabled,
@@ -94,7 +93,6 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
 
   return (
     <Form onSubmit={onSubmit} className="d-flex flex-column gap-3">
-      {error && <Alert variant="danger">{error}</Alert>}
       <ProviderAndModelCard
         provider={provider}
         activeModel={activeModel}

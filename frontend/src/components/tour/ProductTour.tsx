@@ -32,6 +32,16 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
 
   // Auto-start for new users / new versions if requested (disabled under automated test drivers like Playwright)
   useEffect(() => {
+    if (!isActive) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (previousFocus && previousFocus.isConnected) {
+        previousFocus.focus();
+      }
+    };
+  }, [isActive]);
+
+  useEffect(() => {
     if (autoStart && hasNewVersion && !isActive) {
       let allowUnderWebdriver: boolean;
       try {
@@ -72,13 +82,18 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
         }
         return next;
       });
-      if (typeof el.scrollIntoView === 'function') {
-        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
     } else {
       setRect(null);
     }
   }, [currentStep]);
+
+  useEffect(() => {
+    if (!isActive || !currentStep) return;
+    const el = document.querySelector(currentStep.target);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [isActive, currentStep]);
 
   useLayoutEffect(() => {
     if (isActive) {
@@ -101,6 +116,16 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
   // Keyboard navigation. Typing in a field must not move the tour.
   useEffect(() => {
     if (!isActive) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (previousFocus && previousFocus.isConnected) {
+        previousFocus.focus();
+      }
+    };
+  }, [isActive]);
+
+  useEffect(() => {
+    if (!isActive) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing) return;
       const target = e.target;
@@ -113,7 +138,12 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
       if (editable) return;
       if (e.key === 'Escape') {
         dismissTour();
-      } else if (e.key === 'ArrowRight' || e.key === 'Enter') {
+      } else if (e.key === 'ArrowRight') {
+        nextStep();
+      } else if (e.key === 'Enter') {
+        if (target instanceof HTMLElement && (target.tagName === 'BUTTON' || target.tagName === 'A')) {
+          return;
+        }
         nextStep();
       } else if (e.key === 'ArrowLeft') {
         prevStep();
@@ -122,6 +152,16 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isActive, nextStep, prevStep, dismissTour]);
+
+  useEffect(() => {
+    if (!isActive) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (previousFocus && previousFocus.isConnected) {
+        previousFocus.focus();
+      }
+    };
+  }, [isActive]);
 
   useEffect(() => {
     if (!isActive) return;
@@ -176,17 +216,17 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
 
     if (isRight) {
       popoverStyle.top = Math.max(20, Math.min(window.innerHeight - 250, cutoutY));
-      popoverStyle.left = Math.min(window.innerWidth - 350, cutoutX + cutoutWidth + 12);
+      popoverStyle.left = Math.max(16, Math.min(window.innerWidth - 346, cutoutX + cutoutWidth + 12));
     } else if (isLeft) {
       popoverStyle.top = Math.max(20, Math.min(window.innerHeight - 250, cutoutY));
-      popoverStyle.left = Math.max(20, cutoutX - 342);
+      popoverStyle.left = Math.max(16, Math.min(window.innerWidth - 346, cutoutX - 342));
     } else if (isTop) {
       popoverStyle.top = Math.max(20, cutoutY - 215);
-      popoverStyle.left = Math.max(20, Math.min(window.innerWidth - 350, cutoutX));
+      popoverStyle.left = Math.max(16, Math.min(window.innerWidth - 346, cutoutX));
     } else {
       // default: bottom
       popoverStyle.top = Math.min(window.innerHeight - 230, cutoutY + cutoutHeight + 12);
-      popoverStyle.left = Math.max(20, Math.min(window.innerWidth - 350, cutoutX));
+      popoverStyle.left = Math.max(16, Math.min(window.innerWidth - 346, cutoutX));
     }
   } else {
     // Fallback: center of screen
@@ -269,10 +309,11 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
 
       {/* Glass Panel Popover */}
       <div
-        className="glass-panel p-3 border border-secondary shadow-lg text-light"
+        className="glass-panel p-3 border border-secondary shadow-lg"
         style={{
           ...popoverStyle,
-          background: 'rgba(25, 27, 31, 0.95)',
+          background: 'var(--modal-bg)',
+          color: 'var(--text-main)',
           borderRadius: 12,
         }}
         role="dialog"
@@ -303,7 +344,7 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
           </Button>
         </div>
 
-        <h6 id="product-tour-title" className="fw-bold mb-2 text-white">{currentStep.title}</h6>
+        <h6 id="product-tour-title" className="fw-bold mb-2">{currentStep.title}</h6>
         <p className="small text-muted mb-3" style={{ lineHeight: 1.5 }}>
           {currentStep.content}
         </p>

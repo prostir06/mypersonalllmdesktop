@@ -64,6 +64,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
   const [showPromptModal, setShowPromptModal] = useState(false);
   const guide = useGuideModal();
   const lastUserContentRef = useRef('');
+  const [hasLastUserContent, setHasLastUserContent] = useState(false);
   const chatInputRef = useRef<HTMLTextAreaElement>(null);
   const updateSettings = useUpdateSettings();
   const model = useChatModelSelection({ settings });
@@ -264,6 +265,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
       inputMessage.trim() ||
       'Проаналізуй вкладені файли та відповідай на основі їхнього вмісту.';
     lastUserContentRef.current = userContent;
+    setHasLastUserContent(true);
     setInputMessage('');
     const sendOpts = {
       ...(webSearchEnabled ? { enableWebSearch: true } : {}),
@@ -299,27 +301,29 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
         >
           <div className="small mb-2">{error}</div>
           <div className="d-flex gap-2">
+            {hasLastUserContent && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-light"
+                onClick={() => {
+                  if (lastUserContentRef.current && !streaming && !loading) {
+                    const sendOpts = {
+                      ...(webSearchEnabled ? { enableWebSearch: true } : {}),
+                      toolsEnabled,
+                    };
+                    void sendMessage(lastUserContentRef.current, setMessages, {
+                      ...sendOpts,
+                      skipOptimisticUser: true,
+                    });
+                  }
+                }}
+              >
+                Повторити
+              </button>
+            )}
             <button
               type="button"
-              className="btn btn-sm btn-outline-light"
-              onClick={() => {
-                if (lastUserContentRef.current && !streaming && !loading) {
-                  const sendOpts = {
-                    ...(webSearchEnabled ? { enableWebSearch: true } : {}),
-                    toolsEnabled,
-                  };
-                  void sendMessage(lastUserContentRef.current, setMessages, {
-                    ...sendOpts,
-                    skipOptimisticUser: true,
-                  });
-                }
-              }}
-            >
-              Повторити
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-warning"
+              className="btn btn-sm btn-outline-danger"
               onClick={() => navigate('/settings')}
             >
               Перевірити налаштування

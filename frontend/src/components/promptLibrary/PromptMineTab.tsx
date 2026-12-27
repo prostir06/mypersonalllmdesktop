@@ -117,7 +117,7 @@ export default function PromptMineTab({
       </p>
 
       <Card className="bg-dark text-light border-secondary p-3 mb-3">
-        <Form.Group className="mb-2">
+        <Form.Group className="mb-2" controlId="prompt-title">
           <Form.Label className="small">Назва</Form.Label>
           <Form.Control
             size="sm"
@@ -127,7 +127,7 @@ export default function PromptMineTab({
             maxLength={255}
           />
         </Form.Group>
-        <Form.Group className="mb-2">
+        <Form.Group className="mb-2" controlId="prompt-content">
           <Form.Label className="small">Текст промпту</Form.Label>
           <Form.Control
             as="textarea"
@@ -190,6 +190,7 @@ export default function PromptMineTab({
                       variant="outline-info"
                       size="sm"
                       title="Встановити як системну роль"
+                      aria-label={`Встановити промпт "${p.title}" як системну роль`}
                       onClick={async () => {
                         try {
                           await onSelectPrompt(p.prompt);
@@ -200,23 +201,25 @@ export default function PromptMineTab({
                         }
                       }}
                     >
-                      ✓
+                      <span aria-hidden="true">✓</span>
                     </Button>
                     <Button
                       variant={p.is_pinned ? 'warning' : 'outline-secondary'}
                       size="sm"
                       title={p.is_pinned ? 'Відкріпити' : 'Закріпити'}
+                      aria-label={p.is_pinned ? `Відкріпити промпт "${p.title}"` : `Закріпити промпт "${p.title}"`}
                       onClick={() => void togglePin(p)}
                     >
-                      📌
+                      <span aria-hidden="true">📌</span>
                     </Button>
                     <Button
                       variant="outline-danger"
                       size="sm"
                       title="Видалити"
+                      aria-label={`Видалити промпт "${p.title}"`}
                       onClick={() => void handleDelete(p.id)}
                     >
-                      🗑
+                      <span aria-hidden="true">🗑</span>
                     </Button>
                   </div>
                 </div>

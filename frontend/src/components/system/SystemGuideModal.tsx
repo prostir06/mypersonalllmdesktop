@@ -250,6 +250,7 @@ const SystemGuideModal: React.FC<SystemGuideModalProps> = ({
               <div className="mb-3">
                 <Form.Control
                   type="search"
+                  aria-label="Пошук функцій"
                   placeholder="Пошук функцій за назвою, описом або ключовим словом..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}

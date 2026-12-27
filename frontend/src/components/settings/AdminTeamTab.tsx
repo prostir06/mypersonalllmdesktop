@@ -17,6 +17,7 @@ const AdminTeamTab: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<number | null>(null);
+  const [creatingInvite, setCreatingInvite] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +63,7 @@ const AdminTeamTab: React.FC = () => {
 
   const createInvite = async () => {
     setError('');
+    setCreatingInvite(true);
     try {
       const { data } = await adminAPI.createInvite();
       setLink(`${window.location.origin}/register?invite=${data.token}`);
@@ -69,6 +71,8 @@ const AdminTeamTab: React.FC = () => {
       setInvites(listed.data.invites);
     } catch (err: unknown) {
       setError(errorText(err, 'Не вдалося створити запрошення'));
+    } finally {
+      setCreatingInvite(false);
     }
   };
 
@@ -132,12 +136,17 @@ const AdminTeamTab: React.FC = () => {
                 </td>
                 <td>
                   <Form.Control
+                    type="number"
+                    min={0}
+                    step="0.01"
                     aria-label={`Ліміт ${user.email}`}
                     value={user.sharedKeyDailyLimitUsd ?? ''}
                     placeholder="за замовч."
                     onChange={(event) => {
                       const raw = event.target.value.trim();
-                      const next = raw === '' ? null : Number(raw);
+                      const parsed = Number(raw);
+                      const next =
+                        raw === '' ? null : Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
                       setUsers((prev) =>
                         prev.map((row) =>
                           row.id === user.id ? { ...row, sharedKeyDailyLimitUsd: next } : row
@@ -168,18 +177,22 @@ const AdminTeamTab: React.FC = () => {
       <div className="glass-panel p-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
           <h6 className="fw-semibold mb-0">Запрошення</h6>
-          <Button size="sm" onClick={createInvite}>
-            Створити запрошення
+          <Button size="sm" onClick={createInvite} disabled={creatingInvite}>
+            {creatingInvite ? 'Створення...' : 'Створити запрошення'}
           </Button>
         </div>
-        <ul className="mb-0 small text-muted">
-          {invites.map((invite) => (
-            <li key={invite.id}>
-              до {new Date(invite.expiresAt).toLocaleString('uk-UA')}
-              {invite.usedAt ? ' — використано' : ' — активне'}
-            </li>
-          ))}
-        </ul>
+        {invites.length === 0 ? (
+          <p className="mb-0 small text-muted">Активних запрошень немає.</p>
+        ) : (
+          <ul className="mb-0 small text-muted">
+            {invites.map((invite) => (
+              <li key={invite.id}>
+                до {new Date(invite.expiresAt).toLocaleString('uk-UA')}
+                {invite.usedAt ? ' — використано' : ' — активне'}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );

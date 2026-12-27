@@ -88,7 +88,7 @@ export const ApiKeysTab: React.FC<ApiKeysTabProps> = ({
           )}
           {successMsg && <Alert variant="success" className="py-2">{successMsg}</Alert>}
           <Form onSubmit={handleSave}>
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-3" controlId="settings-openai-api-key">
               <Form.Label>API Ключ</Form.Label>
               <Form.Control
                 type="password"

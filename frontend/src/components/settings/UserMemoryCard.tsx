@@ -43,9 +43,18 @@ export default function UserMemoryCard() {
         </Alert>
       )}
 
-      <div className="d-flex gap-2 mb-3">
+      <Form
+        className="d-flex gap-2 mb-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!mutating && newNote.trim() && notes.length < maxNotes) {
+            void handleCreate();
+          }
+        }}
+      >
         <Form.Control
           data-testid="user-memory-input"
+          aria-label="Нова нотатка користувача"
           placeholder="Нова нотатка користувача"
           value={newNote}
           disabled={mutating || notes.length >= maxNotes}
@@ -53,14 +62,13 @@ export default function UserMemoryCard() {
           className="bg-dark text-light border-secondary shadow-none"
         />
         <Button
-          type="button"
+          type="submit"
           variant="outline-primary"
           disabled={mutating || !newNote.trim() || notes.length >= maxNotes}
-          onClick={() => void handleCreate()}
         >
           Додати
         </Button>
-      </div>
+      </Form>
 
       {loading ? (
         <div className="text-center py-3">
@@ -79,8 +87,14 @@ export default function UserMemoryCard() {
               {editingId === note.id ? (
                 <div className="d-flex gap-2">
                   <Form.Control
+                    aria-label="Редагувати нотатку користувача"
                     value={editingText}
                     onChange={(e) => setEditingText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setEditingId(null);
+                      }
+                    }}
                     className="bg-dark text-light border-secondary shadow-none"
                   />
                   <Button

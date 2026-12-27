@@ -27,8 +27,9 @@ export default function ModelCatalogForm({
       </h6>
       <div className="row g-2">
         <div className="col-md-6">
-          <Form.Label className="small">Назва</Form.Label>
+          <Form.Label htmlFor="catalog-name" className="small">Назва</Form.Label>
           <Form.Control
+            id="catalog-name"
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             className="bg-dark text-light border-secondary"
@@ -36,8 +37,9 @@ export default function ModelCatalogForm({
           />
         </div>
         <div className="col-md-6">
-          <Form.Label className="small">model_id</Form.Label>
+          <Form.Label htmlFor="catalog-model-id" className="small">model_id</Form.Label>
           <Form.Control
+            id="catalog-model-id"
             value={form.modelId}
             onChange={(e) =>
               setForm((f) => ({ ...f, modelId: e.target.value }))
@@ -48,8 +50,9 @@ export default function ModelCatalogForm({
           />
         </div>
         <div className="col-md-4">
-          <Form.Label className="small">Провайдер</Form.Label>
+          <Form.Label htmlFor="catalog-provider" className="small">Провайдер</Form.Label>
           <Form.Select
+            id="catalog-provider"
             value={form.provider}
             onChange={(e) =>
               setForm((f) => ({ ...f, provider: e.target.value }))
@@ -63,8 +66,9 @@ export default function ModelCatalogForm({
           </Form.Select>
         </div>
         <div className="col-md-4">
-          <Form.Label className="small">Температура</Form.Label>
+          <Form.Label htmlFor="catalog-temperature" className="small">Температура</Form.Label>
           <Form.Control
+            id="catalog-temperature"
             type="number"
             min={0}
             max={2}
@@ -80,8 +84,9 @@ export default function ModelCatalogForm({
           />
         </div>
         <div className="col-md-4">
-          <Form.Label className="small">Max tokens</Form.Label>
+          <Form.Label htmlFor="catalog-max-tokens" className="small">Max tokens</Form.Label>
           <Form.Control
+            id="catalog-max-tokens"
             type="number"
             min={1}
             value={form.maxTokens}
@@ -95,8 +100,9 @@ export default function ModelCatalogForm({
           />
         </div>
         <div className="col-12">
-          <Form.Label className="small">Опис</Form.Label>
+          <Form.Label htmlFor="catalog-description" className="small">Опис</Form.Label>
           <Form.Control
+            id="catalog-description"
             as="textarea"
             rows={2}
             value={form.description}

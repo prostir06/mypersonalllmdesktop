@@ -182,6 +182,7 @@ const Dashboard: React.FC = () => {
           setRenameTitle={setRenameTitle}
           startRename={startRename}
           saveRename={saveRename}
+          onCancelRename={() => setRenamingId(null)}
           handleDeleteConversation={handleDeleteConversation}
           onTogglePin={onTogglePin}
           onNewConversation={openNewConversation}
@@ -198,6 +199,7 @@ const Dashboard: React.FC = () => {
       <NewConversationModal
         show={showNewConvModal}
         title={newConvTitle}
+        isCreating={createConversation.isPending}
         onTitleChange={setNewConvTitle}
         onHide={() => setShowNewConvModal(false)}
         onCreate={handleNewConversation}
@@ -208,6 +210,7 @@ const Dashboard: React.FC = () => {
         title="Видалення розмови"
         message="Ви впевнені, що хочете видалити цю розмову?"
         confirmLabel="Видалити"
+        loading={deleteConversation.isPending}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />

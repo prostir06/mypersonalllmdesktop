@@ -68,7 +68,7 @@ const Login: React.FC = () => {
             )}
 
             <Form onSubmit={handleSubmit} className="d-flex flex-column gap-3">
-              <Form.Group>
+              <Form.Group controlId="login-email">
                 <Form.Label className="small fw-semibold">{t('auth.email')}</Form.Label>
                 <Form.Control
                   type="email"
@@ -83,7 +83,7 @@ const Login: React.FC = () => {
                 />
               </Form.Group>
 
-              <Form.Group>
+              <Form.Group controlId="login-password">
                 <Form.Label className="small fw-semibold">{t('auth.password')}</Form.Label>
                 <Form.Control
                   type="password"

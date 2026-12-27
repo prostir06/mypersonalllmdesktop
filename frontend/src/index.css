@@ -352,6 +352,75 @@ a.text-primary {
   color: #0f172a !important;
 }
 
+/* ─── Tables & Contrast Remapping ────────────────────────────────────────── */
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--text-main);
+  --bs-table-border-color: var(--card-border);
+  --bs-table-striped-color: var(--text-main);
+  --bs-table-hover-color: var(--text-main);
+}
+
+[data-theme='light'] .text-info {
+  color: #0369a1 !important;
+}
+
+[data-theme='light'] .text-warning {
+  color: #92400e !important;
+}
+
+[data-theme='light'] .btn-outline-info {
+  border-color: #0369a1 !important;
+  color: #0369a1 !important;
+}
+
+[data-theme='light'] .btn-outline-info:hover {
+  background-color: #e0f2fe !important;
+  color: #0c4a6e !important;
+}
+
+[data-theme='light'] .btn-outline-warning {
+  border-color: #92400e !important;
+  color: #92400e !important;
+}
+
+[data-theme='light'] .btn-outline-warning:hover {
+  background-color: #fef3c7 !important;
+  color: #78350f !important;
+}
+
+[data-theme='light'] .dropdown-menu-dark {
+  background-color: var(--card-bg) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--card-border) !important;
+}
+
+[data-theme='light'] .dropdown-menu-dark .dropdown-item {
+  color: var(--text-main) !important;
+}
+
+[data-theme='light'] .dropdown-menu-dark .dropdown-item:hover,
+[data-theme='light'] .dropdown-menu-dark .dropdown-item:focus {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* ─── Keyboard Focus Visibility ──────────────────────────────────────────── */
+.btn:focus-visible,
+.nav-link:focus-visible,
+.conversation-card button:focus-visible,
+button.card:focus-visible {
+  outline: 2px solid var(--accent-cyan) !important;
+  outline-offset: 2px;
+}
+
+[data-theme='light'] .btn:focus-visible,
+[data-theme='light'] .nav-link:focus-visible,
+[data-theme='light'] .conversation-card button:focus-visible,
+[data-theme='light'] button.card:focus-visible {
+  outline-color: #0047ff !important;
+}
+
 /* ─── Form Inputs & Selects ──────────────────────────────────────────────── */
 .form-control, .form-select {
   border-radius: var(--radius-md) !important;
@@ -583,6 +652,16 @@ a.text-primary {
   min-width: 0;
 }
 
+.section-kicker {
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.composer-textarea {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
 @media (max-width: 767.98px) {
   .chat-toolbar-actions:not(.is-open) {
     display: none !important;
@@ -599,10 +678,32 @@ a.text-primary {
     width: 100%;
     background: var(--bg-main);
   }
-}
 
-@media (max-width: 768px) {
-  .message-bubble { max-width: 100%; }
-  .messages-list { padding: 1rem; }
-  .sidebar-wrapper { height: auto; min-height: 200px; }
+  .message-bubble {
+    max-width: 100%;
+  }
+
+  .messages-list {
+    padding: 1rem;
+  }
+
+  .sidebar-wrapper {
+    height: auto;
+    max-height: 45dvh;
+    min-height: 220px;
+  }
+
+  .conversation-scroll {
+    height: 220px;
+    min-height: 160px;
+  }
+
+  .conversation-card .btn,
+  .message-header .btn {
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }

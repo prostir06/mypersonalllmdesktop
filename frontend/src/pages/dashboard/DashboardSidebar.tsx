@@ -25,6 +25,7 @@ type Props = {
   setRenameTitle: (v: string) => void;
   startRename: (conv: Conversation, e: MouseEvent) => void;
   saveRename: (convId: string | number, e?: FormEvent | MouseEvent) => void;
+  onCancelRename?: () => void;
   handleDeleteConversation: (convId: string | number, e?: MouseEvent) => void;
   onNewConversation: () => void;
   onTogglePin?: (convId: string | number, e: MouseEvent) => void;
@@ -57,6 +58,7 @@ function DashboardSidebar({
   setRenameTitle,
   startRename,
   saveRename,
+  onCancelRename,
   handleDeleteConversation,
   onNewConversation,
   onTogglePin,
@@ -79,10 +81,9 @@ function DashboardSidebar({
     );
   }, [conversations, searchTerm]);
 
-  const pinned = filteredConversations.filter((c) => Boolean(c.is_pinned));
-  const others = filteredConversations.filter((c) => !c.is_pinned);
-
   const rows = useMemo(() => {
+    const pinned = filteredConversations.filter((c) => Boolean(c.is_pinned));
+    const others = filteredConversations.filter((c) => !c.is_pinned);
     const next: SidebarRow[] = [];
     const pushConv = (conv: Conversation) =>
       next.push({ key: `c-${conv.id}`, kind: 'conv', conv });
@@ -98,7 +99,7 @@ function DashboardSidebar({
     }
     if (hasMore && !searchTerm.trim()) next.push({ key: 'more', kind: 'more' });
     return next;
-  }, [filteredConversations, hasMore, others, pinned, searchTerm, t]);
+  }, [filteredConversations, hasMore, searchTerm, t]);
 
   const renderCard = (conv: Conversation) => {
     const isActive = isSameConversation(activeConversation, conv.id);
@@ -119,13 +120,30 @@ function DashboardSidebar({
             <Form.Control
               ref={renameInputRef}
               size="sm"
+              aria-label="Нова назва розмови"
               value={renameTitle}
               onChange={(e) => setRenameTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  onCancelRename?.();
+                }
+              }}
               className="bg-dark text-light border-secondary shadow-none"
             />
             <Button type="submit" size="sm" variant="success" aria-label={t('sidebar.saveTitle')}>
               <span aria-hidden="true">✓</span>
             </Button>
+            {onCancelRename && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline-secondary"
+                aria-label="Скасувати перейменування"
+                onClick={onCancelRename}
+              >
+                <span aria-hidden="true">✕</span>
+              </Button>
+            )}
           </Form>
         ) : (
           <button
@@ -168,7 +186,7 @@ function DashboardSidebar({
           <Button
             variant="link"
             size="sm"
-            className="p-0 text-muted hover-white text-decoration-none"
+            className="p-0 text-muted text-decoration-none"
             onClick={(e) => handleDeleteConversation(conv.id, e)}
             title={t('sidebar.delete')}
             aria-label={t('sidebar.delete')}
@@ -184,7 +202,7 @@ function DashboardSidebar({
     <div className="sidebar-wrapper glass-panel">
       <div data-tour="sidebar-search">
         <Button
-          className="btn-accent w-100 mb-3 py-2.5 d-flex align-items-center justify-content-center gap-2"
+          className="btn-accent w-100 mb-3 py-2 d-flex align-items-center justify-content-center gap-2"
           onClick={onNewConversation}
         >
           <span aria-hidden="true">➕</span> {t('sidebar.newConversation')}
@@ -200,7 +218,7 @@ function DashboardSidebar({
       </div>
 
       <div
-        className="conversation-scroll flex-grow-1 pr-1"
+        className="conversation-scroll flex-grow-1 pe-1"
       >
         {isLoading && conversations.length === 0 ? (
           <div className="text-center p-4" aria-live="polite" aria-busy="true">

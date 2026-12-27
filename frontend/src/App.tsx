@@ -1,7 +1,7 @@
 /**
  * App shell: routing, auth, React Query. Heavy pages are code-split.
  */
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { Container, Spinner } from 'react-bootstrap';
 import { ToastContainer } from 'react-toastify';
@@ -23,6 +23,24 @@ import {
   useElectronShellListeners,
 } from './hooks/useElectronDesktop';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
+import { readStoredTheme, type AppTheme } from './utils/theme';
+
+function useDocumentTheme(): AppTheme {
+  const [theme, setTheme] = useState<AppTheme>(() => readStoredTheme());
+
+  useEffect(() => {
+    const el = document.documentElement;
+    const sync = () => {
+      setTheme(el.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(el, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+
+  return theme;
+}
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -54,7 +72,7 @@ const AppRoutes = () => {
           <ProductTour autoStart={true} />
         </>
       )}
-      <Container fluid>
+      <Container as="main" fluid>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -90,6 +108,8 @@ function NotFound() {
 }
 
 function App() {
+  const theme = useDocumentTheme();
+
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -109,7 +129,7 @@ function App() {
             hideProgressBar={false}
             newestOnTop
             closeOnClick
-            theme="dark"
+            theme={theme}
           />
           </ProductTourProvider>
           </I18nProvider>

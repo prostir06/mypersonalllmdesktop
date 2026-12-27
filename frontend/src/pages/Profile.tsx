@@ -14,10 +14,12 @@ const Profile: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [savedEmail, setSavedEmail] = useState('');
-  const [currentPassword, setCurrentPassword] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
+  const [passwordCurrent, setPasswordCurrent] = useState('');
   const [nextPassword, setNextPassword] = useState('');
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -48,18 +50,18 @@ const Profile: React.FC = () => {
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    setSaving(true);
+    setSavingProfile(true);
 
     try {
       const emailChanged = email.trim().toLowerCase() !== savedEmail.trim().toLowerCase();
       const response = await usersAPI.updateMe({
         name,
         email,
-        ...(emailChanged ? { currentPassword } : {}),
+        ...(emailChanged ? { currentPassword: emailPassword } : {}),
       });
       setUser(response.data);
       setSavedEmail(response.data.email || email);
-      setCurrentPassword('');
+      setEmailPassword('');
       toast.success('Профіль оновлено! 👤');
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
@@ -67,17 +69,17 @@ const Profile: React.FC = () => {
       setError(msg);
       toast.error(msg);
     } finally {
-      setSaving(false);
+      setSavingProfile(false);
     }
   };
 
   const handlePassword = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    setSaving(true);
+    setSavingPassword(true);
     try {
       await usersAPI.changePassword({
-        currentPassword,
+        currentPassword: passwordCurrent,
         newPassword: nextPassword,
       });
       toast.success('Пароль змінено. Увійдіть знову.');
@@ -88,7 +90,7 @@ const Profile: React.FC = () => {
       setError(msg);
       toast.error(msg);
     } finally {
-      setSaving(false);
+      setSavingPassword(false);
     }
   };
 
@@ -181,8 +183,8 @@ const Profile: React.FC = () => {
               <Form.Control
                 id="profile-current-password"
                 type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                value={emailPassword}
+                onChange={(e) => setEmailPassword(e.target.value)}
                 required
                 autoComplete="current-password"
                 className="bg-dark text-light border-secondary shadow-none"
@@ -194,9 +196,9 @@ const Profile: React.FC = () => {
             <Button
               type="submit"
               className="btn-accent px-4 py-2 d-flex align-items-center gap-2"
-              disabled={saving}
+              disabled={savingProfile}
             >
-              {saving ? (
+              {savingProfile ? (
                 <>
                   <Spinner size="sm" animation="border" /> Збереження...
                 </>
@@ -214,8 +216,8 @@ const Profile: React.FC = () => {
           <Form.Control
             type="password"
             aria-label="Поточний пароль для зміни"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
+            value={passwordCurrent}
+            onChange={(e) => setPasswordCurrent(e.target.value)}
             placeholder="Поточний пароль"
             autoComplete="current-password"
             className="bg-dark text-light border-secondary shadow-none"
@@ -231,8 +233,8 @@ const Profile: React.FC = () => {
             className="bg-dark text-light border-secondary shadow-none"
             required
           />
-          <Button type="submit" variant="outline-light" disabled={saving}>
-            Змінити пароль
+          <Button type="submit" variant="outline-light" disabled={savingPassword}>
+            {savingPassword ? 'Зміна пароля...' : 'Змінити пароль'}
           </Button>
         </Form>
       </div>

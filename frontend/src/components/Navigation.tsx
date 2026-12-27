@@ -19,6 +19,7 @@ const Navigation: React.FC = () => {
   const { t, locale, setLocale } = useI18n();
   const { startTour, hasNewVersion } = useProductTour();
   const [theme, setTheme] = useState<AppTheme>(() => readStoredTheme());
+  const [loggingOut, setLoggingOut] = useState(false);
   const guide = useGuideModal();
 
   useEffect(() => {
@@ -30,7 +31,12 @@ const Navigation: React.FC = () => {
   };
 
   const handleLogout = async () => {
-    await logout();
+    setLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const isActive = (path: string) => location.pathname === path;
@@ -49,6 +55,7 @@ const Navigation: React.FC = () => {
               <Nav.Link
                 as={Link}
                 to="/dashboard"
+                aria-current={isActive('/dashboard') ? 'page' : undefined}
                 className={`px-3 py-2 ${isActive('/dashboard') ? 'fw-bold text-primary' : ''}`}
               >
                 {t('nav.dashboard')}
@@ -56,6 +63,7 @@ const Navigation: React.FC = () => {
               <Nav.Link
                 as={Link}
                 to="/settings"
+                aria-current={isActive('/settings') ? 'page' : undefined}
                 className={`px-3 py-2 ${isActive('/settings') ? 'fw-bold text-primary' : ''}`}
               >
                 {t('nav.settings')}
@@ -104,6 +112,7 @@ const Navigation: React.FC = () => {
               <Nav.Link
                 as={Link}
                 to="/profile"
+                aria-current={isActive('/profile') ? 'page' : undefined}
                 className={`px-3 py-2 ${isActive('/profile') ? 'fw-bold text-primary' : ''}`}
               >
                 {t('nav.profile')}
@@ -144,6 +153,7 @@ const Navigation: React.FC = () => {
                 variant="outline-danger"
                 size="sm"
                 onClick={handleLogout}
+                disabled={loggingOut}
                 className="ms-2 px-3"
               >
                 {t('nav.logout')}

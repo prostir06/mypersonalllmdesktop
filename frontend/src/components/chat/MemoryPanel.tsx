@@ -74,7 +74,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
       </Offcanvas.Header>
       <Offcanvas.Body>
         {error && (
-          <Alert variant="danger" className="py-2">
+          <Alert variant="danger" className="py-2" role="alert">
             {error}
           </Alert>
         )}
@@ -102,7 +102,15 @@ const MemoryPanel = React.memo(function MemoryPanel({
         />
 
         <h6 className="mb-2 text-uppercase text-muted small">Нотатки</h6>
-        <div className="d-flex gap-2 mb-3">
+        <Form
+          className="d-flex gap-2 mb-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (newNote.trim() && !loading && !mutating) {
+              void handleCreate();
+            }
+          }}
+        >
           <Form.Control
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}
@@ -112,16 +120,16 @@ const MemoryPanel = React.memo(function MemoryPanel({
             disabled={loading || mutating}
           />
           <Button
+            type="submit"
             variant="primary"
-            onClick={() => void handleCreate()}
             disabled={!newNote.trim() || loading || mutating}
           >
             Додати
           </Button>
-        </div>
+        </Form>
 
         {loading ? (
-          <div className="text-center py-4">
+          <div className="text-center py-4" role="status" aria-label="Завантаження нотаток">
             <Spinner animation="border" size="sm" />
           </div>
         ) : sortedNotes.length === 0 ? (

@@ -75,7 +75,7 @@ const Register: React.FC = () => {
             )}
 
             <Form onSubmit={handleSubmit} className="d-flex flex-column gap-3">
-              <Form.Group>
+              <Form.Group controlId="register-name">
                 <Form.Label className="small fw-semibold">Повне ім'я</Form.Label>
                 <Form.Control
                   type="text"
@@ -89,7 +89,7 @@ const Register: React.FC = () => {
                 />
               </Form.Group>
 
-              <Form.Group>
+              <Form.Group controlId="register-email">
                 <Form.Label className="small fw-semibold">{t('auth.email')}</Form.Label>
                 <Form.Control
                   type="email"
@@ -103,7 +103,7 @@ const Register: React.FC = () => {
                 />
               </Form.Group>
 
-              <Form.Group>
+              <Form.Group controlId="register-password">
                 <Form.Label className="small fw-semibold">{t('auth.password')}</Form.Label>
                 <Form.Control
                   type="password"

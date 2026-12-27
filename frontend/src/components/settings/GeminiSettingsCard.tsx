@@ -67,6 +67,7 @@ export default function GeminiSettingsCard({
           <Form.Group className="mb-3">
             <Form.Control
               type="password"
+              aria-label="Gemini API ключ"
               placeholder="Введіть Gemini API ключ (AIzaSy...)"
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}

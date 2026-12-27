@@ -4,6 +4,7 @@ import { Modal, Button, Form } from 'react-bootstrap';
 type Props = {
   show: boolean;
   title: string;
+  isCreating?: boolean;
   onTitleChange: (v: string) => void;
   onHide: () => void;
   onCreate: () => void;
@@ -12,6 +13,7 @@ type Props = {
 export default function NewConversationModal({
   show,
   title,
+  isCreating = false,
   onTitleChange,
   onHide,
   onCreate,
@@ -50,11 +52,11 @@ export default function NewConversationModal({
           </Form.Group>
         </Modal.Body>
         <Modal.Footer className="bg-dark text-light border-secondary">
-          <Button variant="outline-secondary" size="sm" onClick={onHide}>
+          <Button variant="outline-secondary" size="sm" onClick={onHide} disabled={isCreating}>
             Скасувати
           </Button>
-          <Button type="submit" className="btn-accent" size="sm">
-            Створити
+          <Button type="submit" className="btn-accent" size="sm" disabled={isCreating}>
+            {isCreating ? 'Створення...' : 'Створити'}
           </Button>
         </Modal.Footer>
       </Form>

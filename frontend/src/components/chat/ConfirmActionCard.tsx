@@ -123,7 +123,7 @@ export const ConfirmActionCard: React.FC<ConfirmActionCardProps> = ({
         {diff && Object.keys(diff).length > 0 && (
           <div className="mb-3">
             <span className="small text-muted d-block mb-1">Зміни:</span>
-            <Table size="sm" bordered responsive variant="dark" className="mb-0" style={{ fontSize: '0.82rem' }}>
+            <Table size="sm" bordered responsive className="mb-0" style={{ fontSize: '0.82rem' }}>
               <thead>
                 <tr>
                   <th>Параметр</th>

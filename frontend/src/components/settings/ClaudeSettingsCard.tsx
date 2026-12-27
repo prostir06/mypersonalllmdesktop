@@ -90,6 +90,7 @@ export default function ClaudeSettingsCard({
             <InputGroup>
               <Form.Control
                 type={showKey ? 'text' : 'password'}
+                aria-label="Anthropic Claude API ключ"
                 placeholder="Введіть Claude API ключ (sk-ant-api03-...)"
                 value={keyInput}
                 onChange={(e) => setKeyInput(e.target.value)}

@@ -131,7 +131,7 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
         </div>
       )}
 
-      <Form onSubmit={onSubmit} className="d-flex gap-2 align-items-end">
+      <Form onSubmit={onSubmit} className="composer-form d-flex flex-wrap gap-2 align-items-end">
         <Form.Control
           ref={props.inputRef}
           as="textarea"
@@ -141,9 +141,11 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
           onChange={(e) => onInputChange(e.target.value)}
           onKeyDown={handleKeyDown}
           aria-label={t('composer.messageLabel')}
-          className="bg-dark text-light border-secondary shadow-none"
+          className="composer-textarea bg-dark text-light border-secondary shadow-none"
           style={{ resize: 'none' }}
         />
+
+        <div className="composer-actions d-flex gap-2 align-items-center flex-shrink-0 ms-auto">
 
         {supportsVision && (
           <Button
@@ -223,6 +225,7 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
             <span>{t('composer.send')} <span aria-hidden="true">🚀</span></span>
           </Button>
         )}
+        </div>
       </Form>
     </div>
   );

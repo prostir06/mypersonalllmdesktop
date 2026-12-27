@@ -2,7 +2,7 @@
  * Chat message list with streaming bubble and typing indicator.
  * Tokens stay in the streaming bubble until the turn commits them.
  */
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Spinner, Badge } from 'react-bootstrap';
 import type { Artifact } from '../../types/api';
 import VirtualFrame from '../VirtualFrame';
@@ -24,7 +24,7 @@ export type MessageListProps = {
 
 function StreamingBubble({ text }: { text: string }) {
   return (
-    <div className="message-bubble assistant">
+    <div className="message-bubble assistant" role="status" aria-live="polite">
       <div className="message-header">
         <span>🤖 Assistant</span>
         <Badge bg="primary" className="ms-2">
@@ -38,6 +38,14 @@ function StreamingBubble({ text }: { text: string }) {
   );
 }
 
+type MessageListContext = { streaming: boolean; streamedText: string };
+
+function MessageListFooter({ context }: { context?: MessageListContext }) {
+  return context?.streaming ? <StreamingBubble text={context.streamedText} /> : null;
+}
+
+const MESSAGE_LIST_COMPONENTS = { Footer: MessageListFooter };
+
 const MessageList = React.memo(function MessageList({
   messages,
   loading,
@@ -50,9 +58,18 @@ const MessageList = React.memo(function MessageList({
   onSwitchBranch,
   onOpenArtifact,
 }: MessageListProps) {
+  const listContext = useMemo<MessageListContext>(
+    () => ({ streaming, streamedText }),
+    [streaming, streamedText]
+  );
+
   if (loading && messages.length === 0) {
     return (
-      <div className="messages-list flex-grow-1 mb-3 d-flex align-items-center justify-content-center">
+      <div
+        className="messages-list flex-grow-1 mb-3 d-flex align-items-center justify-content-center"
+        role="status"
+        aria-busy="true"
+      >
         <div className="text-center py-5">
           <Spinner animation="border" variant="primary" />
           <p className="text-muted mt-2">Завантаження розмови...</p>
@@ -96,9 +113,8 @@ const MessageList = React.memo(function MessageList({
             announce={!streaming && idx === messages.length - 1 && msg.role === 'assistant'}
           />
         )}
-        components={{
-          Footer: () => (streaming ? <StreamingBubble text={streamedText} /> : null),
-        }}
+        context={listContext}
+        components={MESSAGE_LIST_COMPONENTS}
       />
     </div>
   );

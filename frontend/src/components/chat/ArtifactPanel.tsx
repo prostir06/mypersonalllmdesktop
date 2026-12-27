@@ -92,6 +92,17 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
     }
   }, [effectiveTab, artifact.type, sendArtifactToSandbox]);
 
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isFullscreen]);
+
   const lineCount = useMemo(
     () => editedContent.split('\n').length,
     [editedContent]
@@ -142,7 +153,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
     ? 'artifact-panel card bg-dark text-light border-secondary shadow-lg position-fixed top-0 start-0 w-100 h-100 m-0 rounded-0'
     : 'artifact-panel card bg-dark text-light border-secondary shadow-sm h-100 rounded';
 
-  const contentMinHeight = isFullscreen ? 'calc(100dvh - 120px)' : '420px';
+  const contentMinHeight = isFullscreen ? 'calc(100dvh - 120px)' : '240px';
 
   return (
     <div
@@ -317,7 +328,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
               style={{ minHeight: contentMinHeight }}
             >
               <iframe
-                key={`${artifact.id}-${artifact.type}-${editedContent.length}`}
+                key={`${artifact.id}-${artifact.type}`}
                 ref={iframeRef}
                 data-testid="artifact-iframe"
                 title={artifact.title}
@@ -352,6 +363,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
             </div>
             <textarea
               data-testid="artifact-editor-textarea"
+              aria-label="Редактор артефакту"
               className="artifact-editor-textarea"
               value={editedContent}
               onChange={(e) => {

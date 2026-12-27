@@ -18,6 +18,7 @@ import AdminTeamTab from '../../components/settings/AdminTeamTab';
 import { usersAPI } from '../../services/api/users';
 import type { SettingsUpdatePayload } from '../../types/api';
 import { parseFiniteInt, parseFiniteNumber } from '../../utils/parseFiniteNumber';
+import { isElectronApp } from '../../types/electron';
 import { useI18n } from '../../i18n/I18nContext';
 
 export const ALLOWED_PROVIDERS = new Set(['openai', 'ollama', 'gemini', 'anthropic']);
@@ -53,6 +54,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
   const [ollamaStatus, setOllamaStatus] = useState<'ok' | 'error' | null>(null);
   const [hydratedKey, setHydratedKey] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
+  const [savingProvider, setSavingProvider] = useState<'gemini' | 'claude' | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -203,6 +205,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
   };
 
   const handleSaveGeminiKey = async (key: string) => {
+    setSavingProvider('gemini');
     try {
       await updateSettingsMutation.mutateAsync({ gemini_api_key: key });
       toast.success('Gemini API ключ збережено! ✅');
@@ -213,10 +216,13 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
       setError(msg);
       toast.error(msg);
       throw err;
+    } finally {
+      setSavingProvider(null);
     }
   };
 
   const handleClearGeminiKey = async () => {
+    setSavingProvider('gemini');
     try {
       await updateSettingsMutation.mutateAsync({ clear_gemini_api_key: true });
       toast.success('Gemini API ключ видалено! ✅');
@@ -227,10 +233,13 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
       setError(msg);
       toast.error(msg);
       throw err;
+    } finally {
+      setSavingProvider(null);
     }
   };
 
   const handleSaveClaudeKey = async (key: string) => {
+    setSavingProvider('claude');
     try {
       await updateSettingsMutation.mutateAsync({ anthropic_api_key: key });
       toast.success('Claude API ключ збережено! ✅');
@@ -241,10 +250,13 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
       setError(msg);
       toast.error(msg);
       throw err;
+    } finally {
+      setSavingProvider(null);
     }
   };
 
   const handleClearClaudeKey = async () => {
+    setSavingProvider('claude');
     try {
       await updateSettingsMutation.mutateAsync({ clear_anthropic_api_key: true });
       toast.success('Claude API ключ видалено! ✅');
@@ -255,6 +267,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
       setError(msg);
       toast.error(msg);
       throw err;
+    } finally {
+      setSavingProvider(null);
     }
   };
 
@@ -321,11 +335,11 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
             hasOpenaiKey={hasOpenaiKey}
             onSaveOpenaiKey={handleSaveOpenaiKey}
             hasGeminiKey={Boolean(settingsData?.has_gemini_api_key)}
-            isSavingGemini={updateSettingsMutation.isPending}
+            isSavingGemini={savingProvider === 'gemini'}
             onSaveGeminiKey={handleSaveGeminiKey}
             onClearGeminiKey={handleClearGeminiKey}
             hasClaudeKey={Boolean(settingsData?.has_anthropic_api_key)}
-            isSavingClaude={updateSettingsMutation.isPending}
+            isSavingClaude={savingProvider === 'claude'}
             onSaveClaudeKey={handleSaveClaudeKey}
             onClearClaudeKey={handleClearClaudeKey}
           />
@@ -349,7 +363,13 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
 
         <Tab eventKey="updates" title={t('settings.tabUpdates')}>
           <div id="desktop-updates">
-            <DesktopUpdatesCard />
+            {isElectronApp() ? (
+              <DesktopUpdatesCard />
+            ) : (
+              <div className="glass-panel p-4 text-muted small">
+                Автооновлення доступне лише в настільному додатку (Desktop).
+              </div>
+            )}
           </div>
         </Tab>
         {isAdmin && (

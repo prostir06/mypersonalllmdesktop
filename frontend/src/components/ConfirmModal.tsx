@@ -8,6 +8,7 @@ interface ConfirmModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'warning' | 'primary';
+  loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -19,6 +20,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
   confirmLabel = 'Так',
   cancelLabel = 'Скасувати',
   variant = 'danger',
+  loading = false,
   onConfirm,
   onCancel,
 }) => (
@@ -28,10 +30,10 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
     </Modal.Header>
     <Modal.Body>{message}</Modal.Body>
     <Modal.Footer>
-      <Button variant="secondary" onClick={onCancel}>
+      <Button variant="secondary" onClick={onCancel} disabled={loading}>
         {cancelLabel}
       </Button>
-      <Button variant={variant} onClick={onConfirm}>
+      <Button variant={variant} onClick={onConfirm} disabled={loading}>
         {confirmLabel}
       </Button>
     </Modal.Footer>

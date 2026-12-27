@@ -1,5 +1,5 @@
-import React from 'react';
-import { Row, Col, Card, Badge } from 'react-bootstrap';
+import React, { useState } from 'react';
+import { Row, Col, Badge } from 'react-bootstrap';
 import { PRESET_PROMPTS } from './promptPresets';
 
 type Props = {
@@ -8,6 +8,8 @@ type Props = {
 };
 
 export default function PromptPresetsTab({ onSelectPrompt, onHide }: Props) {
+  const [applyingId, setApplyingId] = useState<string | null>(null);
+
   return (
     <>
       <p className="text-muted small mb-3">
@@ -16,25 +18,30 @@ export default function PromptPresetsTab({ onSelectPrompt, onHide }: Props) {
       <Row className="g-3">
         {PRESET_PROMPTS.map((item) => (
           <Col md={6} key={item.id}>
-            <Card
-              className="bg-dark text-light border-secondary h-100 p-3 hover-shadow"
+            <button
+              type="button"
+              className="card bg-dark text-light border-secondary h-100 w-100 p-3 text-start hover-shadow"
               style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+              disabled={applyingId !== null}
               onClick={async () => {
+                setApplyingId(item.id);
                 try {
                   await onSelectPrompt(item.prompt);
                   onHide();
                 } catch (err) {
                   // Caller (ChatBoxModals) already toasted; swallow to keep modal open.
                   console.warn('Preset prompt apply failed:', err);
+                } finally {
+                  setApplyingId(null);
                 }
               }}
             >
-              <div className="d-flex justify-content-between align-items-center mb-2">
+              <div className="d-flex justify-content-between align-items-center mb-2 w-100">
                 <div className="d-flex align-items-center gap-2">
-                  <span style={{ fontSize: '1.5rem' }}>{item.icon}</span>
+                  <span style={{ fontSize: '1.5rem' }} aria-hidden="true">{item.icon}</span>
                   <strong className="small">{item.title}</strong>
                 </div>
-                <Badge bg="indigo" className="bg-opacity-25 text-primary small">
+                <Badge bg="primary" className="bg-opacity-25 text-primary small">
                   {item.category}
                 </Badge>
               </div>
@@ -46,7 +53,7 @@ export default function PromptPresetsTab({ onSelectPrompt, onHide }: Props) {
                   ? `${item.prompt.substring(0, 110)}...`
                   : item.prompt}
               </p>
-            </Card>
+            </button>
           </Col>
         ))}
       </Row>

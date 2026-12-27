@@ -99,9 +99,9 @@ const MessageSearch: React.FC<MessageSearchProps> = ({
           {loading ? <Spinner size="sm" animation="border" /> : '🔍'}
         </Button>
       </Form>
-      {error && <small className="text-danger d-block mt-1">{error}</small>}
+      {error && <small className="text-danger d-block mt-1" role="alert">{error}</small>}
       {searched && !loading && !error && results.length === 0 && (
-        <small className="text-muted d-block mt-1">
+        <small className="text-muted d-block mt-1" role="status" aria-live="polite">
           {t('sidebar.noMessages')}
         </small>
       )}
