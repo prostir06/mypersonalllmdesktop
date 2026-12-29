@@ -46,6 +46,7 @@ case "$cmd" in
     tmp="$DAILY/llm-$stamp.dump.tmp"
     final="$DAILY/llm-$stamp.dump"
     pg_dump -Fc --no-owner --file "$tmp"
+    pg_restore --list "$tmp" >/dev/null
     mv "$tmp" "$final"
     dow=$(date -u +%u)
     if [ "$dow" = "7" ] || [ "${BACKUP_FORCE_WEEKLY:-}" = "1" ]; then

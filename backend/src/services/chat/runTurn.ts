@@ -4,6 +4,7 @@ import { writeSseEvent } from '../../utils/sse';
 import type { Response } from 'express';
 import { maybeRefreshSummary } from '../conversationMemoryService';
 import { assertSharedKeyQuota, recordUsage } from '../usage/quota';
+import { estimateSharedKeyFallbackCost } from '../../utils/tokenCostCalculator';
 import { runToolOrchestratedTurn } from '../tools/orchestrator';
 import { prepareMessages } from './prepare';
 import { runPlainTurn } from './plainTurn';
@@ -73,16 +74,24 @@ export async function runTurn(
     writeSseEvent(responseStream as Response, 'token_usage', result.tokenUsage);
   }
 
+  const promptTokens = result.tokenUsage?.promptTokens ?? 0;
+  const completionTokens = result.tokenUsage?.completionTokens ?? 0;
+  const rawCostUsd = result.tokenUsage?.estimatedCostUsd;
+  const isOllama = provider.toLowerCase().trim() === 'ollama';
+  const costUsd =
+    typeof rawCostUsd === 'number' && (rawCostUsd > 0 || !sharedKey || isOllama)
+      ? rawCostUsd
+      : sharedKey && !isOllama && promptTokens + completionTokens > 0
+        ? estimateSharedKeyFallbackCost(promptTokens, completionTokens)
+        : 0;
+
   await recordUsage({
     userId: input.userId,
     provider,
     model,
-    promptTokens: result.tokenUsage?.promptTokens ?? 0,
-    completionTokens: result.tokenUsage?.completionTokens ?? 0,
-    costUsd:
-      typeof result.tokenUsage?.estimatedCostUsd === 'number'
-        ? result.tokenUsage.estimatedCostUsd
-        : 0,
+    promptTokens,
+    completionTokens,
+    costUsd,
     sharedKey,
   });
 

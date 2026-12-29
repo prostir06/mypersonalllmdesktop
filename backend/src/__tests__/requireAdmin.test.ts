@@ -47,8 +47,20 @@ describe('requireAdmin', () => {
     expect((res.json as jest.Mock).mock.calls[0][0].error).toBe('Недостатньо прав');
   });
 
+  it('returns 403 for a blocked admin', async () => {
+    findUnique.mockResolvedValue({ role: 'admin', blocked: true });
+    const req = { userId: 2 } as AuthRequest;
+    const res = mockRes() as unknown as Response;
+    const next = jest.fn() as NextFunction;
+
+    await requireAdmin(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(403);
+  });
+
   it('calls next for an admin', async () => {
-    findUnique.mockResolvedValue({ role: 'admin' });
+    findUnique.mockResolvedValue({ role: 'admin', blocked: false });
     const req = { userId: 1 } as AuthRequest;
     const res = mockRes() as unknown as Response;
     const next = jest.fn() as NextFunction;

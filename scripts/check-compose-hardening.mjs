@@ -14,8 +14,11 @@ if (!/backend:[\s\S]*?ports:\s*!reset\s*\[\]/.test(prod)) {
 if (!/127\.0\.0\.1:5432:5432/.test(dev)) {
   errors.push('dev postgres is not bound to 127.0.0.1');
 }
-if (!prod.includes('SEARXNG_SECRET:?')) {
-  errors.push('prod does not require SEARXNG_SECRET');
+if (!/searxng:[\s\S]*?SEARXNG_SECRET:\?\s*/.test(prod) && !/searxng:[\s\S]*?SEARXNG_SECRET=\$\{SEARXNG_SECRET:\?/.test(prod)) {
+  errors.push('prod searxng service does not require SEARXNG_SECRET');
+}
+if (/backend:[\s\S]*?SEARXNG_SECRET:[\s\S]*?backup:/.test(prod)) {
+  errors.push('prod backend should not receive SEARXNG_SECRET');
 }
 if (/change_me_searxng_secret/.test(searx)) {
   errors.push('searxng settings.yml still contains the committed placeholder secret');

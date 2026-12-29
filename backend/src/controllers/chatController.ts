@@ -50,7 +50,6 @@ export async function sendMessage(
   try {
     const { conversationId, message, model, provider, options = {} } = req.body;
     if (!validateChatMessage(message, req, res)) return;
-    await assertSharedKeyQuota({ userId: req.userId!, provider });
     const enableWebSearch =
       req.body.enableWebSearch !== undefined
         ? req.body.enableWebSearch

@@ -53,8 +53,11 @@ app.use(cors({
   origin: getAllowedOrigins(),
   credentials: true
 }));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ limit: '10mb', extended: true }));
+// Chat send/stream allow base64 image payloads; other API routes stay tightly bounded.
+app.use('/api/chat/send', express.json({ limit: '10mb' }));
+app.use('/api/chat/stream', express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '256kb' }));
+app.use(express.urlencoded({ limit: '256kb', extended: true }));
 app.use(requestId);
 app.use(requestLogger);
 

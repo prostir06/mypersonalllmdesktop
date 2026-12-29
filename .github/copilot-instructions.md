@@ -4,14 +4,14 @@ Workspace for **LLM Personal Assistant Control Panel** (full-stack AI studio).
 
 ## Stack
 
-- **backend/** — Express API (TypeScript; entry `src/server.ts` → `dist/`), Prisma 7, PostgreSQL + `pgvector`
-- **frontend/** — React 18 + Vite 8 + TypeScript + Bootstrap 5 + TanStack Query
+- **backend/** — Express 5 API (TypeScript; entry `src/server.ts` → `dist/`), Prisma 7, PostgreSQL + `pgvector`
+- **frontend/** — React 19 + Vite 8 + TypeScript + Bootstrap 5 + TanStack Query + bilingual `i18n` (`uk`/`en`)
 - **desktop/** — Electron shell (Windows-first, optional)
 - **e2e/** — Playwright end-to-end suite against the Docker Compose stack
-- **docker-compose.yml** / **docker-compose.prod.yml** — Postgres (`pgvector:pg15`) + backend + frontend (Nginx)
+- **docker-compose.yml** / **docker-compose.prod.yml** — Postgres (`pgvector:pg15`) + `backup` sidecar + `searxng` + `backend` + `frontend` (Nginx)
 
-Providers: **OpenAI**, **Anthropic Claude**, **Google Gemini** (with Google Search Grounding), and **Ollama** (local chat + optional `nomic-embed-text` embeddings).
-Auth: short-lived JWT access token + `httpOnly` opaque refresh cookie. Per-user API keys encrypted at rest with AES-256-GCM (`ENCRYPTION_KEY`).
+Providers: **OpenAI**, **Anthropic Claude**, **Google Gemini** (with Google Search Grounding), and **Ollama** (local chat, `/api/show` capability introspection, + optional `nomic-embed-text` embeddings).
+Auth: short-lived JWT access token + `httpOnly` opaque refresh cookie. Per-user API keys encrypted at rest with AES-256-GCM (`ENCRYPTION_KEY`). Admin/Team controls live under `/api/admin` (users, quotas, spend, invites).
 RAG: Hybrid retrieval (`pgvector` cosine similarity + PostgreSQL `tsvector` full-text search) across PDF, DOCX, XLSX (`exceljs`), TXT, and MD documents, plus inline chat attachments.
 
 ## Ports

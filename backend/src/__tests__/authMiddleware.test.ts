@@ -1,7 +1,19 @@
 import jwt from 'jsonwebtoken';
 import type { Response, NextFunction } from 'express';
 import type { AuthRequest } from '../types/express';
+
+jest.mock('../config/prisma', () => ({
+  __esModule: true,
+  default: {
+    user: { findUnique: jest.fn().mockResolvedValue({ blocked: false }) },
+  },
+}));
+
 import auth from '../middleware/auth';
+import {
+  clearBlockedUserCache,
+  setUserBlockedCache,
+} from '../middleware/blockedUserCache';
 import optionalAuth from '../middleware/optionalAuth';
 import logger from '../logger';
 
@@ -15,7 +27,11 @@ function mockRes() {
 }
 
 describe('auth middleware JWT algorithms', () => {
-  it('accepts HS256 tokens', () => {
+  beforeEach(() => {
+    clearBlockedUserCache();
+  });
+
+  it('accepts HS256 tokens', async () => {
     const token = jwt.sign({ userId: 7 }, process.env.JWT_SECRET as string, {
       algorithm: 'HS256',
       expiresIn: '1h', issuer: 'llm-assistant', audience: 'llm-assistant-api',
@@ -27,12 +43,35 @@ describe('auth middleware JWT algorithms', () => {
     const res = mockRes() as unknown as Response;
     const next = jest.fn() as NextFunction;
 
-    auth(req, res, next);
+    await auth(req, res, next);
     expect(next).toHaveBeenCalled();
     expect(req.userId).toBe(7);
   });
 
-  it('includes requestId when token is missing', () => {
+  it('rejects blocked users with 403 even with a valid HS256 token', async () => {
+    setUserBlockedCache(99, true);
+    const token = jwt.sign({ userId: 99 }, process.env.JWT_SECRET as string, {
+      algorithm: 'HS256',
+      expiresIn: '1h', issuer: 'llm-assistant', audience: 'llm-assistant-api',
+    });
+    const req = {
+      id: 'rid-blocked',
+      header: (name: string) =>
+        name === 'Authorization' ? `Bearer ${token}` : undefined,
+    } as AuthRequest;
+    const res = mockRes() as unknown as Response;
+    const next = jest.fn() as NextFunction;
+
+    await auth(req, res, next);
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith({
+      error: 'Обліковий запис заблоковано',
+      requestId: 'rid-blocked',
+    });
+  });
+
+  it('includes requestId when token is missing', async () => {
     const req = {
       id: 'rid-missing-token',
       header: () => undefined,
@@ -40,7 +79,7 @@ describe('auth middleware JWT algorithms', () => {
     const res = mockRes() as unknown as Response;
     const next = jest.fn() as NextFunction;
 
-    auth(req, res, next);
+    await auth(req, res, next);
 
     expect(next).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(401);
@@ -50,7 +89,7 @@ describe('auth middleware JWT algorithms', () => {
     });
   });
 
-  it('rejects tokens signed with a non-HS256 algorithm', () => {
+  it('rejects tokens signed with a non-HS256 algorithm', async () => {
     const payload = Buffer.from(
       JSON.stringify({ userId: 1, iat: Math.floor(Date.now() / 1000) })
     ).toString('base64url');
@@ -66,12 +105,12 @@ describe('auth middleware JWT algorithms', () => {
     const res = mockRes() as unknown as Response;
     const next = jest.fn() as NextFunction;
 
-    auth(req, res, next);
+    await auth(req, res, next);
     expect(next).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(401);
   });
 
-  it('includes requestId when token is invalid', () => {
+  it('includes requestId when token is invalid', async () => {
     const req = {
       id: 'rid-invalid-token',
       header: (name: string) =>
@@ -80,7 +119,7 @@ describe('auth middleware JWT algorithms', () => {
     const res = mockRes() as unknown as Response;
     const next = jest.fn() as NextFunction;
 
-    auth(req, res, next);
+    await auth(req, res, next);
 
     expect(next).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(401);
@@ -90,7 +129,7 @@ describe('auth middleware JWT algorithms', () => {
     });
   });
 
-  it('logs debug information when token verification fails', () => {
+  it('logs debug information when token verification fails', async () => {
     const loggerDebugSpy = jest.spyOn(logger, 'debug');
 
     const req = {
@@ -101,7 +140,7 @@ describe('auth middleware JWT algorithms', () => {
     const res = mockRes() as unknown as Response;
     const next = jest.fn() as NextFunction;
 
-    auth(req, res, next);
+    await auth(req, res, next);
 
     expect(next).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(401);

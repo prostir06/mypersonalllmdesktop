@@ -15,9 +15,9 @@ const requireAdmin = async (
 
   const user = await prisma.user.findUnique({
     where: { id: req.userId },
-    select: { role: true },
+    select: { role: true, blocked: true },
   });
-  if (!user || user.role !== 'admin') {
+  if (!user || user.blocked || user.role !== 'admin') {
     jsonError(res, req, 403, 'Недостатньо прав');
     return;
   }

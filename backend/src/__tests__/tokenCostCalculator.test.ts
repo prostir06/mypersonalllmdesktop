@@ -1,4 +1,7 @@
-import { calculateTokenCost } from '../utils/tokenCostCalculator';
+import {
+  calculateTokenCost,
+  estimateSharedKeyFallbackCost,
+} from '../utils/tokenCostCalculator';
 
 describe('tokenCostCalculator', () => {
   it('calculates cost for gpt-4o-mini', () => {
@@ -55,5 +58,17 @@ describe('tokenCostCalculator', () => {
     expect(calculateTokenCost('sonnet', 1000, 1000)).toBeUndefined();
     expect(calculateTokenCost('4o', 1000, 1000)).toBeUndefined();
     expect(calculateTokenCost('mini', 1000, 1000)).toBeUndefined();
+  });
+
+  it('prices seeded current-generation models (gpt-4.1, claude-sonnet-4-5, gemini-2.5-flash)', () => {
+    expect(calculateTokenCost('gpt-4.1', 1_000_000, 1_000_000)).toBeCloseTo(10.0, 5);
+    expect(calculateTokenCost('claude-sonnet-4-5', 1_000_000, 1_000_000)).toBeCloseTo(18.0, 5);
+    expect(calculateTokenCost('claude-haiku-4-5', 1_000_000, 1_000_000)).toBeCloseTo(4.8, 5);
+    expect(calculateTokenCost('gemini-2.5-flash', 1_000_000, 1_000_000)).toBeCloseTo(2.8, 5);
+  });
+
+  it('provides a conservative non-zero fallback cost for unknown shared-key models', () => {
+    expect(estimateSharedKeyFallbackCost(1_000_000, 1_000_000)).toBeCloseTo(20.0, 5);
+    expect(estimateSharedKeyFallbackCost(1000, 1000)).toBeCloseTo(0.02, 5);
   });
 });

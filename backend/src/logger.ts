@@ -60,14 +60,11 @@ const consoleFormat = winston.format.combine(
   })
 );
 
-// Dev always; production only when files are unavailable (e.g. EACCES on /app/logs).
-if (process.env.NODE_ENV !== 'production' || transports.length === 0) {
-  rootLogger.add(
-    new winston.transports.Console({
-      format: consoleFormat,
-    })
-  );
-}
+rootLogger.add(
+  new winston.transports.Console({
+    format: process.env.NODE_ENV === 'production' ? winston.format.json() : consoleFormat,
+  })
+);
 
 const requestLoggers = new WeakMap<RequestLogContext, winston.Logger>();
 

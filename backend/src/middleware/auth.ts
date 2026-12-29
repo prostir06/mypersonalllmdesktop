@@ -4,8 +4,9 @@ import type { AuthRequest } from '../types/express';
 import { jsonError } from '../utils/httpJson';
 import logger from '../logger';
 import { jwtVerifyOptions } from '../auth/jwtClaims';
+import { isUserBlocked } from './blockedUserCache';
 
-const auth = (req: AuthRequest, res: Response, next: NextFunction): void => {
+const auth = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const token = req.header('Authorization')?.replace('Bearer ', '');
 
@@ -17,6 +18,12 @@ const auth = (req: AuthRequest, res: Response, next: NextFunction): void => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET as string, jwtVerifyOptions()) as {
       userId: number;
     };
+
+    if (await isUserBlocked(decoded.userId)) {
+      jsonError(res, req, 403, 'Обліковий запис заблоковано');
+      return;
+    }
+
     req.userId = decoded.userId;
     next();
   } catch (err: unknown) {

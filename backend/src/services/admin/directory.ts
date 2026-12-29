@@ -1,5 +1,6 @@
 import prisma from '../../config/prisma';
 import { utcDay } from '../usage/sharedKeys';
+import { setUserBlockedCache } from '../../middleware/blockedUserCache';
 
 export class AdminError extends Error {
   statusCode: number;
@@ -100,6 +101,9 @@ export async function updateDirectoryUser(
     },
   });
 
+  if (typeof patch.blocked === 'boolean') {
+    setUserBlockedCache(userId, patch.blocked);
+  }
   if (patch.blocked === true) {
     await prisma.refreshToken.updateMany({
       where: { userId, revokedAt: null },
