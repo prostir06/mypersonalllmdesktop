@@ -5,6 +5,7 @@ import {
   invokeStreamTokenCallback,
   isAbortOrCallbackError,
 } from './providers/shared';
+import { createIdleWatchdog, streamSilenceMessage } from './providers/request';
 import { ChatError } from './chat/types';
 import type { NormalizedToolCall, ToolDefinitionSpec } from './providers/types';
 import { defaultAnthropicModel } from '../config/models';
@@ -233,6 +234,18 @@ export async function streamClaudeMessage(
   let stream: ReturnType<typeof client.messages.stream> | undefined;
   let abortHandler: (() => void) | undefined;
 
+  let timedOut = false;
+  let sawByte = false;
+  const watchdog = createIdleWatchdog(() => {
+    timedOut = true;
+    try {
+      stream?.controller.abort();
+    } catch (abortErr: unknown) {
+      const message = abortErr instanceof Error ? abortErr.message : String(abortErr);
+      logger.warn(`Failed to abort timed-out Claude stream: ${message}`);
+    }
+  });
+
   try {
     const streamParams: Anthropic.Messages.MessageStreamParams & { temperature?: number } = {
       model,
@@ -259,6 +272,8 @@ export async function streamClaudeMessage(
     let fullText = '';
     let callbackError: unknown = null;
     stream.on('text', (delta: string) => {
+      sawByte = true;
+      watchdog.touch();
       fullText += delta;
       if (onChunk) {
         try {
@@ -319,8 +334,12 @@ export async function streamClaudeMessage(
       ...(toolCalls.length > 0 ? { toolCalls } : {}),
     };
   } catch (error: unknown) {
+    if (timedOut) {
+      throw new ChatError(504, streamSilenceMessage(sawByte), { cause: error });
+    }
     return handleClaudeError(error, signal);
   } finally {
+    watchdog.stop();
     if (signal && abortHandler) {
       signal.removeEventListener('abort', abortHandler);
     }

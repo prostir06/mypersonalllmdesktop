@@ -2,26 +2,32 @@
 <html lang="uk">
 <head>
   <meta charset="utf-8" />
+  <style>
+    html, body, #sandbox-frame {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      overflow: hidden;
+    }
+  </style>
 </head>
 <body>
+<iframe id="sandbox-frame" title="Artifact preview" sandbox="allow-scripts"></iframe>
 <script>
-  window.addEventListener(
-    'message',
-    function (event) {
-      if (event.source !== window.parent) return;
-      if (
-        !event.data ||
-        event.data.type !== 'ARTIFACT_RENDER' ||
-        typeof event.data.html !== 'string'
-      ) {
-        return;
-      }
-      document.open();
-      document.write(event.data.html);
-      document.close();
-    },
-    { once: true }
-  );
+  var frame = document.getElementById('sandbox-frame');
+  window.addEventListener('message', function (event) {
+    if (event.source !== window.parent) return;
+    if (
+      !event.data ||
+      event.data.type !== 'ARTIFACT_RENDER' ||
+      typeof event.data.html !== 'string'
+    ) {
+      return;
+    }
+    frame.srcdoc = event.data.html;
+  });
   if (window.parent && window.parent !== window) {
     window.parent.postMessage({ type: 'ARTIFACT_SANDBOX_READY' }, '*');
   }

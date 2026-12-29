@@ -17,6 +17,8 @@ function stripHtmlTags(value: string): string {
 
 export function htmlToMarkdown(html: string): string {
   return html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
     .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, lvl: string, text: string) =>
       `\n${'#'.repeat(Number(lvl))} ${stripHtmlTags(text).trim()}\n\n`
     )

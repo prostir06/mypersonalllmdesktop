@@ -234,5 +234,13 @@ export function mapProviderError(
       cause: error,
     });
   }
+  if (status === 400 || status === 404 || status === 413 || status === 422) {
+    throw new ChatError(status, message || fallback, { cause: error });
+  }
+  if (status === 503) {
+    throw new ChatError(503, 'Сервіс AI тимчасово недоступний. Спробуйте ще раз пізніше.', {
+      cause: error,
+    });
+  }
   throw new Error(fallback, { cause: error instanceof Error ? error : undefined });
 }

@@ -56,4 +56,17 @@ describe('conversationHistory', () => {
     ]);
     expect(toProviderMessages(linear)).toEqual([{ role: 'user', content: 'q' }]);
   });
+
+  it('preserves toolTrace on assistant messages and branches', () => {
+    const trace1 = [{ id: 't1', tool: 'search_documents', status: 'completed' }];
+    const trace2 = [{ id: 't2', tool: 'save_memory', status: 'pending_confirmation' }];
+    const linear = buildLinearHistory([
+      { id: 1, role: 'user', content: 'q', parentId: null, createdAt: t0 },
+      { id: 2, role: 'assistant', content: 'a1', parentId: 1, createdAt: t1, toolTrace: trace1 },
+      { id: 3, role: 'assistant', content: 'a2', parentId: 1, createdAt: t2, toolTrace: trace2 },
+    ]);
+    expect(linear[1].toolTrace).toEqual(trace2);
+    expect(linear[1].branches?.[0].toolTrace).toEqual(trace1);
+    expect(linear[1].branches?.[1].toolTrace).toEqual(trace2);
+  });
 });

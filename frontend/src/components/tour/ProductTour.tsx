@@ -32,16 +32,6 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
 
   // Auto-start for new users / new versions if requested (disabled under automated test drivers like Playwright)
   useEffect(() => {
-    if (!isActive) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    return () => {
-      if (previousFocus && previousFocus.isConnected) {
-        previousFocus.focus();
-      }
-    };
-  }, [isActive]);
-
-  useEffect(() => {
     if (autoStart && hasNewVersion && !isActive) {
       let allowUnderWebdriver: boolean;
       try {
@@ -114,16 +104,6 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
   }, [isActive, updatePosition, currentStepIndex]);
 
   // Keyboard navigation. Typing in a field must not move the tour.
-  useEffect(() => {
-    if (!isActive) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    return () => {
-      if (previousFocus && previousFocus.isConnected) {
-        previousFocus.focus();
-      }
-    };
-  }, [isActive]);
-
   useEffect(() => {
     if (!isActive) return;
     const handleKeyDown = (e: KeyboardEvent) => {

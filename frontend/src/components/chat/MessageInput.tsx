@@ -55,9 +55,6 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
   const supportsVision = session
     ? modelSupportsVision(session.model.activeModel, session.model.catalogModels)
     : props.supportsVision;
-  const isGeminiProvider = session
-    ? session.model.selectedProvider === 'gemini'
-    : props.isGeminiProvider ?? false;
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing || e.key === 'Process') return;
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -177,12 +174,8 @@ const MessageInput = React.memo(function MessageInput(props: MessageInputProps) 
           type="button"
           variant={webSearchEnabled ? 'primary' : 'outline-secondary'}
           onClick={onToggleWebSearch}
-          disabled={streaming || !isGeminiProvider}
-          title={
-            isGeminiProvider
-              ? (webSearchEnabled ? t('composer.webSearchOn') : t('composer.webSearchOff'))
-              : t('composer.webSearchGeminiOnly')
-          }
+          disabled={streaming}
+          title={webSearchEnabled ? t('composer.webSearchOn') : t('composer.webSearchOff')}
           aria-label={t('composer.webSearchToggle')}
           className="py-3 px-3"
         >

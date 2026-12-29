@@ -9,6 +9,7 @@ export type RawMessage = {
   createdAt: Date;
   sources?: RagSource[] | null;
   tokenUsage?: TokenUsage | null;
+  toolTrace?: unknown[] | null;
 };
 
 export type BranchInfo = {
@@ -17,6 +18,7 @@ export type BranchInfo = {
   created_at: Date;
   sources?: RagSource[];
   tokenUsage?: TokenUsage;
+  toolTrace?: unknown[];
 };
 
 export type LinearMessage = {
@@ -29,11 +31,17 @@ export type LinearMessage = {
   branchIndex?: number;
   sources?: RagSource[];
   tokenUsage?: TokenUsage;
+  toolTrace?: unknown[];
 };
 
 export function asRagSources(value: unknown): RagSource[] | undefined {
   if (!Array.isArray(value) || value.length === 0) return undefined;
   return value as RagSource[];
+}
+
+export function asToolTrace(value: unknown): unknown[] | undefined {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  return value;
 }
 
 function indexAssistantBranches(all: RawMessage[]): Map<number, RawMessage[]> {
@@ -93,6 +101,7 @@ export function buildLinearHistory(
         created_at: b.createdAt,
         sources: asRagSources(b.sources),
         tokenUsage: (b.tokenUsage as TokenUsage) || undefined,
+        toolTrace: asToolTrace(b.toolTrace),
       }));
       out.push({
         id: chosen.id,
@@ -102,6 +111,7 @@ export function buildLinearHistory(
         parentId: m.id,
         sources: asRagSources(chosen.sources),
         tokenUsage: (chosen.tokenUsage as TokenUsage) || undefined,
+        toolTrace: asToolTrace(chosen.toolTrace),
         branches: branchPayload.length > 1 ? branchPayload : undefined,
         branchIndex: branchPayload.length > 1 ? index : undefined,
       });
@@ -119,6 +129,7 @@ export function buildLinearHistory(
         parentId: m.id,
         sources: asRagSources(next.sources),
         tokenUsage: (next.tokenUsage as TokenUsage) || undefined,
+        toolTrace: asToolTrace(next.toolTrace),
       });
     }
   }
@@ -137,6 +148,7 @@ export function buildLinearHistory(
         parentId: m.parentId,
         sources: asRagSources(m.sources),
         tokenUsage: (m.tokenUsage as TokenUsage) || undefined,
+        toolTrace: asToolTrace(m.toolTrace),
       });
     }
   }

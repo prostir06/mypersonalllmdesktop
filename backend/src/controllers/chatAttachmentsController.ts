@@ -2,7 +2,7 @@ import { Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import logger from '../logger';
-import { extractText } from '../services/documents/extraction';
+import { extractTextOffThread } from '../services/documents/extractOffThread';
 import { jsonError } from '../utils/httpJson';
 import {
   getUploadsDir,
@@ -54,7 +54,7 @@ export async function uploadChatAttachment(
     }
 
     const buffer = await fs.promises.readFile(safeFilePath);
-    const text = (await extractText(buffer, mime, name)).trim();
+    const text = (await extractTextOffThread(buffer, mime, name)).trim();
     if (!text) {
       jsonError(res, req, 400, 'Не вдалося витягти текст із файлу');
       return;

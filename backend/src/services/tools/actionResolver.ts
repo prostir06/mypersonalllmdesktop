@@ -3,6 +3,7 @@ import prisma from '../../config/prisma';
 import logger from '../../logger';
 import { ChatError } from '../chat/types';
 import toolRegistry from './registry';
+import { summarizeToolPayload, TOOL_TIMEOUT_MS } from './toolExecutor';
 import {
   ToolValidationError,
   type ToolExecutionContext,
@@ -149,8 +150,18 @@ export async function resolvePendingToolAction(
   }
 
   let result: unknown;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
-    result = await tool.execute(args, ctx);
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(
+        () => reject(new Error(`Tool execution timed out after ${TOOL_TIMEOUT_MS}ms`)),
+        TOOL_TIMEOUT_MS
+      );
+    });
+    result = await Promise.race([
+      Promise.resolve().then(() => tool.execute(args, ctx)),
+      timeoutPromise,
+    ]);
   } catch (execErr: unknown) {
     const execMsg = execErr instanceof Error ? execErr.message : String(execErr);
     logger.error(`Failed to execute approved tool "${action.toolName}": ${execMsg}`);
@@ -163,6 +174,8 @@ export async function resolvePendingToolAction(
       `Tool execution failed: ${execMsg}`,
       { cause: execErr }
     );
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
   const resultSummary = typeof result === 'string' ? result : JSON.stringify(result);
 
@@ -181,9 +194,10 @@ export async function resolvePendingToolAction(
   });
   if (message && Array.isArray(message.toolTrace)) {
     const trace = message.toolTrace as unknown as ToolTraceEntry[];
+    const summarizedResult = summarizeToolPayload(result);
     const updatedTrace = trace.map((entry) => {
       if (entry.pendingActionId === actionId) {
-        return { ...entry, status: 'completed' as const, result };
+        return { ...entry, status: 'completed' as const, result: summarizedResult };
       }
       return entry;
     });

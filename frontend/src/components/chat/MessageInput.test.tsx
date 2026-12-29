@@ -87,7 +87,7 @@ describe('MessageInput', () => {
     expect(onToggleWebSearch).toHaveBeenCalledTimes(1);
   });
 
-  it('disables web search toggle button when provider is not gemini', () => {
+  it('keeps web search toggle button enabled across non-gemini providers', () => {
     render(
       <MessageInput
         {...baseProps}
@@ -97,8 +97,8 @@ describe('MessageInput', () => {
     );
 
     const webSearchBtn = screen.getByRole('button', { name: /Перемикач пошуку в інтернеті/i });
-    expect(webSearchBtn).toBeDisabled();
-    expect(webSearchBtn).toHaveAttribute('title', 'Веб-пошук доступний для Google Gemini');
+    expect(webSearchBtn).toBeEnabled();
+    expect(webSearchBtn).toHaveAttribute('title', 'Увімкнути веб-пошук (Google Search Grounding)');
   });
 
   it('keeps the field editable while streaming and skips IME Enter', () => {

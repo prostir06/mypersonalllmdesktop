@@ -8,15 +8,15 @@ jest.mock('../logger', () => ({
   debug: jest.fn(),
 }));
 
-jest.mock('../services/documents/extraction', () => ({
-  extractText: jest.fn().mockResolvedValue('hello attachment'),
+jest.mock('../services/documents/extractOffThread', () => ({
+  extractTextOffThread: jest.fn().mockResolvedValue('hello attachment'),
 }));
 
 import fs from 'fs';
 import path from 'path';
 import type { Response } from 'express';
 import logger from '../logger';
-import { extractText } from '../services/documents/extraction';
+import { extractTextOffThread } from '../services/documents/extractOffThread';
 import { getUploadsDir } from '../middleware/upload';
 import { uploadChatAttachment } from '../controllers/chatAttachmentsController';
 import type { AuthRequest } from '../types/express';
@@ -74,7 +74,7 @@ describe('uploadChatAttachment cleanup', () => {
 
     await uploadChatAttachment(req, res);
 
-    expect(extractText).toHaveBeenCalled();
+    expect(extractTextOffThread).toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({ filename: 'a.txt', content: 'hello attachment' })
     );
@@ -97,7 +97,7 @@ describe('uploadChatAttachment cleanup', () => {
     await uploadChatAttachment(req, res);
 
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(extractText).not.toHaveBeenCalled();
+    expect(extractTextOffThread).not.toHaveBeenCalled();
     expect(fs.promises.unlink).toHaveBeenCalledWith(docxPath);
   });
 

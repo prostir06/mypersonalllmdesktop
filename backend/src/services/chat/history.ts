@@ -55,6 +55,7 @@ export async function loadAllRawMessages(
       createdAt: true,
       sources: true,
       tokenUsage: true,
+      toolTrace: true,
     },
   });
   return rowsDesc.slice().sort((a, b) => {
@@ -97,6 +98,8 @@ export async function getHistory(
         sources: m.sources,
         tokenUsage: m.tokenUsage,
         token_usage: m.tokenUsage,
+        toolTrace: m.toolTrace,
+        tool_trace: m.toolTrace,
         branches: m.branches?.map((b) => ({
           id: b.id,
           content: b.content,
@@ -104,6 +107,8 @@ export async function getHistory(
           sources: b.sources,
           tokenUsage: b.tokenUsage,
           token_usage: b.tokenUsage,
+          toolTrace: b.toolTrace,
+          tool_trace: b.toolTrace,
         })),
         branch_index: m.branchIndex,
       })),

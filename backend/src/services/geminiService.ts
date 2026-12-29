@@ -6,6 +6,12 @@ import {
   invokeStreamTokenCallback,
   isAbortOrCallbackError,
 } from './providers/shared';
+import {
+  createIdleWatchdog,
+  ProviderTimeoutError,
+  streamSilenceMessage,
+  withTimeout,
+} from './providers/request';
 import { ChatError } from './chat/types';
 import type { RagSource, TokenUsage } from './chat/types';
 import type { NormalizedToolCall } from './providers/types';
@@ -155,15 +161,23 @@ async function sendGeminiMessage(
   }
 
   const ai = new GoogleGenAI({ apiKey });
-  const { contents, config } = buildGeminiPayload(messages, options);
 
   try {
-    const requestParams = {
-      model,
-      contents,
-      config,
-    } as unknown as Parameters<typeof ai.models.generateContent>[0];
-    const response = await ai.models.generateContent(requestParams);
+    const response = await withTimeout(
+      (reqSignal) => {
+        const { contents, config } = buildGeminiPayload(messages, {
+          ...options,
+          signal: reqSignal,
+        });
+        const requestParams = {
+          model,
+          contents,
+          config,
+        } as unknown as Parameters<typeof ai.models.generateContent>[0];
+        return ai.models.generateContent(requestParams);
+      },
+      { signal }
+    );
 
     const candidate = response.candidates?.[0] as unknown as GeminiCandidateWithGrounding | undefined;
     let text = response.text || '';
@@ -186,6 +200,9 @@ async function sendGeminiMessage(
       ...(toolCalls.length > 0 ? { toolCalls } : {}),
     };
   } catch (error: unknown) {
+    if (error instanceof ProviderTimeoutError) {
+      throw new ChatError(504, error.message, { cause: error });
+    }
     mapGeminiError(error, 'Gemini send error', 'Помилка Gemini API');
   }
 }
@@ -224,6 +241,13 @@ async function streamGeminiMessage(
     signal: streamController.signal,
   });
 
+  let timedOut = false;
+  let sawByte = false;
+  const watchdog = createIdleWatchdog(() => {
+    timedOut = true;
+    streamController.abort(new ProviderTimeoutError(streamSilenceMessage(sawByte)));
+  });
+
   try {
     const requestStreamParams = {
       model,
@@ -239,6 +263,8 @@ async function streamGeminiMessage(
     const toolCalls: NormalizedToolCall[] = [];
 
     for await (const chunk of responseStream) {
+      sawByte = true;
+      watchdog.touch();
       if (signal?.aborted) {
         const err = new Error('Generation stopped by user');
         err.name = 'AbortError';
@@ -303,8 +329,12 @@ async function streamGeminiMessage(
       ...(toolCalls.length > 0 ? { toolCalls } : {}),
     };
   } catch (error: unknown) {
+    if (timedOut) {
+      throw new ChatError(504, streamSilenceMessage(sawByte), { cause: error });
+    }
     mapGeminiError(error, 'Gemini stream error', 'Помилка стрімінгу Gemini');
   } finally {
+    watchdog.stop();
     if (signal) {
       signal.removeEventListener('abort', onParentAbort);
     }

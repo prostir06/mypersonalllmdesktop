@@ -44,6 +44,11 @@ export default defineConfig(({ mode }) => ({
               priority: 25,
             },
             {
+              name: 'vendor-helpers',
+              test: /node_modules[\\/]@babel[\\/]runtime[\\/]/,
+              priority: 25,
+            },
+            {
               name: 'syntax-highlighter',
               test: /node_modules[\\/](react-syntax-highlighter|refractor|prismjs)[\\/]/,
               priority: 20,

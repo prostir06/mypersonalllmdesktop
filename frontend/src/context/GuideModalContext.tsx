@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { useNavigate } from 'react-router-dom';
 import SystemGuideModal from '../components/system/SystemGuideModal';
+import { useAuth } from './AuthContext';
 import { useSystemKnowledge } from '../hooks/useSystemKnowledge';
 import type { AdvisoryTip, SystemKnowledgeQueryParams } from '../types/api';
 
@@ -43,11 +44,15 @@ const PENDING_TTL_MS = 5000;
 /** One system guide for the shell. Chat registers live params and actions. */
 export function GuideModalProvider({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
+  const { isAuthenticated, authReady } = useAuth();
   const [show, setShow] = useState(false);
   const [live, setLive] = useState<GuideRegistration>({});
   const pendingPromptRef = useRef<PendingEntry<string> | null>(null);
   const pendingActionRef = useRef<PendingEntry<'open_documents' | 'open_prompts'> | null>(null);
-  const { data, isLoading, isError, refetch } = useSystemKnowledge(live.params);
+  const { data, isLoading, isError, refetch } = useSystemKnowledge(
+    live.params,
+    isAuthenticated && authReady
+  );
 
   const register = useCallback((next: GuideRegistration) => {
     setLive(next);

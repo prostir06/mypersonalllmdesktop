@@ -63,6 +63,10 @@ const mockKnowledge: SystemKnowledgeResponse = {
   ],
 };
 
+vi.mock('./AuthContext', () => ({
+  useAuth: () => ({ isAuthenticated: true, authReady: true }),
+}));
+
 vi.mock('../hooks/useSystemKnowledge', () => ({
   useSystemKnowledge: () => ({
     data: mockKnowledge,
