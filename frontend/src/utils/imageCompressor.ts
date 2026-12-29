@@ -1,3 +1,5 @@
+import { translateCurrent } from '../i18n/messages';
+
 const MAX_DIMENSION = 1920;
 const JPEG_QUALITY = 0.85;
 const MAX_RAW_BYTES = 1.5 * 1024 * 1024; // 1.5 MB
@@ -83,7 +85,7 @@ export async function processChatImage(file: File): Promise<ProcessedImage> {
 
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      reject(new Error('Не вдалося завантажити зображення'));
+      reject(new Error(translateCurrent('hooksUi.utils.imageLoadFailed')));
     };
 
     img.src = objectUrl;
@@ -94,7 +96,8 @@ function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => resolve(String(e.target?.result || ''));
-    reader.onerror = () => reject(new Error('Помилка читання файлу'));
+    reader.onerror = () =>
+      reject(new Error(translateCurrent('hooksUi.utils.fileReadFailed')));
     reader.readAsDataURL(file);
   });
 }

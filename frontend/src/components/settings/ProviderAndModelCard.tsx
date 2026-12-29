@@ -1,6 +1,7 @@
 import React, { type ChangeEvent } from 'react';
 import { Row, Col, Form, Button, Spinner } from 'react-bootstrap';
 import type { ModelOption } from '../../utils/catalogModelOptions';
+import { useI18n } from '../../i18n/I18nContext';
 
 const providerOptions = [
   { value: 'openai', label: 'OpenAI API' },
@@ -34,19 +35,20 @@ export default function ProviderAndModelCard({
   onOllamaHostChange,
   onFetchRemoteModels,
 }: ProviderAndModelCardProps) {
+  const { t } = useI18n();
   return (
     <div className="glass-panel p-4 mb-3">
       <h6
         className="fw-semibold mb-3 text-muted text-uppercase"
         style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}
       >
-        🔌 Провайдер та модель
+        {t('settingsUi.general.providerCardTitle')}
       </h6>
       <Row className="g-3">
         <Col md={6}>
           <Form.Group>
             <Form.Label htmlFor="provider-select" className="small fw-semibold">
-              Основний Провайдер AI
+              {t('settingsUi.general.providerLabel')}
             </Form.Label>
             <Form.Select
               id="provider-select"
@@ -66,7 +68,7 @@ export default function ProviderAndModelCard({
         <Col md={6}>
           <Form.Group>
             <Form.Label htmlFor="model-select" className="small fw-semibold">
-              Модель за замовчуванням
+              {t('settingsUi.general.defaultModelLabel')}
             </Form.Label>
             <Form.Select
               id="model-select"
@@ -76,7 +78,7 @@ export default function ProviderAndModelCard({
               disabled={currentModels.length === 0}
             >
               {currentModels.length === 0 ? (
-                <option value="">Немає моделей</option>
+                <option value="">{t('settingsUi.general.noModelsOption')}</option>
               ) : (
                 currentModels.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -87,7 +89,7 @@ export default function ProviderAndModelCard({
             </Form.Select>
             {currentModels.length === 0 && (
               <Form.Text className="text-muted">
-                Додайте модель у каталозі нижче
+                {t('settingsUi.general.addModelHint')}
               </Form.Text>
             )}
           </Form.Group>
@@ -119,7 +121,7 @@ export default function ProviderAndModelCard({
                   {loadingRemote ? (
                     <Spinner size="sm" animation="border" />
                   ) : (
-                    '🔍 Перевірити'
+                    t('settingsUi.general.checkOllama')
                   )}
                 </Button>
                 {ollamaStatus === 'ok' && (

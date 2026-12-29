@@ -3,6 +3,7 @@
  */
 import React, { type ErrorInfo, type ReactNode } from 'react';
 import { Container, Button } from 'react-bootstrap';
+import { translateCurrent } from '../i18n/messages';
 
 type Props = { children: ReactNode };
 type State = { hasError: boolean; error: Error | null };
@@ -32,9 +33,9 @@ class ErrorBoundary extends React.Component<Props, State> {
         <Container className="py-5 text-center">
           <div className="glass-panel p-5 mx-auto" style={{ maxWidth: 480 }}>
             <span style={{ fontSize: '4rem' }}>💥</span>
-            <h3 className="fw-bold mt-3">Щось пішло не так</h3>
+            <h3 className="fw-bold mt-3">{translateCurrent('pages.commonUi.errorTitle')}</h3>
             <p className="text-muted mb-4">
-              Сталася несподівана помилка. Спробуйте перезавантажити сторінку.
+              {translateCurrent('pages.commonUi.errorBody')}
             </p>
             {import.meta.env.DEV && this.state.error && (
               <pre
@@ -45,7 +46,7 @@ class ErrorBoundary extends React.Component<Props, State> {
               </pre>
             )}
             <Button className="btn-accent mt-3" onClick={this.handleReset}>
-              🔄 Повернутися на головну
+              {translateCurrent('pages.commonUi.errorHome')}
             </Button>
           </div>
         </Container>

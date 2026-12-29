@@ -13,6 +13,7 @@ import {
 } from '../../utils/mermaidExport';
 import RichMarkdown from './RichMarkdown';
 import ArtifactHeaderActions from './ArtifactHeaderActions';
+import { useI18n } from '../../i18n/I18nContext';
 import '../../styles/chat/_chat-layout.css';
 
 const LazyMermaidDiagram = lazy(() => import('./MermaidDiagram'));
@@ -44,6 +45,7 @@ export function buildSafeSrcDoc(artifact: Artifact): string {
 }
 
 export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<'preview' | 'edit' | 'code'>('preview');
   const [editedContent, setEditedContent] = useState<string>(artifact.content ?? '');
   const [isDirty, setIsDirty] = useState<boolean>(false);
@@ -92,12 +94,12 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
         sendArtifactToSandbox();
       }
       if (event.data?.type === 'ARTIFACT_NAV_BLOCKED') {
-        toast.info('Перехід з артефакта заблоковано');
+        toast.info(t('chat.artifact.navBlocked'));
       }
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [effectiveTab, usesSandboxIframe, sendArtifactToSandbox]);
+  }, [effectiveTab, usesSandboxIframe, sendArtifactToSandbox, t]);
 
   useEffect(() => {
     if (effectiveTab === 'preview' && usesSandboxIframe) {
@@ -122,7 +124,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
   );
 
   const handleCopy = () => {
-    copyTextWithToast(editedContent, 'Код скопійовано в буфер');
+    copyTextWithToast(editedContent, t('chat.artifact.codeCopied'));
   };
 
   const handleDownload = () => {
@@ -136,7 +138,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
       downloadTextFile(editedContent, `${safeTitle}.${extension}`, mimeType);
     } catch (err: unknown) {
       console.error('Artifact download failed:', err);
-      toast.error('Не вдалося завантажити файл');
+      toast.error(t('chat.artifact.downloadFailed'));
     }
   };
 
@@ -146,7 +148,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
       downloadMermaidSvg(renderedMermaidSvg, artifact.title);
     } catch (err: unknown) {
       console.error('Mermaid SVG export failed:', err);
-      toast.error('Не вдалося завантажити SVG');
+      toast.error(t('chat.artifact.svgDownloadFailed'));
     }
   };
 
@@ -157,7 +159,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
       await downloadMermaidPng(renderedMermaidSvg, artifact.title);
     } catch (err: unknown) {
       console.error('Mermaid PNG export failed:', err);
-      toast.error('Не вдалося експортувати діаграму у PNG');
+      toast.error(t('chat.artifact.pngExportFailed'));
     } finally {
       setExportingPng(false);
     }
@@ -168,7 +170,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
       setExportingDocx(true);
       await downloadArtifactAsDocx(editedContent, artifact.title);
     } catch (err) {
-      toast.error('Не вдалося експортувати документ у .docx');
+      toast.error(t('chat.artifact.docxExportFailed'));
       console.error('Docx export failed:', err);
     } finally {
       setExportingDocx(false);
@@ -230,9 +232,9 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
           }`}
           onClick={() => setActiveTab('preview')}
           aria-pressed={effectiveTab === 'preview'}
-          aria-label="Попередній перегляд"
+          aria-label={t('chat.artifact.previewLabel')}
         >
-          👁️ Перегляд
+          {t('chat.artifact.previewTab')}
         </button>
 
         {(artifact.type === 'docx' ||
@@ -247,9 +249,9 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
             }`}
             onClick={() => setActiveTab('edit')}
             aria-pressed={effectiveTab === 'edit'}
-            aria-label="Редагувати"
+            aria-label={t('chat.artifact.editLabel')}
           >
-            ✏️ Редагувати
+            {t('chat.artifact.editTab')}
           </button>
         )}
 
@@ -262,9 +264,9 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
           }`}
           onClick={() => setActiveTab('code')}
           aria-pressed={effectiveTab === 'code'}
-          aria-label="Код"
+          aria-label={t('chat.artifact.codeLabel')}
         >
-          💻 Код
+          {t('chat.artifact.codeTab')}
         </button>
       </div>
 
@@ -291,7 +293,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
               <Suspense
                 fallback={
                   <div className="text-muted small p-2">
-                    Завантаження рендерера діаграм...
+                    {t('chat.artifact.loadingMermaid')}
                   </div>
                 }
               >
@@ -326,7 +328,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
           >
             <div className="d-flex justify-content-between align-items-center mb-2">
               <span className="text-secondary small">
-                {isDirty ? 'Є незбережені зміни' : 'Режим редагування'}
+                {isDirty ? t('chat.artifact.dirtyChanges') : t('chat.artifact.editMode')}
               </span>
               {isDirty && (
                 <Button
@@ -334,22 +336,22 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
                   size="sm"
                   onClick={handleResetEdit}
                   className="py-0 px-2 small"
-                  aria-label="Скинути зміни"
+                  aria-label={t('chat.artifact.resetChanges')}
                 >
-                  Скинути зміни
+                  {t('chat.artifact.resetChanges')}
                 </Button>
               )}
             </div>
             <textarea
               data-testid="artifact-editor-textarea"
-              aria-label="Редактор артефакту"
+              aria-label={t('chat.artifact.editorLabel')}
               className="artifact-editor-textarea"
               value={editedContent}
               onChange={(e) => {
                 setEditedContent(e.target.value);
                 setIsDirty(true);
               }}
-              placeholder="Введіть вміст артефакта..."
+              placeholder={t('chat.artifact.editorPlaceholder')}
               spellCheck={false}
             />
           </div>
@@ -360,7 +362,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
           >
             <div className="text-secondary small mb-2 d-flex justify-content-between align-items-center">
               <span>
-                {lineCount} {lineCount === 1 ? 'рядок' : 'рядків'}
+                {lineCount} {lineCount === 1 ? t('chat.artifact.lineSingular') : t('chat.artifact.linePlural')}
               </span>
               <span className="text-uppercase">
                 {artifact.language || artifact.type}

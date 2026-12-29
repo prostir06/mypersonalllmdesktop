@@ -2,6 +2,7 @@ import React from 'react';
 import { Button, Table } from 'react-bootstrap';
 import { isSystemModel } from '../../hooks/useModels';
 import type { ModelRecord } from '../../types/api';
+import { useI18n } from '../../i18n/I18nContext';
 
 type Props = {
   models: ModelRecord[];
@@ -16,23 +17,24 @@ export default function ModelCatalogTable({
   onEdit,
   onDelete,
 }: Props) {
+  const { t } = useI18n();
   return (
     <Table responsive size="sm" className="align-middle text-light mb-3">
       <thead>
         <tr className="text-muted small">
-          <th>Назва</th>
+          <th>{t('settingsUi.catalog.colName')}</th>
           <th>model_id</th>
-          <th>Провайдер</th>
+          <th>{t('settingsUi.catalog.colProvider')}</th>
           <th>Temp</th>
           <th>Max tokens</th>
-          <th scope="col"><span className="visually-hidden">Дії</span></th>
+          <th scope="col"><span className="visually-hidden">{t('settingsUi.catalog.colActions')}</span></th>
         </tr>
       </thead>
       <tbody>
         {models.length === 0 && (
           <tr>
             <td colSpan={6} className="text-muted small">
-              Каталог порожній — додайте першу модель.
+              {t('settingsUi.catalog.empty')}
             </td>
           </tr>
         )}
@@ -43,7 +45,7 @@ export default function ModelCatalogTable({
               <td>
                 {m.name}
                 {system && (
-                  <span className="badge text-bg-secondary ms-2">системна</span>
+                  <span className="badge text-bg-secondary ms-2">{t('settingsUi.catalog.systemBadge')}</span>
                 )}
               </td>
               <td>
@@ -60,19 +62,19 @@ export default function ModelCatalogTable({
                       size="sm"
                       className="text-info p-0 me-2"
                       onClick={() => onEdit(m)}
-                      aria-label={`Редагувати ${m.name}`}
+                      aria-label={t('settingsUi.catalog.editAria', { name: m.name })}
                     >
-                      Змінити
+                      {t('settingsUi.catalog.edit')}
                     </Button>
                     <Button
                       variant="link"
                       size="sm"
                       className="text-danger p-0"
                       onClick={() => onDelete(m)}
-                      aria-label={`Видалити ${m.name}`}
+                      aria-label={t('settingsUi.catalog.deleteAria', { name: m.name })}
                       disabled={busy}
                     >
-                      Видалити
+                      {t('settingsUi.catalog.delete')}
                     </Button>
                   </>
                 )}

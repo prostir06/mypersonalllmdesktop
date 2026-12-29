@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Card, Form, Button, Badge, InputGroup } from 'react-bootstrap';
+import { useI18n } from '../../i18n/I18nContext';
 
 export interface ClaudeSettingsCardProps {
   hasKey?: boolean;
@@ -26,6 +27,7 @@ export default function ClaudeSettingsCard({
   onClearClaudeKey,
   handleClear: handleClearProp,
 }: ClaudeSettingsCardProps) {
+  const { t } = useI18n();
   const [keyInput, setKeyInput] = useState('');
   const [showKey, setShowKey] = useState(false);
 
@@ -68,12 +70,12 @@ export default function ClaudeSettingsCard({
       <Card.Header className="d-flex justify-content-between align-items-center border-secondary">
         <h5 className="mb-0">🧠 Anthropic Claude API Key</h5>
         <Badge bg={effectiveHasKey ? 'success' : 'warning'} className="text-dark">
-          {effectiveHasKey ? 'Збережено' : 'Не налаштовано'}
+          {effectiveHasKey ? t('settingsUi.keys.claudeSaved') : t('settingsUi.keys.claudeNotSet')}
         </Badge>
       </Card.Header>
       <Card.Body>
         <p className="text-muted small">
-          Отримайте API-ключ у{' '}
+          {t('settingsUi.keys.claudeHintPrefix')}
           <a
             href="https://console.anthropic.com/"
             target="_blank"
@@ -82,7 +84,7 @@ export default function ClaudeSettingsCard({
           >
             Anthropic Console
           </a>
-          . Ключ надійно шифрується на сервері.
+          {t('settingsUi.keys.claudeHintSuffix')}
         </p>
 
         <div>
@@ -90,8 +92,8 @@ export default function ClaudeSettingsCard({
             <InputGroup>
               <Form.Control
                 type={showKey ? 'text' : 'password'}
-                aria-label="Anthropic Claude API ключ"
-                placeholder="Введіть Claude API ключ (sk-ant-api03-...)"
+                aria-label={t('settingsUi.keys.claudeInputAria')}
+                placeholder={t('settingsUi.keys.claudePlaceholder')}
                 value={keyInput}
                 onChange={(e) => setKeyInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -108,14 +110,14 @@ export default function ClaudeSettingsCard({
                 variant="outline-secondary"
                 onClick={() => setShowKey((prev) => !prev)}
                 disabled={effectiveSaving}
-                aria-label={showKey ? 'Приховати ключ' : 'Показати ключ'}
+                aria-label={showKey ? t('settingsUi.keys.hideKeyAria') : t('settingsUi.keys.showKeyAria')}
               >
-                {showKey ? 'Приховати' : 'Показати'}
+                {showKey ? t('settingsUi.keys.hide') : t('settingsUi.keys.show')}
               </Button>
             </InputGroup>
             {isWarning && (
               <Form.Text className="text-warning small mt-1 d-block">
-                Ключ Anthropic повинен починатися з sk-ant-
+                {t('settingsUi.keys.claudePrefixWarn')}
               </Form.Text>
             )}
           </Form.Group>
@@ -126,7 +128,7 @@ export default function ClaudeSettingsCard({
               disabled={effectiveSaving || !keyInput.trim() || isWarning}
               onClick={handleSubmit}
             >
-              {effectiveSaving ? 'Збереження...' : 'Зберегти ключ Claude'}
+              {effectiveSaving ? t('settingsUi.keys.saving') : t('settingsUi.keys.saveClaude')}
             </Button>
             {effectiveHasKey && (
               <Button
@@ -135,7 +137,7 @@ export default function ClaudeSettingsCard({
                 disabled={effectiveSaving}
                 onClick={() => void handleClearClick()}
               >
-                Видалити ключ Claude
+                {t('settingsUi.keys.deleteClaude')}
               </Button>
             )}
           </div>

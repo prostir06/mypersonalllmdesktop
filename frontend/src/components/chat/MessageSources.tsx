@@ -1,16 +1,18 @@
 import type { RagSource } from '../../types/api';
 import { formatSimilarityPercent } from '../../utils/normalizeSimilarity';
+import { useI18n } from '../../i18n/I18nContext';
 
 export type MessageSourcesProps = {
   sources: RagSource[];
 };
 
 export function MessageSources({ sources }: MessageSourcesProps) {
+  const { t } = useI18n();
   if (!sources?.length) return null;
 
   return (
     <div className="message-sources small text-muted mt-2">
-      <div className="fw-semibold">Джерела</div>
+      <div className="fw-semibold">{t('chat.message.sourcesTitle')}</div>
       <ul className="mb-0 ps-3">
         {sources.map((s, i) => {
           if (s.url || s.source_type === 'web_search') {
@@ -42,7 +44,9 @@ export function MessageSources({ sources }: MessageSourcesProps) {
 
           const pct = formatSimilarityPercent(s.similarity);
           const chunkSuffix =
-            typeof s.chunk_index === 'number' ? ` · фрагмент #${s.chunk_index + 1}` : '';
+            typeof s.chunk_index === 'number'
+              ? t('chat.message.chunkSuffix', { index: s.chunk_index + 1 })
+              : '';
           const label = s.sheet
             ? `${s.filename} · ${s.sheet}${chunkSuffix}`
             : `${s.filename}${chunkSuffix}`;

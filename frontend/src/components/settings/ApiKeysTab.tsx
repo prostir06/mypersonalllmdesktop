@@ -3,6 +3,7 @@ import { Card, Form, Button, Alert } from 'react-bootstrap';
 import type { AxiosError } from 'axios';
 import GeminiSettingsCard from './GeminiSettingsCard';
 import ClaudeSettingsCard from './ClaudeSettingsCard';
+import { useI18n } from '../../i18n/I18nContext';
 
 export interface ApiKeysTabProps {
   hasOpenaiKey: boolean;
@@ -29,6 +30,7 @@ export const ApiKeysTab: React.FC<ApiKeysTabProps> = ({
   onSaveClaudeKey,
   onClearClaudeKey,
 }) => {
+  const { t } = useI18n();
   const [keyInput, setKeyInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
@@ -42,12 +44,12 @@ export const ApiKeysTab: React.FC<ApiKeysTabProps> = ({
     try {
       await onSaveOpenaiKey(keyInput, false);
       setKeyInput('');
-      setSuccessMsg('Ключ OpenAI збережено');
+      setSuccessMsg(t('settingsUi.keys.openaiSaved'));
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
       setErrorMsg(
         ax.response?.data?.error ||
-          (err instanceof Error ? err.message : 'Помилка збереження ключа')
+          (err instanceof Error ? err.message : t('settingsUi.keys.openaiSaveError'))
       );
     } finally {
       setIsSaving(false);
@@ -61,12 +63,12 @@ export const ApiKeysTab: React.FC<ApiKeysTabProps> = ({
     try {
       await onSaveOpenaiKey('', true);
       setKeyInput('');
-      setSuccessMsg('Ключ OpenAI видалено');
+      setSuccessMsg(t('settingsUi.keys.openaiCleared'));
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
       setErrorMsg(
         ax.response?.data?.error ||
-          (err instanceof Error ? err.message : 'Помилка видалення ключа')
+          (err instanceof Error ? err.message : t('settingsUi.keys.openaiClearError'))
       );
     } finally {
       setIsSaving(false);
@@ -78,7 +80,7 @@ export const ApiKeysTab: React.FC<ApiKeysTabProps> = ({
       <Card className="bg-dark text-light border-secondary">
         <Card.Header className="border-secondary d-flex justify-content-between align-items-center">
           <span className="fw-semibold">OpenAI API Key</span>
-          {hasOpenaiKey && <span className="badge bg-success">Налаштовано</span>}
+          {hasOpenaiKey && <span className="badge bg-success">{t('settingsUi.keys.configured')}</span>}
         </Card.Header>
         <Card.Body>
           {errorMsg && (
@@ -89,7 +91,7 @@ export const ApiKeysTab: React.FC<ApiKeysTabProps> = ({
           {successMsg && <Alert variant="success" className="py-2">{successMsg}</Alert>}
           <Form onSubmit={handleSave}>
             <Form.Group className="mb-3" controlId="settings-openai-api-key">
-              <Form.Label>API Ключ</Form.Label>
+              <Form.Label>{t('settingsUi.keys.apiKeyLabel')}</Form.Label>
               <Form.Control
                 type="password"
                 placeholder={hasOpenaiKey ? '••••••••••••••••' : 'sk-...'}
@@ -98,16 +100,16 @@ export const ApiKeysTab: React.FC<ApiKeysTabProps> = ({
                 className="bg-secondary text-light border-secondary"
               />
               <Form.Text className="text-muted">
-                Ключ шифрується алгоритмом AES-256-GCM перед збереженням у базі даних.
+                {t('settingsUi.keys.openaiHint')}
               </Form.Text>
             </Form.Group>
             <div className="d-flex gap-2">
               <Button type="submit" variant="primary" disabled={isSaving || !keyInput.trim()}>
-                Зберегти ключ OpenAI
+                {t('settingsUi.keys.saveOpenai')}
               </Button>
               {hasOpenaiKey && (
                 <Button type="button" variant="outline-danger" onClick={handleClear} disabled={isSaving}>
-                  Видалити ключ
+                  {t('settingsUi.keys.deleteKey')}
                 </Button>
               )}
             </div>

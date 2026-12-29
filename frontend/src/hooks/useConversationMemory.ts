@@ -4,6 +4,7 @@ import type { AxiosError } from 'axios';
 import { conversationAPI } from '../services/api';
 import type { ConversationMemory } from '../types/api';
 import { queryKeys } from './queryKeys';
+import { translateCurrent } from '../i18n/messages';
 
 const EMPTY_MEMORY: ConversationMemory = {
   summary: null,
@@ -68,7 +69,7 @@ export function useConversationMemory(
         }));
         return res.data;
       } catch (e: unknown) {
-        setMutationError(readApiError(e, 'Не вдалося створити нотатку'));
+        setMutationError(readApiError(e, translateCurrent('hooksUi.memory.createError')));
         return null;
       } finally {
         setMutating(false);
@@ -96,7 +97,7 @@ export function useConversationMemory(
         }));
         return res.data;
       } catch (e: unknown) {
-        setMutationError(readApiError(e, 'Не вдалося оновити нотатку'));
+        setMutationError(readApiError(e, translateCurrent('hooksUi.memory.updateError')));
         return null;
       } finally {
         setMutating(false);
@@ -118,7 +119,7 @@ export function useConversationMemory(
         }));
         return true;
       } catch (e: unknown) {
-        setMutationError(readApiError(e, 'Не вдалося видалити нотатку'));
+        setMutationError(readApiError(e, translateCurrent('hooksUi.memory.deleteError')));
         return false;
       } finally {
         setMutating(false);
@@ -136,7 +137,7 @@ export function useConversationMemory(
       await query.refetch();
       return true;
     } catch (e: unknown) {
-      setMutationError(readApiError(e, 'Не вдалося оновити підсумок'));
+      setMutationError(readApiError(e, translateCurrent('hooksUi.memory.refreshSummaryError')));
       return false;
     } finally {
       setMutating(false);
@@ -145,7 +146,7 @@ export function useConversationMemory(
 
   const queryError =
     query.error != null
-      ? readApiError(query.error, 'Не вдалося завантажити памʼять розмови')
+      ? readApiError(query.error, translateCurrent('hooksUi.memory.loadError'))
       : null;
 
   return {

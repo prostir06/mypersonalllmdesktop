@@ -2,6 +2,7 @@ import React, { type Dispatch, type FormEvent, type SetStateAction } from 'react
 import { Button, Form, Spinner } from 'react-bootstrap';
 import type { CatalogForm } from '../../hooks/useModelCatalog';
 import { parseFiniteInt, parseFiniteNumber } from '../../utils/parseFiniteNumber';
+import { useI18n } from '../../i18n/I18nContext';
 
 type Props = {
   form: CatalogForm;
@@ -20,14 +21,15 @@ export default function ModelCatalogForm({
   onSubmit,
   onCancel,
 }: Props) {
+  const { t } = useI18n();
   return (
     <Form onSubmit={onSubmit} className="border border-secondary rounded p-3">
       <h6 className="small fw-semibold mb-3">
-        {editingId != null ? 'Редагувати модель' : 'Нова модель'}
+        {editingId != null ? t('settingsUi.catalog.editModelTitle') : t('settingsUi.catalog.newModelTitle')}
       </h6>
       <div className="row g-2">
         <div className="col-md-6">
-          <Form.Label htmlFor="catalog-name" className="small">Назва</Form.Label>
+          <Form.Label htmlFor="catalog-name" className="small">{t('settingsUi.catalog.nameLabel')}</Form.Label>
           <Form.Control
             id="catalog-name"
             value={form.name}
@@ -50,7 +52,7 @@ export default function ModelCatalogForm({
           />
         </div>
         <div className="col-md-4">
-          <Form.Label htmlFor="catalog-provider" className="small">Провайдер</Form.Label>
+          <Form.Label htmlFor="catalog-provider" className="small">{t('settingsUi.catalog.providerLabel')}</Form.Label>
           <Form.Select
             id="catalog-provider"
             value={form.provider}
@@ -66,7 +68,7 @@ export default function ModelCatalogForm({
           </Form.Select>
         </div>
         <div className="col-md-4">
-          <Form.Label htmlFor="catalog-temperature" className="small">Температура</Form.Label>
+          <Form.Label htmlFor="catalog-temperature" className="small">{t('settingsUi.catalog.tempLabel')}</Form.Label>
           <Form.Control
             id="catalog-temperature"
             type="number"
@@ -100,7 +102,7 @@ export default function ModelCatalogForm({
           />
         </div>
         <div className="col-12">
-          <Form.Label htmlFor="catalog-description" className="small">Опис</Form.Label>
+          <Form.Label htmlFor="catalog-description" className="small">{t('settingsUi.catalog.descLabel')}</Form.Label>
           <Form.Control
             id="catalog-description"
             as="textarea"
@@ -115,7 +117,7 @@ export default function ModelCatalogForm({
       </div>
       <div className="d-flex gap-2 mt-3">
         <Button type="submit" size="sm" disabled={busy}>
-          {busy ? <Spinner size="sm" animation="border" /> : 'Зберегти'}
+          {busy ? <Spinner size="sm" animation="border" /> : t('settingsUi.catalog.save')}
         </Button>
         <Button
           type="button"
@@ -124,7 +126,7 @@ export default function ModelCatalogForm({
           onClick={onCancel}
           disabled={busy}
         >
-          Скасувати
+          {t('settingsUi.catalog.cancel')}
         </Button>
       </div>
     </Form>

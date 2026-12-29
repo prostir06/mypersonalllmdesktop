@@ -1,4 +1,5 @@
 import type { Artifact } from '../types/api';
+import { translateCurrent } from '../i18n/messages';
 
 export type { Artifact };
 
@@ -125,12 +126,14 @@ function extractTitle(
 
   // 7. Sensible defaults
   if (type === 'docx') {
-    return 'Документ Word (DOCX)';
+    return translateCurrent('hooksUi.utils.defaultDocxTitle');
   }
   if (type === 'mermaid') {
-    return 'Діаграма Mermaid';
+    return translateCurrent('hooksUi.utils.defaultMermaidTitle');
   }
-  return type === 'svg' ? 'Векторне зображення SVG' : 'Інтерактивний HTML';
+  return type === 'svg'
+    ? translateCurrent('hooksUi.utils.defaultSvgTitle')
+    : translateCurrent('hooksUi.utils.defaultHtmlTitle');
 }
 
 /**

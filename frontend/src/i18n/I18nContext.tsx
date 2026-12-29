@@ -1,11 +1,18 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { DEFAULT_LOCALE, isLocale, LOCALE_STORAGE_KEY, type Locale } from './locales';
-import { translate, type MessageKey } from './messages';
+import { translate, type MessageKey, type TranslateParams } from './messages';
 
 type I18nContextValue = {
   locale: Locale;
   setLocale: (next: Locale) => void;
-  t: (key: MessageKey) => string;
+  t: (key: MessageKey, params?: TranslateParams) => string;
 };
 
 function readStoredLocale(): Locale {
@@ -29,7 +36,7 @@ function persistLocale(next: Locale) {
 const defaultValue: I18nContextValue = {
   locale: DEFAULT_LOCALE,
   setLocale: () => {},
-  t: (key) => translate(DEFAULT_LOCALE, key),
+  t: (key, params) => translate(DEFAULT_LOCALE, key, params),
 };
 
 const I18nContext = createContext<I18nContextValue>(defaultValue);
@@ -41,13 +48,22 @@ export function useI18n(): I18nContextValue {
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(readStoredLocale);
 
+  useEffect(() => {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = locale;
+    }
+  }, [locale]);
+
   const setLocale = useCallback((next: Locale) => {
     if (!isLocale(next)) return;
     setLocaleState(next);
     persistLocale(next);
   }, []);
 
-  const t = useCallback((key: MessageKey) => translate(locale, key), [locale]);
+  const t = useCallback(
+    (key: MessageKey, params?: TranslateParams) => translate(locale, key, params),
+    [locale]
+  );
 
   const value = useMemo(
     () => ({ locale, setLocale, t }),

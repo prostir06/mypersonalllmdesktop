@@ -17,6 +17,7 @@ import {
 import { isSameConversation } from './dashboard/isSameConversation';
 import DashboardSidebar from './dashboard/DashboardSidebar';
 import NewConversationModal from './dashboard/NewConversationModal';
+import { useI18n } from '../i18n/I18nContext';
 
 function conversationIdFromSearch(
   searchParams: URLSearchParams
@@ -27,6 +28,7 @@ function conversationIdFromSearch(
 }
 
 const Dashboard: React.FC = () => {
+  const { t } = useI18n();
   const [showNewConvModal, setShowNewConvModal] = useState(false);
   const [newConvTitle, setNewConvTitle] = useState('');
   const [renamingId, setRenamingId] = useState<string | number | null>(null);
@@ -77,7 +79,7 @@ const Dashboard: React.FC = () => {
   const handleNewConversation = useCallback(async () => {
     try {
       const created = await createConversation.mutateAsync(
-        newConvTitle || 'Нова розмова'
+        newConvTitle || t('pages.dashboard.defaultNewTitle')
       );
       selectConversation(created.id);
       setNewConvTitle('');
@@ -85,9 +87,9 @@ const Dashboard: React.FC = () => {
     } catch (error) {
       console.error('Failed to create conversation:', error);
       const ax = error as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Не вдалося створити розмову');
+      toast.error(ax.response?.data?.error || t('pages.dashboard.createFailed'));
     }
-  }, [createConversation, newConvTitle, selectConversation]);
+  }, [createConversation, newConvTitle, selectConversation, t]);
 
   const handleDeleteConversation = useCallback(
     (convId: string | number, e?: MouseEvent) => {
@@ -107,12 +109,12 @@ const Dashboard: React.FC = () => {
           const ax = err as AxiosError<{ error?: string }>;
           console.warn('Failed to toggle pin:', err);
           toast.error(
-            ax.response?.data?.error || 'Не вдалося змінити закріплення розмови'
+            ax.response?.data?.error || t('pages.dashboard.pinToggleFailed')
           );
         },
       });
     },
-    [togglePinMutation]
+    [togglePinMutation, t]
   );
 
   const confirmDelete = async () => {
@@ -126,7 +128,7 @@ const Dashboard: React.FC = () => {
     } catch (error) {
       console.error('Failed to delete conversation:', error);
       const ax = error as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Не вдалося видалити розмову');
+      toast.error(ax.response?.data?.error || t('pages.dashboard.deleteFailed'));
     } finally {
       setDeleteTarget(null);
     }
@@ -144,17 +146,17 @@ const Dashboard: React.FC = () => {
   const saveRename = useCallback(
     async (convId: string | number, e?: FormEvent | MouseEvent) => {
     e?.stopPropagation();
-    const title = renameTitle.trim() || 'Новий чат';
+    const title = renameTitle.trim() || t('pages.dashboard.defaultChatTitle');
     try {
       await renameConversation.mutateAsync({ id: convId, title });
       setRenamingId(null);
-      toast.success('Назву оновлено');
+      toast.success(t('pages.dashboard.renameSuccess'));
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Не вдалося перейменувати');
+      toast.error(ax.response?.data?.error || t('pages.dashboard.renameFailed'));
     }
   },
-    [renameConversation, renameTitle]
+    [renameConversation, renameTitle, t]
   );
 
   const onNewMessage = useCallback(
@@ -207,9 +209,9 @@ const Dashboard: React.FC = () => {
 
       <ConfirmModal
         show={deleteTarget != null}
-        title="Видалення розмови"
-        message="Ви впевнені, що хочете видалити цю розмову?"
-        confirmLabel="Видалити"
+        title={t('pages.dashboard.deleteModalTitle')}
+        message={t('pages.dashboard.deleteModalBody')}
+        confirmLabel={t('pages.dashboard.deleteModalConfirm')}
         loading={deleteConversation.isPending}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Button, Form, ListGroup, Offcanvas, Spinner } from 'react-bootstrap';
 import { useConversationMemory } from '../../hooks/useConversationMemory';
+import { useI18n } from '../../i18n/I18nContext';
 
 type MemoryPanelProps = {
   show: boolean;
@@ -13,6 +14,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
   onHide,
   conversationId,
 }: MemoryPanelProps) {
+  const { t } = useI18n();
   const {
     summary,
     notes,
@@ -70,7 +72,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
       data-testid="memory-panel"
     >
       <Offcanvas.Header closeButton className="border-bottom border-secondary">
-        <Offcanvas.Title>🧠 Пам&apos;ять розмови</Offcanvas.Title>
+        <Offcanvas.Title>{t('chat.memory.title')}</Offcanvas.Title>
       </Offcanvas.Header>
       <Offcanvas.Body>
         {error && (
@@ -80,14 +82,14 @@ const MemoryPanel = React.memo(function MemoryPanel({
         )}
 
         <div className="d-flex align-items-center justify-content-between mb-2">
-          <h6 className="mb-0 text-uppercase text-muted small">Підсумок</h6>
+          <h6 className="mb-0 text-uppercase text-muted small">{t('chat.memory.summaryTitle')}</h6>
           <Button
             variant="outline-info"
             size="sm"
             onClick={() => void refreshSummary()}
             disabled={loading || mutating}
           >
-            Оновити зараз
+            {t('chat.memory.refreshNow')}
           </Button>
         </div>
         <Form.Control
@@ -95,13 +97,13 @@ const MemoryPanel = React.memo(function MemoryPanel({
           rows={5}
           readOnly
           value={summary || ''}
-          placeholder="Підсумок ще порожній"
-          aria-label="Підсумок розмови"
+          placeholder={t('chat.memory.summaryEmptyPlaceholder')}
+          aria-label={t('chat.memory.summaryAriaLabel')}
           className="bg-black text-light border-secondary mb-3"
           data-testid="memory-summary"
         />
 
-        <h6 className="mb-2 text-uppercase text-muted small">Нотатки</h6>
+        <h6 className="mb-2 text-uppercase text-muted small">{t('chat.memory.notesTitle')}</h6>
         <Form
           className="d-flex gap-2 mb-3"
           onSubmit={(e) => {
@@ -114,8 +116,8 @@ const MemoryPanel = React.memo(function MemoryPanel({
           <Form.Control
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}
-            placeholder="Нова нотатка"
-            aria-label="Нова нотатка"
+            placeholder={t('chat.memory.newNotePlaceholder')}
+            aria-label={t('chat.memory.newNoteAriaLabel')}
             className="bg-black text-light border-secondary"
             disabled={loading || mutating}
           />
@@ -124,16 +126,16 @@ const MemoryPanel = React.memo(function MemoryPanel({
             variant="primary"
             disabled={!newNote.trim() || loading || mutating}
           >
-            Додати
+            {t('chat.memory.addButton')}
           </Button>
         </Form>
 
         {loading ? (
-          <div className="text-center py-4" role="status" aria-label="Завантаження нотаток">
+          <div className="text-center py-4" role="status" aria-label={t('chat.memory.loadingNotes')}>
             <Spinner animation="border" size="sm" />
           </div>
         ) : sortedNotes.length === 0 ? (
-          <p className="text-muted small mb-0">Нотаток ще немає.</p>
+          <p className="text-muted small mb-0">{t('chat.memory.emptyNotes')}</p>
         ) : (
           <ListGroup variant="flush">
             {sortedNotes.map((note) => (
@@ -149,7 +151,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
                       rows={3}
                       value={editingText}
                       onChange={(e) => setEditingText(e.target.value)}
-                      aria-label="Редагувати нотатку"
+                      aria-label={t('chat.memory.editNoteAria')}
                       className="bg-black text-light border-secondary mb-2"
                     />
                     <div className="d-flex gap-2">
@@ -159,7 +161,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
                         onClick={() => void saveEdit()}
                         disabled={!editingText.trim() || mutating}
                       >
-                        Зберегти
+                        {t('chat.memory.save')}
                       </Button>
                       <Button
                         size="sm"
@@ -167,7 +169,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
                         onClick={() => setEditingId(null)}
                         disabled={mutating}
                       >
-                        Скасувати
+                        {t('chat.memory.cancel')}
                       </Button>
                     </div>
                   </>
@@ -181,7 +183,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
                         onClick={() => startEdit(note.id, note.content)}
                         disabled={mutating}
                       >
-                        Редагувати
+                        {t('chat.memory.edit')}
                       </Button>
                       <Button
                         size="sm"
@@ -189,7 +191,7 @@ const MemoryPanel = React.memo(function MemoryPanel({
                         onClick={() => void deleteNote(note.id)}
                         disabled={mutating}
                       >
-                        Видалити
+                        {t('chat.memory.delete')}
                       </Button>
                     </div>
                   </div>

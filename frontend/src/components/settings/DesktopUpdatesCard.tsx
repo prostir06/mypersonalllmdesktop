@@ -5,29 +5,35 @@ import React, { useCallback, useState } from 'react';
 import { Alert, Button, Spinner } from 'react-bootstrap';
 import { isElectronApp, type UpdateStatus } from '../../types/electron';
 import { useElectronUpdateStatus } from '../../hooks/useElectronDesktop';
+import { useI18n } from '../../i18n/I18nContext';
+import type { MessageKey } from '../../i18n/messages';
 
-function statusLabel(status: UpdateStatus): string {
+function statusLabel(
+  status: UpdateStatus,
+  t: (key: MessageKey, params?: Record<string, string | number>) => string
+): string {
   switch (status.state) {
     case 'idle':
-      return 'Оновлення не перевірялись';
+      return t('settingsUi.updates.idle');
     case 'checking':
-      return 'Перевірка оновлень…';
+      return t('settingsUi.updates.checking');
     case 'available':
-      return `Доступна версія ${status.version}`;
+      return t('settingsUi.updates.available', { version: status.version });
     case 'not-available':
-      return 'У вас остання версія';
+      return t('settingsUi.updates.upToDate');
     case 'downloading':
-      return `Завантаження… ${status.percent}%`;
+      return t('settingsUi.updates.downloading', { percent: status.percent });
     case 'downloaded':
-      return `Версія ${status.version} готова до встановлення`;
+      return t('settingsUi.updates.ready', { version: status.version });
     case 'error':
-      return `Помилка: ${status.message}`;
+      return t('settingsUi.updates.error', { message: status.message });
     default:
       return '';
   }
 }
 
 const DesktopUpdatesCard = () => {
+  const { t } = useI18n();
   const [status, setStatus] = useState<UpdateStatus>({ state: 'idle' });
   const [checking, setChecking] = useState(false);
 
@@ -46,12 +52,12 @@ const DesktopUpdatesCard = () => {
         message:
           err instanceof Error && err.message
             ? err.message
-            : 'Не вдалося перевірити оновлення',
+            : t('settingsUi.updates.checkFailed'),
       });
     } finally {
       setChecking(false);
     }
-  }, []);
+  }, [t]);
 
   const handleInstall = useCallback(async () => {
     try {
@@ -63,10 +69,10 @@ const DesktopUpdatesCard = () => {
         message:
           err instanceof Error && err.message
             ? err.message
-            : 'Не вдалося встановити оновлення',
+            : t('settingsUi.updates.installFailed'),
       });
     }
-  }, []);
+  }, [t]);
 
   if (!isElectronApp()) return null;
 
@@ -76,9 +82,9 @@ const DesktopUpdatesCard = () => {
         className="fw-semibold mb-3 text-muted text-uppercase"
         style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}
       >
-        Desktop — оновлення
+        {t('settingsUi.updates.title')}
       </h6>
-      <p className="text-muted small mb-3">{statusLabel(status)}</p>
+      <p className="text-muted small mb-3">{statusLabel(status, t)}</p>
 
       {status.state === 'error' && (
         <Alert variant="warning" className="py-2 small">
@@ -88,7 +94,7 @@ const DesktopUpdatesCard = () => {
 
       {status.state === 'downloaded' && (
         <Alert variant="success" className="py-2 small">
-          Оновлення завантажено. Перезапустіть застосунок, щоб встановити.
+          {t('settingsUi.updates.readyHint')}
         </Alert>
       )}
 
@@ -102,15 +108,15 @@ const DesktopUpdatesCard = () => {
           {checking || status.state === 'checking' ? (
             <>
               <Spinner size="sm" animation="border" className="me-2" />
-              Перевірка…
+              {t('settingsUi.updates.checkingBtn')}
             </>
           ) : (
-            'Перевірити оновлення'
+            t('settingsUi.updates.checkBtn')
           )}
         </Button>
         {status.state === 'downloaded' && (
           <Button variant="primary" size="sm" onClick={() => void handleInstall()}>
-            Перезапустити та встановити
+            {t('settingsUi.updates.installBtn')}
           </Button>
         )}
       </div>

@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import type { AxiosError } from 'axios';
 import { promptsAPI } from '../../services/api';
 import type { UserPrompt } from '../../types/api';
+import { useI18n } from '../../i18n/I18nContext';
 
 type Props = {
   show: boolean;
@@ -18,6 +19,7 @@ export default function PromptMineTab({
   onHide,
   onPromptsChanged,
 }: Props) {
+  const { t } = useI18n();
   const [userPrompts, setUserPrompts] = useState<UserPrompt[]>([]);
   const [loading, setLoading] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -32,11 +34,11 @@ export default function PromptMineTab({
       setUserPrompts(Array.isArray(res.data) ? res.data : []);
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Не вдалося завантажити промпти');
+      toast.error(ax.response?.data?.error || t('docsPrompts.prompts.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!show) return;
@@ -50,7 +52,7 @@ export default function PromptMineTab({
       } catch (err: unknown) {
         if (cancelled) return;
         const ax = err as AxiosError<{ error?: string }>;
-        toast.error(ax.response?.data?.error || 'Не вдалося завантажити промпти');
+        toast.error(ax.response?.data?.error || t('docsPrompts.prompts.loadError'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -58,11 +60,11 @@ export default function PromptMineTab({
     return () => {
       cancelled = true;
     };
-  }, [show]);
+  }, [show, t]);
 
   const handleCreate = async () => {
     if (!newTitle.trim() || !newPrompt.trim()) {
-      toast.warn('Вкажіть назву та текст промпту');
+      toast.warn(t('docsPrompts.prompts.missingFieldsWarn'));
       return;
     }
     setSaving(true);
@@ -75,12 +77,12 @@ export default function PromptMineTab({
       setNewTitle('');
       setNewPrompt('');
       setPinNew(false);
-      toast.success('Промпт збережено');
+      toast.success(t('docsPrompts.prompts.savedSuccess'));
       await loadUserPrompts();
       onPromptsChanged?.();
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Помилка збереження');
+      toast.error(ax.response?.data?.error || t('docsPrompts.prompts.saveError'));
     } finally {
       setSaving(false);
     }
@@ -93,7 +95,7 @@ export default function PromptMineTab({
       onPromptsChanged?.();
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Помилка оновлення');
+      toast.error(ax.response?.data?.error || t('docsPrompts.prompts.updateError'));
     }
   };
 
@@ -102,23 +104,22 @@ export default function PromptMineTab({
       await promptsAPI.delete(id);
       await loadUserPrompts();
       onPromptsChanged?.();
-      toast.info('Промпт видалено');
+      toast.info(t('docsPrompts.prompts.deletedInfo'));
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Помилка видалення');
+      toast.error(ax.response?.data?.error || t('docsPrompts.prompts.deleteError'));
     }
   };
 
   return (
     <>
       <p className="text-muted small mb-3">
-        Збережені промпти. Закріплені (📌) додаються до кожного запиту як
-        контекст.
+        {t('docsPrompts.prompts.mineHint')}
       </p>
 
       <Card className="bg-dark text-light border-secondary p-3 mb-3">
         <Form.Group className="mb-2" controlId="prompt-title">
-          <Form.Label className="small">Назва</Form.Label>
+          <Form.Label className="small">{t('docsPrompts.prompts.nameLabel')}</Form.Label>
           <Form.Control
             size="sm"
             value={newTitle}
@@ -128,7 +129,7 @@ export default function PromptMineTab({
           />
         </Form.Group>
         <Form.Group className="mb-2" controlId="prompt-content">
-          <Form.Label className="small">Текст промпту</Form.Label>
+          <Form.Label className="small">{t('docsPrompts.prompts.textLabel')}</Form.Label>
           <Form.Control
             as="textarea"
             rows={3}
@@ -141,7 +142,7 @@ export default function PromptMineTab({
           <Form.Check
             type="checkbox"
             id="pin-new-prompt"
-            label="Закріпити для всіх чатів"
+            label={t('docsPrompts.prompts.pinAllChats')}
             checked={pinNew}
             onChange={(e) => setPinNew(e.target.checked)}
             className="small text-muted"
@@ -152,7 +153,7 @@ export default function PromptMineTab({
             disabled={saving}
             onClick={() => void handleCreate()}
           >
-            {saving ? 'Збереження...' : 'Зберегти'}
+            {saving ? t('docsPrompts.prompts.saving') : t('docsPrompts.prompts.save')}
           </Button>
         </div>
       </Card>
@@ -163,7 +164,7 @@ export default function PromptMineTab({
         </div>
       ) : userPrompts.length === 0 ? (
         <p className="text-muted small text-center py-3">
-          Ще немає збережених промптів
+          {t('docsPrompts.prompts.emptyMine')}
         </p>
       ) : (
         <Row className="g-2">
@@ -189,8 +190,8 @@ export default function PromptMineTab({
                     <Button
                       variant="outline-info"
                       size="sm"
-                      title="Встановити як системну роль"
-                      aria-label={`Встановити промпт "${p.title}" як системну роль`}
+                      title={t('docsPrompts.prompts.setRoleTitle')}
+                      aria-label={t('docsPrompts.prompts.setRoleAria', { title: p.title })}
                       onClick={async () => {
                         try {
                           await onSelectPrompt(p.prompt);
@@ -206,8 +207,12 @@ export default function PromptMineTab({
                     <Button
                       variant={p.is_pinned ? 'warning' : 'outline-secondary'}
                       size="sm"
-                      title={p.is_pinned ? 'Відкріпити' : 'Закріпити'}
-                      aria-label={p.is_pinned ? `Відкріпити промпт "${p.title}"` : `Закріпити промпт "${p.title}"`}
+                      title={p.is_pinned ? t('docsPrompts.prompts.unpin') : t('docsPrompts.prompts.pin')}
+                      aria-label={
+                        p.is_pinned
+                          ? t('docsPrompts.prompts.unpinAria', { title: p.title })
+                          : t('docsPrompts.prompts.pinAria', { title: p.title })
+                      }
                       onClick={() => void togglePin(p)}
                     >
                       <span aria-hidden="true">📌</span>
@@ -215,8 +220,8 @@ export default function PromptMineTab({
                     <Button
                       variant="outline-danger"
                       size="sm"
-                      title="Видалити"
-                      aria-label={`Видалити промпт "${p.title}"`}
+                      title={t('docsPrompts.prompts.deleteTitle')}
+                      aria-label={t('docsPrompts.prompts.deleteAria', { title: p.title })}
                       onClick={() => void handleDelete(p.id)}
                     >
                       <span aria-hidden="true">🗑</span>

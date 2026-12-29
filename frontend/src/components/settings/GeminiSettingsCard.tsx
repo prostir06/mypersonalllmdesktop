@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Card, Form, Button, Badge } from 'react-bootstrap';
+import { useI18n } from '../../i18n/I18nContext';
 
 export type GeminiSettingsCardProps = {
   hasKey: boolean;
@@ -14,6 +15,7 @@ export default function GeminiSettingsCard({
   onSaveKey,
   onClearKey,
 }: GeminiSettingsCardProps) {
+  const { t } = useI18n();
   const [keyInput, setKeyInput] = useState('');
 
   const handleSubmit = async (e?: React.SyntheticEvent) => {
@@ -46,12 +48,12 @@ export default function GeminiSettingsCard({
       <Card.Header className="d-flex justify-content-between align-items-center border-secondary">
         <h5 className="mb-0">✨ Google Gemini API Key</h5>
         <Badge bg={hasKey ? 'success' : 'warning'} className="text-dark">
-          {hasKey ? 'Ключ налаштовано' : 'Ключ не встановлено'}
+          {hasKey ? t('settingsUi.keys.geminiConfigured') : t('settingsUi.keys.geminiNotSet')}
         </Badge>
       </Card.Header>
       <Card.Body>
         <p className="text-muted small">
-          Отримайте безкоштовний API-ключ у{' '}
+          {t('settingsUi.keys.geminiHintPrefix')}
           <a
             href="https://aistudio.google.com/apikey"
             target="_blank"
@@ -60,15 +62,15 @@ export default function GeminiSettingsCard({
           >
             Google AI Studio
           </a>
-          . Ключ надійно шифрується на сервері.
+          {t('settingsUi.keys.geminiHintSuffix')}
         </p>
 
         <div>
           <Form.Group className="mb-3">
             <Form.Control
               type="password"
-              aria-label="Gemini API ключ"
-              placeholder="Введіть Gemini API ключ (AIzaSy...)"
+              aria-label={t('settingsUi.keys.geminiInputAria')}
+              placeholder={t('settingsUi.keys.geminiPlaceholder')}
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
               onKeyDown={(e) => {
@@ -88,7 +90,7 @@ export default function GeminiSettingsCard({
               disabled={saving || !keyInput.trim()}
               onClick={handleSubmit}
             >
-              {saving ? 'Збереження...' : 'Зберегти ключ'}
+              {saving ? t('settingsUi.keys.saving') : t('settingsUi.keys.saveKey')}
             </Button>
             {hasKey && (
               <Button
@@ -97,7 +99,7 @@ export default function GeminiSettingsCard({
                 disabled={saving}
                 onClick={() => void handleClear()}
               >
-                Видалити ключ
+                {t('settingsUi.keys.deleteKey')}
               </Button>
             )}
           </div>

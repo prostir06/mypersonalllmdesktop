@@ -5,6 +5,7 @@ import type { AxiosError } from 'axios';
 import { chatAPI } from '../../services/api';
 import { queryKeys } from '../../hooks/queryKeys';
 import type { ToolTraceEntry } from '../../types/api';
+import { useI18n } from '../../i18n/I18nContext';
 
 export interface ConfirmActionCardProps {
   toolTrace?: ToolTraceEntry;
@@ -21,6 +22,7 @@ export const ConfirmActionCard: React.FC<ConfirmActionCardProps> = ({
   conversationId,
   onResolved,
 }) => {
+  const { t } = useI18n();
   const item = toolTrace || entry;
   const targetActionId = actionId || item?.pendingActionId;
   const queryClient = useQueryClient();
@@ -73,8 +75,10 @@ export const ConfirmActionCard: React.FC<ConfirmActionCardProps> = ({
 
   if (!item && !targetActionId) return null;
 
-  const title = item?.title || 'Підтвердження дії';
-  const summary = item?.summary || (item?.tool ? `Запит на виконання: ${item.tool}` : '');
+  const title = item?.title || t('chat.tools.confirmDefaultTitle');
+  const summary =
+    item?.summary ||
+    (item?.tool ? t('chat.tools.confirmRequestPrefix', { tool: item.tool }) : '');
   const diff = item?.diff;
   const isPending = approveMutation.isPending || rejectMutation.isPending;
 
@@ -83,7 +87,7 @@ export const ConfirmActionCard: React.FC<ConfirmActionCardProps> = ({
       <div className="card mb-2 border-success bg-success bg-opacity-10 text-light p-2">
         <div className="d-flex align-items-center gap-2">
           <span>✅</span>
-          <span className="fw-semibold">Дію підтверджено</span>
+          <span className="fw-semibold">{t('chat.tools.actionApproved')}</span>
           {summary && <span className="text-muted small">({summary})</span>}
         </div>
       </div>
@@ -95,7 +99,7 @@ export const ConfirmActionCard: React.FC<ConfirmActionCardProps> = ({
       <div className="card mb-2 border-secondary bg-secondary bg-opacity-10 text-muted p-2">
         <div className="d-flex align-items-center gap-2">
           <span>❌</span>
-          <span className="fw-semibold">Дію відхилено</span>
+          <span className="fw-semibold">{t('chat.tools.actionRejected')}</span>
           {summary && <span className="small">({summary})</span>}
         </div>
       </div>
@@ -113,7 +117,7 @@ export const ConfirmActionCard: React.FC<ConfirmActionCardProps> = ({
           <span className="fw-bold text-warning">{title}</span>
         </div>
         <Badge bg="warning" text="dark">
-          Очікує підтвердження
+          {t('chat.tools.pendingConfirmation')}
         </Badge>
       </div>
 
@@ -122,13 +126,13 @@ export const ConfirmActionCard: React.FC<ConfirmActionCardProps> = ({
 
         {diff && Object.keys(diff).length > 0 && (
           <div className="mb-3">
-            <span className="small text-muted d-block mb-1">Зміни:</span>
+            <span className="small text-muted d-block mb-1">{t('chat.tools.changesTitle')}</span>
             <Table size="sm" bordered responsive className="mb-0" style={{ fontSize: '0.82rem' }}>
               <thead>
                 <tr>
-                  <th>Параметр</th>
-                  <th>Було</th>
-                  <th>Стане</th>
+                  <th>{t('chat.tools.colParam')}</th>
+                  <th>{t('chat.tools.colBefore')}</th>
+                  <th>{t('chat.tools.colAfter')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -154,7 +158,7 @@ export const ConfirmActionCard: React.FC<ConfirmActionCardProps> = ({
           const msg =
             ax?.response?.data?.error ||
             (actionError instanceof Error ? actionError.message : null) ||
-            'Помилка обробки дії';
+            t('chat.tools.actionError');
           return <div className="alert alert-danger py-1 px-2 mb-2 small">{msg}</div>;
         })()}
 
@@ -167,7 +171,7 @@ export const ConfirmActionCard: React.FC<ConfirmActionCardProps> = ({
             className="d-inline-flex align-items-center gap-1"
           >
             {approveMutation.isPending && <Spinner size="sm" animation="border" />}
-            <span>Підтвердити</span>
+            <span>{t('chat.tools.approve')}</span>
           </Button>
 
           <Button
@@ -178,7 +182,7 @@ export const ConfirmActionCard: React.FC<ConfirmActionCardProps> = ({
             className="d-inline-flex align-items-center gap-1"
           >
             {rejectMutation.isPending && <Spinner size="sm" animation="border" />}
-            <span>Відхилити</span>
+            <span>{t('chat.tools.reject')}</span>
           </Button>
         </div>
       </div>

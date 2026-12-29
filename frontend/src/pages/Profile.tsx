@@ -8,9 +8,11 @@ import type { AxiosError } from 'axios';
 import { usersAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { gravatarUrl } from '../utils/gravatar';
+import { useI18n } from '../i18n/I18nContext';
 
 const Profile: React.FC = () => {
   const { setUser, logout } = useAuth();
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [savedEmail, setSavedEmail] = useState('');
@@ -37,7 +39,7 @@ const Profile: React.FC = () => {
       } catch (err) {
         if (cancelled) return;
         console.error('Profile load error:', err);
-        setError('Не вдалося завантажити профіль');
+        setError(t('pages.profile.loadError'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -45,7 +47,7 @@ const Profile: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [setUser]);
+  }, [setUser, t]);
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
@@ -62,10 +64,10 @@ const Profile: React.FC = () => {
       setUser(response.data);
       setSavedEmail(response.data.email || email);
       setEmailPassword('');
-      toast.success('Профіль оновлено! 👤');
+      toast.success(t('pages.profile.updateSuccess'));
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
-      const msg = ax.response?.data?.error || 'Помилка при збереженні';
+      const msg = ax.response?.data?.error || t('pages.profile.saveError');
       setError(msg);
       toast.error(msg);
     } finally {
@@ -82,11 +84,11 @@ const Profile: React.FC = () => {
         currentPassword: passwordCurrent,
         newPassword: nextPassword,
       });
-      toast.success('Пароль змінено. Увійдіть знову.');
+      toast.success(t('pages.profile.passwordChanged'));
       await logout();
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
-      const msg = ax.response?.data?.error || 'Не вдалося змінити пароль';
+      const msg = ax.response?.data?.error || t('pages.profile.passwordError');
       setError(msg);
       toast.error(msg);
     } finally {
@@ -102,14 +104,14 @@ const Profile: React.FC = () => {
     return (
       <Container className="py-5 text-center">
         <Spinner animation="border" variant="primary" />
-        <p className="text-muted mt-2">Завантаження профілю...</p>
+        <p className="text-muted mt-2">{t('pages.profile.loading')}</p>
       </Container>
     );
   }
 
   return (
     <Container className="py-4" style={{ maxWidth: 640 }}>
-      <h4 className="fw-bold mb-4">👤 Профіль користувача</h4>
+      <h4 className="fw-bold mb-4">{t('pages.profile.title')}</h4>
 
       {error && (
         <Alert variant="danger" dismissible onClose={() => setError('')} className="mb-3">
@@ -120,13 +122,13 @@ const Profile: React.FC = () => {
       <div className="glass-panel p-4 mb-3 text-center">
         <img
           src={avatarUrl}
-          alt="Аватар"
+          alt={t('pages.profile.avatarAlt')}
           className="mb-3"
           width={96}
           height={96}
           style={{ border: '3px solid rgba(99,102,241,0.4)' }}
         />
-        <h5 className="fw-bold mb-0">{name || 'Без імені'}</h5>
+        <h5 className="fw-bold mb-0">{name || t('pages.profile.noName')}</h5>
         <small className="text-muted">{email}</small>
       </div>
 
@@ -135,7 +137,7 @@ const Profile: React.FC = () => {
           className="fw-semibold mb-3 text-muted text-uppercase"
           style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}
         >
-          ✏️ Редагування профілю
+          {t('pages.profile.editSection')}
         </h6>
 
         <Form onSubmit={handleSave} className="d-flex flex-column gap-3">
@@ -143,7 +145,7 @@ const Profile: React.FC = () => {
             <Col md={6}>
               <Form.Group>
                 <Form.Label htmlFor="profile-name" className="small fw-semibold">
-                  Ім&apos;я
+                  {t('pages.profile.nameLabel')}
                 </Form.Label>
                 <Form.Control
                   id="profile-name"
@@ -161,7 +163,7 @@ const Profile: React.FC = () => {
             <Col md={6}>
               <Form.Group>
                 <Form.Label htmlFor="profile-email" className="small fw-semibold">
-                  Email
+                  {t('pages.profile.emailLabel')}
                 </Form.Label>
                 <Form.Control
                   id="profile-email"
@@ -178,7 +180,7 @@ const Profile: React.FC = () => {
           {email.trim().toLowerCase() !== savedEmail.trim().toLowerCase() && (
             <Form.Group>
               <Form.Label htmlFor="profile-current-password" className="small fw-semibold">
-                Поточний пароль
+                {t('pages.profile.currentPasswordLabel')}
               </Form.Label>
               <Form.Control
                 id="profile-current-password"
@@ -200,10 +202,10 @@ const Profile: React.FC = () => {
             >
               {savingProfile ? (
                 <>
-                  <Spinner size="sm" animation="border" /> Збереження...
+                  <Spinner size="sm" animation="border" /> {t('pages.profile.saving')}
                 </>
               ) : (
-                '💾 Зберегти профіль'
+                t('pages.profile.saveButton')
               )}
             </Button>
           </div>
@@ -211,30 +213,30 @@ const Profile: React.FC = () => {
       </div>
 
       <div className="glass-panel p-4 mt-3">
-        <h6 className="fw-semibold mb-3">Зміна пароля</h6>
+        <h6 className="fw-semibold mb-3">{t('pages.profile.changePasswordSection')}</h6>
         <Form onSubmit={handlePassword} className="d-flex flex-column gap-3">
           <Form.Control
             type="password"
-            aria-label="Поточний пароль для зміни"
+            aria-label={t('pages.profile.currentPasswordAria')}
             value={passwordCurrent}
             onChange={(e) => setPasswordCurrent(e.target.value)}
-            placeholder="Поточний пароль"
+            placeholder={t('pages.profile.currentPasswordPlaceholder')}
             autoComplete="current-password"
             className="bg-dark text-light border-secondary shadow-none"
             required
           />
           <Form.Control
             type="password"
-            aria-label="Новий пароль"
+            aria-label={t('pages.profile.newPasswordAria')}
             value={nextPassword}
             onChange={(e) => setNextPassword(e.target.value)}
-            placeholder="Новий пароль"
+            placeholder={t('pages.profile.newPasswordPlaceholder')}
             autoComplete="new-password"
             className="bg-dark text-light border-secondary shadow-none"
             required
           />
           <Button type="submit" variant="outline-light" disabled={savingPassword}>
-            {savingPassword ? 'Зміна пароля...' : 'Змінити пароль'}
+            {savingPassword ? t('pages.profile.changingPassword') : t('pages.profile.changePasswordButton')}
           </Button>
         </Form>
       </div>

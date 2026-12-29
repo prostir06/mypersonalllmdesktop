@@ -9,6 +9,10 @@ import type {
   ToolTraceEntry,
 } from '../types/api';
 import { queryKeys } from './queryKeys';
+import { translateCurrent } from '../i18n/messages';
+
+const QUOTA_EXHAUSTED_RE = /\u041b\u0456\u043c\u0456\u0442 \u043d\u0430 \u0441\u044c\u043e\u0433\u043e\u0434\u043d\u0456 \u0432\u0438\u0447\u0435\u0440\u043f\u0430\u043d\u043e/;
+const EXCEEDS_LIMIT_RE = /\u043f\u0435\u0440\u0435\u0432\u0438\u0449\u0443\u0454 \u043b\u0456\u043c\u0456\u0442/;
 
 export type AttachedImage = {
   url: string;
@@ -87,8 +91,8 @@ export function buildChatRequestOptions(args: {
 
 export function mapChatError(rawMessage: string | undefined | null): string {
   const source = rawMessage || '';
-  if (source.includes('Ліміт на сьогодні вичерпано')) {
-    return 'Ліміт на сьогодні вичерпано — додайте власний ключ';
+  if (QUOTA_EXHAUSTED_RE.test(source)) {
+    return translateCurrent('hooksUi.stream.quotaExhausted');
   }
 
   const lowered = source.toLowerCase();
@@ -96,9 +100,9 @@ export function mapChatError(rawMessage: string | undefined | null): string {
   if (
     lowered.includes('too large') ||
     lowered.includes('413') ||
-    source.includes('перевищує ліміт')
+    EXCEEDS_LIMIT_RE.test(source)
   ) {
-    return 'Розмір файлу або зображення занадто великий. Будь ласка, оберіть менший файл.';
+    return translateCurrent('hooksUi.stream.payloadTooLarge');
   }
 
   if (
@@ -106,7 +110,7 @@ export function mapChatError(rawMessage: string | undefined | null): string {
     lowered.includes('unauthorized') ||
     lowered.includes('401')
   ) {
-    return 'Невірний або відсутній API ключ. Перевірте Налаштування AI.';
+    return translateCurrent('hooksUi.stream.invalidApiKey');
   }
 
   if (
@@ -115,21 +119,21 @@ export function mapChatError(rawMessage: string | undefined | null): string {
     lowered.includes('econn') ||
     lowered.includes('fetch failed')
   ) {
-    return 'Проблема з мережею або таймаутом. Спробуйте ще раз.';
+    return translateCurrent('hooksUi.stream.networkTimeout');
   }
 
   if (
     lowered.includes('model') &&
     (lowered.includes('not found') || lowered.includes('unavailable'))
   ) {
-    return 'Обрана модель недоступна. Змініть модель у Налаштуваннях AI.';
+    return translateCurrent('hooksUi.stream.modelUnavailable');
   }
 
   if (/[\u0400-\u04FF]/.test(source) && source.length < 200) {
     return source;
   }
 
-  return 'Не вдалося отримати відповідь від AI. Спробуйте ще раз.';
+  return translateCurrent('hooksUi.stream.genericError');
 }
 
 export function handleTokenUsageEvent(

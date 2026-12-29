@@ -1,5 +1,25 @@
-import type { Locale } from './locales';
+import { DEFAULT_LOCALE, isLocale, LOCALE_STORAGE_KEY, type Locale } from './locales';
 import { toolbarMessages, type ToolbarMessages } from './toolbarMessages';
+import { pagesMessages, type PagesMessages } from './domains/pagesMessages';
+import { chatMessages, type ChatMessages } from './domains/chatMessages';
+import {
+  docsPromptsMessages,
+  type DocsPromptsMessages,
+} from './domains/docsPromptsMessages';
+import {
+  settingsMessages,
+  type SettingsMessages,
+} from './domains/settingsMessages';
+import {
+  guideMessages,
+  type GuideAdminMessages,
+} from './domains/guideMessages';
+import {
+  hooksMessages,
+  type HooksUtilsMessages,
+} from './domains/hooksMessages';
+
+export type TranslateParams = Record<string, string | number>;
 
 export interface Messages {
   nav: {
@@ -88,6 +108,12 @@ export interface Messages {
     chatFallback: string;
   };
   toolbar: ToolbarMessages;
+  pages: PagesMessages;
+  chat: ChatMessages;
+  docsPrompts: DocsPromptsMessages;
+  settingsUi: SettingsMessages;
+  guideUi: GuideAdminMessages;
+  hooksUi: HooksUtilsMessages;
   tour: {
     sidebarSearchTitle: string;
     sidebarSearchContent: string;
@@ -192,6 +218,12 @@ export const messages: Record<Locale, Messages> = {
       chatFallback: 'Чат #{id}',
     },
     toolbar: toolbarMessages.uk,
+    pages: pagesMessages.uk,
+    chat: chatMessages.uk,
+    docsPrompts: docsPromptsMessages.uk,
+    settingsUi: settingsMessages.uk,
+    guideUi: guideMessages.uk,
+    hooksUi: hooksMessages.uk,
     tour: {
       sidebarSearchTitle: 'Керування розмовами та пошук',
       sidebarSearchContent:
@@ -300,6 +332,12 @@ export const messages: Record<Locale, Messages> = {
       chatFallback: 'Chat #{id}',
     },
     toolbar: toolbarMessages.en,
+    pages: pagesMessages.en,
+    chat: chatMessages.en,
+    docsPrompts: docsPromptsMessages.en,
+    settingsUi: settingsMessages.en,
+    guideUi: guideMessages.en,
+    hooksUi: hooksMessages.en,
     tour: {
       sidebarSearchTitle: 'Conversations and search',
       sidebarSearchContent:
@@ -331,12 +369,38 @@ type LeafPaths<T, P extends string = ''> = T extends string
 
 export type MessageKey = LeafPaths<Messages>;
 
-export function translate(locale: Locale, key: string): string {
+export function translate(
+  locale: Locale,
+  key: string,
+  params?: TranslateParams
+): string {
   const value = key.split('.').reduce<unknown>((node, part) => {
     if (node && typeof node === 'object' && part in node) {
       return (node as Record<string, unknown>)[part];
     }
     return undefined;
   }, messages[locale]);
-  return typeof value === 'string' ? value : key;
+  if (typeof value !== 'string') return key;
+  if (!params) return value;
+  return value.replace(/\{([a-zA-Z0-9_]+)\}/g, (full, name: string) =>
+    Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : full
+  );
+}
+
+export function getCurrentLocale(): Locale {
+  if (typeof document !== 'undefined') {
+    const docLang = document.documentElement?.lang;
+    if (isLocale(docLang)) return docLang;
+  }
+  try {
+    const raw = localStorage.getItem(LOCALE_STORAGE_KEY);
+    if (isLocale(raw)) return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_LOCALE;
+}
+
+export function translateCurrent(key: MessageKey, params?: TranslateParams): string {
+  return translate(getCurrentLocale(), key, params);
 }

@@ -6,6 +6,7 @@ import { Modal, Button, ListGroup, Spinner } from 'react-bootstrap';
 import type { DocumentRecord } from '../../types/api';
 import RagModeBadge from './documentModal/RagModeBadge';
 import DocumentListItem from './documentModal/DocumentListItem';
+import { useI18n } from '../../i18n/I18nContext';
 
 export type DocumentModalProps = {
   show: boolean;
@@ -54,27 +55,23 @@ const DocumentModal = React.memo(function DocumentModal({
   onOpenDocInArtifact,
   openingDocId,
 }: DocumentModalProps) {
+  const { t } = useI18n();
   return (
     <Modal show={show} onHide={onHide} centered className="glass-modal">
       <Modal.Header closeButton className="border-secondary bg-dark text-light">
         <Modal.Title className="fs-5 fw-bold">
-          📎 Менеджер RAG документів
+          {t('docsPrompts.docs.modalTitle')}
           <RagModeBadge ragEmbeddingMode={ragEmbeddingMode} />
         </Modal.Title>
       </Modal.Header>
       <Modal.Body className="bg-dark text-light">
         <p className="text-muted small">
-          Завантажте PDF, DOCX, XLSX або TXT файли. Обрані документи додаватимуть свій
-          вміст до контексту AI.
+          {t('docsPrompts.docs.introText')}
           {ragEmbeddingMode === 'fallback' && (
-            <>
-              {' '}
-              Семантичний пошук недоступний — увімкніть Ollama (провайдер) або
-              додайте OpenAI key.
-            </>
+            <> {t('docsPrompts.docs.ragFallbackWarn')}</>
           )}
           {ragEmbeddingMode === 'ollama' && (
-            <> Embeddings через Ollama (nomic-embed-text).</>
+            <> {t('docsPrompts.docs.ragOllamaOk')}</>
           )}
         </p>
 
@@ -97,20 +94,20 @@ const DocumentModal = React.memo(function DocumentModal({
             {uploadingDoc ? (
               <span className="d-inline-flex align-items-center gap-2">
                 <Spinner size="sm" animation="border" />
-                Завантаження…
+                {t('docsPrompts.docs.uploading')}
               </span>
             ) : (
-              '➕ Завантажити новий файл (PDF/DOCX/XLSX/TXT)'
+              t('docsPrompts.docs.uploadButton')
             )}
           </Button>
         </div>
 
         <h6 className="fw-semibold small text-muted text-uppercase mb-2">
-          Ваші завантажені файли:
+          {t('docsPrompts.docs.uploadedFilesTitle')}
         </h6>
         {userDocuments.length === 0 ? (
           <p className="text-muted small text-center my-3">
-            Файлів ще не завантажено.
+            {t('docsPrompts.docs.noFiles')}
           </p>
         ) : (
           <ListGroup variant="flush">
@@ -143,7 +140,7 @@ const DocumentModal = React.memo(function DocumentModal({
               {loadingMore ? (
                 <Spinner size="sm" animation="border" />
               ) : (
-                'Показати ще'
+                t('docsPrompts.docs.showMore')
               )}
             </Button>
           </div>
@@ -156,7 +153,7 @@ const DocumentModal = React.memo(function DocumentModal({
           onClick={onHide}
           disabled={uploadingDoc}
         >
-          Готово
+          {t('docsPrompts.docs.done')}
         </Button>
       </Modal.Footer>
     </Modal>

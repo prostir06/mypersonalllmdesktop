@@ -8,6 +8,7 @@ import type { Artifact } from '../../types/api';
 import VirtualFrame from '../VirtualFrame';
 import MessageItem, { type ChatMessageView } from './MessageItem';
 import StreamingMarkdown from './StreamingMarkdown';
+import { useI18n } from '../../i18n/I18nContext';
 
 export type MessageListProps = {
   messages: ChatMessageView[];
@@ -23,12 +24,13 @@ export type MessageListProps = {
 };
 
 function StreamingBubble({ text }: { text: string }) {
+  const { t } = useI18n();
   return (
     <div className="message-bubble assistant" role="status" aria-live="polite">
       <div className="message-header">
-        <span>🤖 Assistant</span>
+        <span>{t('chat.message.assistantLabel')}</span>
         <Badge bg="primary" className="ms-2">
-          генерація...
+          {t('chat.message.streamingEllipsis')}
         </Badge>
       </div>
       <div className="markdown-content">
@@ -58,6 +60,7 @@ const MessageList = React.memo(function MessageList({
   onSwitchBranch,
   onOpenArtifact,
 }: MessageListProps) {
+  const { t } = useI18n();
   const listContext = useMemo<MessageListContext>(
     () => ({ streaming, streamedText }),
     [streaming, streamedText]
@@ -72,7 +75,7 @@ const MessageList = React.memo(function MessageList({
       >
         <div className="text-center py-5">
           <Spinner animation="border" variant="primary" />
-          <p className="text-muted mt-2">Завантаження розмови...</p>
+          <p className="text-muted mt-2">{t('chat.message.loadingConversation')}</p>
         </div>
       </div>
     );
@@ -82,11 +85,8 @@ const MessageList = React.memo(function MessageList({
     return (
       <div className="messages-list flex-grow-1 mb-3 d-flex align-items-center justify-content-center">
         <div className="text-center py-5 text-muted">
-          <h4>👋 Ласкаво просимо!</h4>
-          <p>
-            Введіть запитання нижче, оберіть модель або додайте документи, щоб
-            розпочати діалог.
-          </p>
+          <h4>{t('chat.message.welcomeTitle')}</h4>
+          <p>{t('chat.message.welcomeBody')}</p>
         </div>
       </div>
     );

@@ -7,6 +7,7 @@ import { isSessionExpiredError } from '../services/api/authRefresh';
 import { isAbortError, isSseStreamError } from '../services/sseParse';
 import type { Message, ToolTraceEntry } from '../types/api';
 import { queryKeys } from './queryKeys';
+import { translateCurrent } from '../i18n/messages';
 import {
   appendOrReplaceAssistant,
   buildFallbackAssistantMessage,
@@ -104,7 +105,7 @@ export async function handleChatStreamError({
     if (mountedRef.current) {
       setMessages((prev) => applyAbortMessages(prev));
       setStreamedText('');
-      toast.info('Генерацію зупинено');
+      toast.info(translateCurrent('hooksUi.stream.generationStopped'));
     }
     return false;
   }

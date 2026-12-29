@@ -1,5 +1,6 @@
 import { Button } from 'react-bootstrap';
 import type { Artifact } from '../../types/api';
+import { useI18n } from '../../i18n/I18nContext';
 
 export interface ArtifactHeaderActionsProps {
   artifactType: Artifact['type'];
@@ -30,18 +31,19 @@ export default function ArtifactHeaderActions({
   onToggleFullscreen,
   onClose,
 }: ArtifactHeaderActionsProps) {
+  const { t } = useI18n();
   return (
     <div className="d-flex align-items-center gap-1">
       <Button
         variant="outline-light"
         size="sm"
         onClick={onCopy}
-        aria-label="Копіювати"
-        title="Копіювати код"
+        aria-label={t('chat.artifact.copy')}
+        title={t('chat.artifact.copyCode')}
         className="d-inline-flex align-items-center gap-1 py-1 px-2"
       >
         <span aria-hidden="true">📋</span>
-        <span className="d-none d-md-inline">Копіювати</span>
+        <span className="d-none d-md-inline">{t('chat.artifact.copy')}</span>
       </Button>
 
       {artifactType === 'docx' ? (
@@ -50,13 +52,13 @@ export default function ArtifactHeaderActions({
           size="sm"
           onClick={onExportDocx}
           disabled={exportingDocx}
-          aria-label="Завантажити документ у форматі Word (.docx)"
-          title="Завантажити документ у форматі Word (.docx)"
+          aria-label={t('chat.artifact.downloadDocxLabel')}
+          title={t('chat.artifact.downloadDocxLabel')}
           className="d-inline-flex align-items-center gap-1 py-1 px-2"
         >
           <span aria-hidden="true">⬇️</span>
           <span className="d-none d-md-inline">
-            {exportingDocx ? 'Експорт...' : '.docx'}
+            {exportingDocx ? t('chat.artifact.exporting') : '.docx'}
           </span>
         </Button>
       ) : artifactType === 'mermaid' ? (
@@ -66,8 +68,8 @@ export default function ArtifactHeaderActions({
             size="sm"
             onClick={onExportMermaidSvg}
             disabled={!hasMermaidSvg}
-            aria-label="Експорт діаграми у SVG"
-            title="Завантажити діаграму (.svg)"
+            aria-label={t('chat.artifact.exportSvgLabel')}
+            title={t('chat.artifact.exportSvgTitle')}
             className="d-inline-flex align-items-center gap-1 py-1 px-2"
           >
             <span aria-hidden="true">⬇️</span>
@@ -78,13 +80,13 @@ export default function ArtifactHeaderActions({
             size="sm"
             onClick={onExportMermaidPng}
             disabled={!hasMermaidSvg || exportingPng}
-            aria-label="Експорт діаграми у PNG"
-            title="Завантажити діаграму (.png)"
+            aria-label={t('chat.artifact.exportPngLabel')}
+            title={t('chat.artifact.exportPngTitle')}
             className="d-inline-flex align-items-center gap-1 py-1 px-2"
           >
             <span aria-hidden="true">🖼️</span>
             <span className="d-none d-md-inline">
-              {exportingPng ? 'Експорт...' : '.png'}
+              {exportingPng ? t('chat.artifact.exporting') : '.png'}
             </span>
           </Button>
         </>
@@ -94,12 +96,12 @@ export default function ArtifactHeaderActions({
             variant="outline-light"
             size="sm"
             onClick={onDownload}
-            aria-label="Завантажити"
-            title="Завантажити файл"
+            aria-label={t('chat.artifact.download')}
+            title={t('chat.artifact.downloadFile')}
             className="d-inline-flex align-items-center gap-1 py-1 px-2"
           >
             <span aria-hidden="true">⬇️</span>
-            <span className="d-none d-md-inline">Завантажити</span>
+            <span className="d-none d-md-inline">{t('chat.artifact.download')}</span>
           </Button>
 
           {artifactType === 'html' && (
@@ -108,13 +110,13 @@ export default function ArtifactHeaderActions({
               size="sm"
               onClick={onExportDocx}
               disabled={exportingDocx}
-              aria-label="Експорт у Word (.docx)"
-              title="Експорт у Word (.docx)"
+              aria-label={t('chat.artifact.exportDocx')}
+              title={t('chat.artifact.exportDocx')}
               className="d-inline-flex align-items-center gap-1 py-1 px-2"
             >
               <span aria-hidden="true">📄</span>
               <span className="d-none d-md-inline">
-                {exportingDocx ? 'Експорт...' : '.docx'}
+                {exportingDocx ? t('chat.artifact.exporting') : '.docx'}
               </span>
             </Button>
           )}
@@ -125,13 +127,13 @@ export default function ArtifactHeaderActions({
         variant="outline-light"
         size="sm"
         onClick={onToggleFullscreen}
-        aria-label={isFullscreen ? 'Згорнути' : 'На весь екран'}
-        title={isFullscreen ? 'Згорнути' : 'На весь екран'}
+        aria-label={isFullscreen ? t('chat.artifact.collapse') : t('chat.artifact.fullscreen')}
+        title={isFullscreen ? t('chat.artifact.collapse') : t('chat.artifact.fullscreen')}
         className="d-inline-flex align-items-center gap-1 py-1 px-2"
       >
         <span aria-hidden="true">{isFullscreen ? '🗗' : '⛶'}</span>
         <span className="d-none d-md-inline">
-          {isFullscreen ? 'Згорнути' : 'На весь екран'}
+          {isFullscreen ? t('chat.artifact.collapse') : t('chat.artifact.fullscreen')}
         </span>
       </Button>
 
@@ -139,8 +141,8 @@ export default function ArtifactHeaderActions({
         variant="outline-secondary"
         size="sm"
         onClick={onClose}
-        aria-label="Закрити"
-        title="Закрити"
+        aria-label={t('chat.artifact.close')}
+        title={t('chat.artifact.close')}
         className="py-1 px-2"
       >
         <span aria-hidden="true">✕</span>

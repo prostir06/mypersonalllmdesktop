@@ -9,6 +9,7 @@ import {
 } from './useModels';
 import type { ModelRecord } from '../types/api';
 import { parseFiniteInt, parseFiniteNumber } from '../utils/parseFiniteNumber';
+import { translateCurrent } from '../i18n/messages';
 
 export type CatalogForm = {
   name: string;
@@ -72,7 +73,7 @@ export function useModelCatalog() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.modelId.trim()) {
-      toast.error('Назва та model_id обовʼязкові');
+      toast.error(translateCurrent('hooksUi.models.nameRequired'));
       return;
     }
 
@@ -88,7 +89,7 @@ export function useModelCatalog() {
             provider: form.provider,
           },
         });
-        toast.success('Модель оновлено');
+        toast.success(translateCurrent('hooksUi.models.updated'));
       } else {
         await createMutation.mutateAsync({
           name: form.name.trim(),
@@ -98,12 +99,12 @@ export function useModelCatalog() {
           maxTokens: form.maxTokens,
           provider: form.provider,
         });
-        toast.success('Модель додано');
+        toast.success(translateCurrent('hooksUi.models.added'));
       }
       resetForm();
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Не вдалося зберегти модель');
+      toast.error(ax.response?.data?.error || translateCurrent('hooksUi.models.saveError'));
     }
   };
 
@@ -115,11 +116,11 @@ export function useModelCatalog() {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      toast.info('Модель видалено');
+      toast.info(translateCurrent('hooksUi.models.deleted'));
       if (editingId === deleteTarget.id) resetForm();
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Не вдалося видалити модель');
+      toast.error(ax.response?.data?.error || translateCurrent('hooksUi.models.deleteError'));
     } finally {
       setDeleteTarget(null);
     }

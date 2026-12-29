@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Row, Col, Badge } from 'react-bootstrap';
-import { PRESET_PROMPTS } from './promptPresets';
+import { getPromptPresets } from './promptPresets';
+import { useI18n } from '../../i18n/I18nContext';
 
 type Props = {
   onSelectPrompt: (promptText: string) => Promise<void>;
@@ -8,15 +9,17 @@ type Props = {
 };
 
 export default function PromptPresetsTab({ onSelectPrompt, onHide }: Props) {
+  const { locale, t } = useI18n();
   const [applyingId, setApplyingId] = useState<string | null>(null);
+  const presets = getPromptPresets(locale);
 
   return (
     <>
       <p className="text-muted small mb-3">
-        Оберіть роль — вона стане системною інструкцією для діалогу.
+        {t('docsPrompts.prompts.presetsHint')}
       </p>
       <Row className="g-3">
-        {PRESET_PROMPTS.map((item) => (
+        {presets.map((item) => (
           <Col md={6} key={item.id}>
             <button
               type="button"

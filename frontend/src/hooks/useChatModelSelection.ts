@@ -13,6 +13,7 @@ import {
 } from '../utils/catalogModelOptions';
 import type { ModelRecord, UserSettings } from '../types/api';
 import { parseFiniteInt, parseFiniteNumber } from '../utils/parseFiniteNumber';
+import { translateCurrent } from '../i18n/messages';
 
 type UseChatModelSelectionArgs = {
   settings?: UserSettings;
@@ -41,7 +42,12 @@ export function useChatModelSelection({
         : catalogOptions;
     if (selectedModel && !list.some((m) => m.value === selectedModel)) {
       list = [
-        { value: selectedModel, label: `${selectedModel} (Обрана)` },
+        {
+          value: selectedModel,
+          label: translateCurrent('hooksUi.models.selectedSuffix', {
+            name: selectedModel,
+          }),
+        },
         ...list,
       ];
     }
@@ -89,7 +95,9 @@ export function useChatModelSelection({
           : response.data?.models || [];
         const fetched: ModelOption[] = raw.map((m) => ({
           value: String(m.id || m.name || ''),
-          label: `${m.name || m.id} (Локальна)`,
+          label: translateCurrent('hooksUi.models.localSuffix', {
+            name: String(m.name || m.id || ''),
+          }),
           supports_vision: m.supports_vision,
           supports_tools: m.supports_tools,
         }));

@@ -16,6 +16,7 @@ import { useSystemKnowledge } from '../hooks/useSystemKnowledge';
 import { copyTextWithToast } from '../utils/clipboard';
 import { useGuideModal } from '../context/GuideModalContext';
 import { ChatSessionProvider } from '../context/ChatSessionContext';
+import { useI18n } from '../i18n/I18nContext';
 import type { Artifact, Message, AdvisoryTip, DocumentRecord } from '../types/api';
 import ChatControls from './chat/ChatControls';
 import MessageList from './chat/MessageList';
@@ -37,6 +38,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
   conversationId,
   onNewMessage,
 }) => {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [inputMessage, setInputMessage] = useState('');
   const [activeArtifact, setActiveArtifact] = useState<Artifact | null>(null);
@@ -99,13 +101,13 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
         const msg =
           ax?.response?.data?.error ||
           ax?.message ||
-          'Не вдалося завантажити вміст документа';
+          t('chat.box.docLoadFailed');
         toast.error(msg);
       } finally {
         setOpeningDocId(null);
       }
     },
-    [setShowDocModal]
+    [setShowDocModal, t]
   );
 
   const attachments = useChatAttachments();
@@ -201,9 +203,12 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
     webSearchEnabled,
   ]);
 
-  const copyMessage = useCallback((text: string) => {
-    copyTextWithToast(text, 'Скопійовано! 📋');
-  }, []);
+  const copyMessage = useCallback(
+    (text: string) => {
+      copyTextWithToast(text, t('chat.box.copied'));
+    },
+    [t]
+  );
 
   const handleRegenerate = useCallback(
     async (assistantIdx: number) => {
@@ -217,7 +222,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
         }
       }
       if (!userMsg?.id) {
-        toast.warn('Неможливо перегенерувати — оновіть історію чату');
+        toast.warn(t('chat.box.regenerateWait'));
         return;
       }
       const regenOpts = {
@@ -226,7 +231,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
       };
       await regenerateMessage(userMsg, assistantIdx, setMessages, regenOpts);
     },
-    [messages, regenerateMessage, setMessages, webSearchEnabled, toolsEnabled]
+    [messages, regenerateMessage, setMessages, webSearchEnabled, toolsEnabled, t]
   );
 
   const handleSwitchBranch = useCallback(
@@ -263,7 +268,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
     }
     const userContent =
       inputMessage.trim() ||
-      'Проаналізуй вкладені файли та відповідай на основі їхнього вмісту.';
+      t('chat.box.analyzeFilesPrompt');
     lastUserContentRef.current = userContent;
     setHasLastUserContent(true);
     setInputMessage('');
@@ -318,7 +323,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
                   }
                 }}
               >
-                Повторити
+                {t('chat.box.retry')}
               </button>
             )}
             <button
@@ -326,7 +331,7 @@ const ChatBoxOptimized: React.FC<ChatBoxOptimizedProps> = ({
               className="btn btn-sm btn-outline-danger"
               onClick={() => navigate('/settings')}
             >
-              Перевірити налаштування
+              {t('chat.box.checkSettings')}
             </button>
           </div>
         </Alert>

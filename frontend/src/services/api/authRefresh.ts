@@ -6,16 +6,14 @@ import {
   setAccessToken,
   subscribeAccessToken,
 } from '../authToken';
+import { translateCurrent } from '../../i18n/messages';
 
 export const API_URL = import.meta.env.VITE_API_URL || '/api';
-
-const SESSION_EXPIRED_MESSAGE =
-  'Сесія закінчилася. Будь ласка, увійдіть знову.';
 
 /** Error raised when refresh fails for an interactive/non-silent request. */
 export class SessionExpiredError extends Error {
   constructor(
-    message: string = SESSION_EXPIRED_MESSAGE,
+    message: string = translateCurrent('hooksUi.auth.sessionExpired'),
     options?: { cause?: unknown }
   ) {
     super(message, options);
@@ -55,7 +53,7 @@ export function notifySessionExpired(): void {
   const onAuthPage = ['/login', '/register'].includes(window.location.pathname);
   if (!onAuthPage) {
     sessionExpiredNotified = true;
-    toast.warn(SESSION_EXPIRED_MESSAGE);
+    toast.warn(translateCurrent('hooksUi.auth.sessionExpired'));
     setTimeout(() => {
       window.location.href = '/login';
     }, 1500);

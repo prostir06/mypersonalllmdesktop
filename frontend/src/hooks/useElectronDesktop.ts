@@ -10,6 +10,7 @@ import {
   navigateToDeepLink,
   type UpdateStatus,
 } from '../types/electron';
+import { translateCurrent } from '../i18n/messages';
 
 export function useElectronShellListeners(): void {
   const navigate = useNavigate();
@@ -23,7 +24,7 @@ export function useElectronShellListeners(): void {
       }
     );
     const unsubCheckForUpdates = window.electron.onCheckForUpdates(() => {
-      toast.info('Перевіряємо оновлення…');
+      toast.info(translateCurrent('hooksUi.desktop.checkingUpdates'));
     });
 
     return () => {

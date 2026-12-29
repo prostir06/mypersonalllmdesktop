@@ -15,6 +15,7 @@ import { chatAPI } from '../services/api';
 import type { Message, RagSource, TokenUsage, ToolTraceEntry } from '../types/api';
 import { queryKeys } from './queryKeys';
 import { handleChatStreamError } from './chatStreamErrorHandler';
+import { translateCurrent } from '../i18n/messages';
 import {
   appendOrReplaceAssistant,
   buildChatRequestOptions,
@@ -216,7 +217,7 @@ export function useChatStream({
               onNewMessage
             );
             if (ragStatus === 'error') {
-              toast.warn('Контекст RAG тимчасово недоступний');
+              toast.warn(translateCurrent('hooksUi.stream.ragUnavailable'));
             }
           },
           controller.signal,

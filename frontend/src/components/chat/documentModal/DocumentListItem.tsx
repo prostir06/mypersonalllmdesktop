@@ -3,6 +3,7 @@ import { Button, Form, ListGroup, Spinner } from 'react-bootstrap';
 import type { DocumentRecord } from '../../../types/api';
 import { fileKindLabel } from './fileKindLabel';
 import ChunkPreview from './ChunkPreview';
+import { useI18n } from '../../../i18n/I18nContext';
 
 type Props = {
   doc: DocumentRecord;
@@ -33,6 +34,7 @@ export default function DocumentListItem({
   onOpenDocInArtifact,
   openingDocId,
 }: Props) {
+  const { t } = useI18n();
   const handleOpenArtifact = onOpenInArtifact || onOpenDocInArtifact;
   const status = doc.status || 'ready';
   const isReady = status === 'ready';
@@ -43,9 +45,9 @@ export default function DocumentListItem({
   const kind = fileKindLabel(doc);
   const statusLabel =
     status === 'pending'
-      ? 'індексація…'
+      ? t('docsPrompts.docs.statusIndexing')
       : isFailed
-        ? 'помилка індексації'
+        ? t('docsPrompts.docs.statusError')
         : null;
 
   return (
@@ -62,18 +64,18 @@ export default function DocumentListItem({
         {!isReady && (
           <div className="small mt-1" role="status">
             {status === 'pending'
-              ? 'Документ індексується — вибір недоступний до готовності.'
+              ? t('docsPrompts.docs.indexingHint')
               : isFailed
-                ? 'Індексація не вдалася — вибір недоступний. Можна повторити.'
+                ? t('docsPrompts.docs.errorHint')
                 : null}
           </div>
         )}
         <small className="text-muted" style={{ fontSize: '0.75rem' }}>
           {kind ? `${kind} | ` : ''}
           {statusLabel ? `${statusLabel} | ` : ''}
-          {doc.chunks_count ?? 0} фрагментів |{' '}
+          {t('docsPrompts.docs.chunksCount', { count: doc.chunks_count ?? 0 })}
           {((doc.file_size || 0) / 1024).toFixed(1)} KB
-          {isReady && doc.has_embeddings === false && ' | без embeddings'}
+          {isReady && doc.has_embeddings === false && t('docsPrompts.docs.noEmbeddingsSuffix')}
           {isReady && doc.embedding_provider && ` | ${doc.embedding_provider}`}
         </small>
         {isFailed && doc.failure_reason && (
@@ -89,12 +91,14 @@ export default function DocumentListItem({
             className="mt-2 me-2"
             disabled={uploadingDoc || isBusy || openingDocId === doc.id}
             onClick={() => handleOpenArtifact(doc)}
-            aria-label={`Відкрити документ ${doc.filename} в панелі артефактів`}
+            aria-label={t('docsPrompts.docs.openInArtifactsAria', {
+              filename: doc.filename ?? String(doc.id),
+            })}
           >
             {openingDocId === doc.id ? (
               <Spinner size="sm" animation="border" />
             ) : (
-              '📄 Відкрити в Артефактах'
+              t('docsPrompts.docs.openInArtifacts')
             )}
           </Button>
         )}
@@ -109,7 +113,7 @@ export default function DocumentListItem({
             {isReindexing ? (
               <Spinner size="sm" animation="border" />
             ) : (
-              'Переіндексувати'
+              t('docsPrompts.docs.reindex')
             )}
           </Button>
         )}
@@ -124,7 +128,7 @@ export default function DocumentListItem({
             {isRetrying ? (
               <Spinner size="sm" animation="border" />
             ) : (
-              'Повторити індексацію'
+              t('docsPrompts.docs.retryIndex')
             )}
           </Button>
         )}
@@ -135,7 +139,9 @@ export default function DocumentListItem({
         size="sm"
         disabled={uploadingDoc || isBusy}
         onClick={() => onDeleteDoc(doc.id)}
-        aria-label={`Видалити файл ${doc.filename}`}
+        aria-label={t('docsPrompts.docs.deleteFileAria', {
+          filename: doc.filename ?? String(doc.id),
+        })}
       >
         🗑
       </Button>

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Button, Form, Spinner, Table } from 'react-bootstrap';
 import type { AxiosError } from 'axios';
 import { adminAPI, type AdminUser, type InviteRow, type SpendRow } from '../../services/api/admin';
+import { useI18n } from '../../i18n/I18nContext';
 
 function errorText(err: unknown, fallback: string): string {
   const ax = err as AxiosError<{ error?: string }>;
@@ -9,6 +10,7 @@ function errorText(err: unknown, fallback: string): string {
 }
 
 const AdminTeamTab: React.FC = () => {
+  const { locale, t } = useI18n();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [day, setDay] = useState<SpendRow[]>([]);
   const [month, setMonth] = useState<SpendRow[]>([]);
@@ -35,7 +37,7 @@ const AdminTeamTab: React.FC = () => {
         setInvites(inviteRes.data.invites);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(errorText(err, 'Не вдалося завантажити команду'));
+        if (!cancelled) setError(errorText(err, t('guideUi.admin.loadFailed')));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -43,7 +45,7 @@ const AdminTeamTab: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const save = async (user: AdminUser) => {
     setSavingId(user.id);
@@ -55,7 +57,7 @@ const AdminTeamTab: React.FC = () => {
         sharedKeyDailyLimitUsd: user.sharedKeyDailyLimitUsd,
       });
     } catch (err: unknown) {
-      setError(errorText(err, 'Не вдалося зберегти'));
+      setError(errorText(err, t('guideUi.admin.saveFailed')));
     } finally {
       setSavingId(null);
     }
@@ -70,7 +72,7 @@ const AdminTeamTab: React.FC = () => {
       const listed = await adminAPI.listInvites();
       setInvites(listed.data.invites);
     } catch (err: unknown) {
-      setError(errorText(err, 'Не вдалося створити запрошення'));
+      setError(errorText(err, t('guideUi.admin.inviteFailed')));
     } finally {
       setCreatingInvite(false);
     }
@@ -83,20 +85,20 @@ const AdminTeamTab: React.FC = () => {
       {error && <Alert variant="danger">{error}</Alert>}
       {link && (
         <Alert variant="success">
-          Посилання показується один раз: <span className="user-select-all">{link}</span>
+          {t('guideUi.admin.inviteOnceHint')}<span className="user-select-all">{link}</span>
         </Alert>
       )}
 
       <div className="glass-panel p-4">
-        <h6 className="fw-semibold mb-3">Користувачі</h6>
+        <h6 className="fw-semibold mb-3">{t('guideUi.admin.usersTitle')}</h6>
         <Table responsive size="sm" className="mb-0 align-middle">
           <thead>
             <tr>
               <th>Email</th>
-              <th>Роль</th>
-              <th>Блок</th>
-              <th>Ліміт $/день</th>
-              <th scope="col"><span className="visually-hidden">Дії</span></th>
+              <th>{t('guideUi.admin.colRole')}</th>
+              <th>{t('guideUi.admin.colBlocked')}</th>
+              <th>{t('guideUi.admin.colDailyLimit')}</th>
+              <th scope="col"><span className="visually-hidden">{t('guideUi.admin.colActions')}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -105,7 +107,7 @@ const AdminTeamTab: React.FC = () => {
                 <td>{user.email}</td>
                 <td>
                   <Form.Select
-                    aria-label={`Роль ${user.email}`}
+                    aria-label={t('guideUi.admin.roleAria', { email: user.email })}
                     value={user.role}
                     onChange={(event) =>
                       setUsers((prev) =>
@@ -117,13 +119,13 @@ const AdminTeamTab: React.FC = () => {
                       )
                     }
                   >
-                    <option value="admin">адмін</option>
-                    <option value="member">учасник</option>
+                    <option value="admin">{t('guideUi.admin.roleAdmin')}</option>
+                    <option value="member">{t('guideUi.admin.roleMember')}</option>
                   </Form.Select>
                 </td>
                 <td>
                   <Form.Check
-                    aria-label={`Блок ${user.email}`}
+                    aria-label={t('guideUi.admin.blockAria', { email: user.email })}
                     checked={user.blocked}
                     onChange={(event) =>
                       setUsers((prev) =>
@@ -139,9 +141,9 @@ const AdminTeamTab: React.FC = () => {
                     type="number"
                     min={0}
                     step="0.01"
-                    aria-label={`Ліміт ${user.email}`}
+                    aria-label={t('guideUi.admin.limitAria', { email: user.email })}
                     value={user.sharedKeyDailyLimitUsd ?? ''}
-                    placeholder="за замовч."
+                    placeholder={t('guideUi.admin.limitDefaultPlaceholder')}
                     onChange={(event) => {
                       const raw = event.target.value.trim();
                       const parsed = Number(raw);
@@ -162,7 +164,7 @@ const AdminTeamTab: React.FC = () => {
                     disabled={savingId === user.id}
                     onClick={() => save(user)}
                   >
-                    Зберегти
+                    {t('guideUi.admin.save')}
                   </Button>
                 </td>
               </tr>
@@ -171,24 +173,28 @@ const AdminTeamTab: React.FC = () => {
         </Table>
       </div>
 
-      <SpendTable title="Витрата сьогодні (оцінка)" rows={day} />
-      <SpendTable title="Витрата цього місяця (оцінка)" rows={month} />
+      <SpendTable title={t('guideUi.admin.spendToday')} rows={day} />
+      <SpendTable title={t('guideUi.admin.spendMonth')} rows={month} />
 
       <div className="glass-panel p-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
-          <h6 className="fw-semibold mb-0">Запрошення</h6>
+          <h6 className="fw-semibold mb-0">{t('guideUi.admin.invitesTitle')}</h6>
           <Button size="sm" onClick={createInvite} disabled={creatingInvite}>
-            {creatingInvite ? 'Створення...' : 'Створити запрошення'}
+            {creatingInvite ? t('guideUi.admin.creatingInvite') : t('guideUi.admin.createInvite')}
           </Button>
         </div>
         {invites.length === 0 ? (
-          <p className="mb-0 small text-muted">Активних запрошень немає.</p>
+          <p className="mb-0 small text-muted">{t('guideUi.admin.noInvites')}</p>
         ) : (
           <ul className="mb-0 small text-muted">
             {invites.map((invite) => (
               <li key={invite.id}>
-                до {new Date(invite.expiresAt).toLocaleString('uk-UA')}
-                {invite.usedAt ? ' — використано' : ' — активне'}
+                {t('guideUi.admin.expiresPrefix', {
+                  date: new Date(invite.expiresAt).toLocaleString(
+                    locale === 'en' ? 'en-US' : 'uk-UA'
+                  ),
+                })}
+                {invite.usedAt ? t('guideUi.admin.inviteUsed') : t('guideUi.admin.inviteActive')}
               </li>
             ))}
           </ul>
@@ -199,17 +205,18 @@ const AdminTeamTab: React.FC = () => {
 };
 
 function SpendTable({ title, rows }: { title: string; rows: SpendRow[] }) {
+  const { t } = useI18n();
   return (
     <div className="glass-panel p-4">
       <h6 className="fw-semibold mb-3">{title}</h6>
       {rows.length === 0 ? (
-        <p className="small text-muted mb-0">Немає записів.</p>
+        <p className="small text-muted mb-0">{t('guideUi.admin.noRecords')}</p>
       ) : (
         <Table responsive size="sm" className="mb-0">
           <thead>
             <tr>
               <th>Email</th>
-              <th>Модель</th>
+              <th>{t('guideUi.admin.colModel')}</th>
               <th>$</th>
             </tr>
           </thead>

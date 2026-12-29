@@ -34,11 +34,11 @@ const Register: React.FC = () => {
       try {
         const session = await authAPI.refresh();
         login(session.data.token);
-        toast.success('Акаунт створено успішно! ✨');
+        toast.success(t('pages.authExtra.registerSuccess'));
         navigate('/dashboard');
       } catch (err: unknown) {
         console.warn('Register: session refresh after signup failed:', err);
-        toast.success('Якщо адреса вільна, акаунт створено. Увійдіть.');
+        toast.success(t('pages.authExtra.registerCheckEmail'));
         navigate('/login');
       }
     } catch (err: unknown) {
@@ -47,10 +47,10 @@ const Register: React.FC = () => {
         errors?: Array<{ msg?: string }>;
       }>;
       if (ax.response?.data?.errors) {
-        const firstErr = ax.response.data.errors[0]?.msg || 'Помилка валідації';
-        setError(`Помилка: ${firstErr}`);
+        const firstErr = ax.response.data.errors[0]?.msg || t('pages.authExtra.validationError');
+        setError(t('pages.authExtra.errorPrefix', { message: firstErr }));
       } else {
-        setError(ax.response?.data?.error || 'Помилка при реєстрації');
+        setError(ax.response?.data?.error || t('pages.authExtra.registerError'));
       }
     } finally {
       setLoading(false);
@@ -65,7 +65,7 @@ const Register: React.FC = () => {
             <div className="text-center mb-4">
               <span style={{ fontSize: '3rem' }}>🚀</span>
               <h3 className="fw-bold mt-2">{t('auth.registerTitle')}</h3>
-              <p className="text-muted small">Приєднуйтесь до платформи LLM Personal Assistant</p>
+              <p className="text-muted small">{t('pages.authExtra.registerSubtitle')}</p>
             </div>
 
             {error && (
@@ -76,10 +76,10 @@ const Register: React.FC = () => {
 
             <Form onSubmit={handleSubmit} className="d-flex flex-column gap-3">
               <Form.Group controlId="register-name">
-                <Form.Label className="small fw-semibold">Повне ім'я</Form.Label>
+                <Form.Label className="small fw-semibold">{t('pages.authExtra.fullNameLabel')}</Form.Label>
                 <Form.Control
                   type="text"
-                  placeholder="Олексій Коваленко"
+                  placeholder={t('pages.authExtra.fullNamePlaceholder')}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -107,7 +107,7 @@ const Register: React.FC = () => {
                 <Form.Label className="small fw-semibold">{t('auth.password')}</Form.Label>
                 <Form.Control
                   type="password"
-                  placeholder="Мінімум 8 символів"
+                  placeholder={t('pages.authExtra.passwordPlaceholder')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -117,7 +117,7 @@ const Register: React.FC = () => {
                   className="bg-dark text-light border-secondary shadow-none py-2"
                 />
                 <Form.Text className="text-muted" style={{ fontSize: '0.75rem' }}>
-                  Мінімум 8 символів, одна велика літера та одна цифра
+                  {t('pages.authExtra.passwordHint')}
                 </Form.Text>
               </Form.Group>
 

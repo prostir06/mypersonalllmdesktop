@@ -5,6 +5,7 @@ import type { jsPDF } from 'jspdf';
 import { conversationAPI } from '../services/api';
 import type { Message } from '../types/api';
 import { applyUnicodeFont } from '../utils/pdfFont';
+import { getCurrentLocale, translateCurrent } from '../i18n/messages';
 
 type UseChatExportArgs = {
   conversationId: string | number | null | undefined;
@@ -32,11 +33,18 @@ export function downloadTextFile(
 }
 
 function buildMarkdownExport(messages: Message[]): string {
-  const header = `# Експорт чату — ${new Date().toLocaleDateString('uk-UA')}\n\n`;
+  const dateStr = new Date().toLocaleDateString(
+    getCurrentLocale() === 'en' ? 'en-US' : 'uk-UA'
+  );
+  const header = translateCurrent('hooksUi.exportChat.mdHeader', { date: dateStr });
   const body = messages
     .map(
       (message) =>
-        `## ${message.role === 'user' ? '👤 Ви' : '🤖 Assistant'}\n\n${message.content}`
+        `## ${
+          message.role === 'user'
+            ? translateCurrent('hooksUi.exportChat.userHeading')
+            : translateCurrent('hooksUi.exportChat.assistantHeading')
+        }\n\n${message.content}`
     )
     .join('\n\n---\n\n');
   return header + body;
@@ -75,7 +83,10 @@ export async function buildPdfFromMessages(messages: Message[]): Promise<Blob> {
   let y = 40;
 
   for (const message of messages) {
-    const header = message.role === 'user' ? 'Ви' : 'Assistant';
+    const header =
+      message.role === 'user'
+        ? translateCurrent('hooksUi.exportChat.pdfUser')
+        : translateCurrent('hooksUi.exportChat.pdfAssistant');
     const lines = doc.splitTextToSize(`${header}\n${message.content}`, 515);
 
     for (const line of lines) {
@@ -97,7 +108,7 @@ export async function buildPdfFromMessages(messages: Message[]): Promise<Blob> {
 export function useChatExport({ conversationId, messages }: UseChatExportArgs) {
   const exportMarkdown = useCallback(async () => {
     if (!conversationId && messages.length === 0) {
-      toast.warn('Немає повідомлень для експорту.');
+      toast.warn(translateCurrent('hooksUi.exportChat.noMessages'));
       return;
     }
 
@@ -117,17 +128,17 @@ export function useChatExport({ conversationId, messages }: UseChatExportArgs) {
           'text/markdown;charset=utf-8'
         );
       }
-      toast.success('Чат експортовано у Markdown! 📄');
+      toast.success(translateCurrent('hooksUi.exportChat.mdSuccess'));
     } catch (err: unknown) {
       console.warn('Chat export failed:', err);
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Помилка експорту');
+      toast.error(ax.response?.data?.error || translateCurrent('hooksUi.exportChat.exportError'));
     }
   }, [conversationId, messages]);
 
   const exportPdf = useCallback(async () => {
     if (!conversationId && messages.length === 0) {
-      toast.warn('Немає повідомлень для експорту.');
+      toast.warn(translateCurrent('hooksUi.exportChat.noMessages'));
       return;
     }
 
@@ -139,11 +150,11 @@ export function useChatExport({ conversationId, messages }: UseChatExportArgs) {
           })()
         : await buildPdfFromMessages(messages);
       downloadBlobFile(blob, `chat-export-${Date.now()}.pdf`);
-      toast.success('Чат експортовано у PDF! 📕');
+      toast.success(translateCurrent('hooksUi.exportChat.pdfSuccess'));
     } catch (err: unknown) {
       console.warn('Chat export failed:', err);
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Помилка експорту');
+      toast.error(ax.response?.data?.error || translateCurrent('hooksUi.exportChat.exportError'));
     }
   }, [conversationId, messages]);
 

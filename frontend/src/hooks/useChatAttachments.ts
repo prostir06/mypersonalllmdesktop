@@ -14,6 +14,7 @@ import type { AxiosError } from 'axios';
 import { chatAPI } from '../services/api';
 import type { ChatAttachmentPayload } from '../types/api';
 import type { AttachedImage } from './useChatStream';
+import { translateCurrent } from '../i18n/messages';
 
 function revokeBlobUrl(url: string | null | undefined) {
   if (
@@ -69,7 +70,7 @@ export function useChatAttachments(): UseChatAttachmentsResult {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast.error('Будь ласка, оберіть зображення (JPG, PNG, WebP)');
+      toast.error(translateCurrent('hooksUi.attachments.invalidImageType'));
       return;
     }
     processChatImage(file)
@@ -81,14 +82,14 @@ export function useChatAttachments(): UseChatAttachmentsResult {
         revokeBlobUrl(activeObjectUrlRef.current);
         activeObjectUrlRef.current = processed.url;
         setAttachedImage(processed);
-        toast.info('🖼️ Зображення додано до повідомлення!');
+        toast.info(translateCurrent('hooksUi.attachments.imageAdded'));
       })
       .catch((err: unknown) => {
         if (!mountedRef.current) return;
         const msg =
           err instanceof Error
             ? err.message
-            : 'Не вдалося обробити зображення';
+            : translateCurrent('hooksUi.attachments.imageProcessError');
         toast.error(msg);
       });
     if (imageInputRef.current) imageInputRef.current.value = '';
@@ -113,11 +114,11 @@ export function useChatAttachments(): UseChatAttachmentsResult {
           'text/markdown',
         ].includes(file.type);
       if (!allowed) {
-        toast.error('Дозволено лише PDF, XLSX, TXT, MD');
+        toast.error(translateCurrent('hooksUi.attachments.invalidDocType'));
         return;
       }
       if (chatAttachments.length >= 5) {
-        toast.warn('Максимум 5 вкладень на повідомлення');
+        toast.warn(translateCurrent('hooksUi.attachments.maxAttachments'));
         return;
       }
       try {
@@ -132,14 +133,16 @@ export function useChatAttachments(): UseChatAttachmentsResult {
         ]);
         toast.success(
           res.data.truncated
-            ? `Файл додано (обрізано до ${res.data.chars} символів)`
-            : 'Файл додано до повідомлення'
+            ? translateCurrent('hooksUi.attachments.fileAddedTruncated', {
+                chars: res.data.chars,
+              })
+            : translateCurrent('hooksUi.attachments.fileAdded')
         );
       } catch (err: unknown) {
         if (!mountedRef.current) return;
         const ax = err as AxiosError<{ error?: string }>;
         console.warn('Chat attachment upload failed:', err);
-        toast.error(ax.response?.data?.error || 'Помилка обробки файлу');
+        toast.error(ax.response?.data?.error || translateCurrent('hooksUi.attachments.fileProcessError'));
       }
       if (chatFileInputRef.current) chatFileInputRef.current.value = '';
     },

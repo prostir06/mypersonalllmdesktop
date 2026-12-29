@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Alert, Button } from 'react-bootstrap';
 import { copyTextWithToast } from '../../utils/clipboard';
+import { useI18n } from '../../i18n/I18nContext';
 
 export interface MermaidDiagramProps {
   code: string;
@@ -20,6 +21,7 @@ export default function MermaidDiagram({
   onSvgReady,
   showInlineControls = false,
 }: MermaidDiagramProps) {
+  const { t } = useI18n();
   const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const renderCounterRef = useRef(0);
   const [svg, setSvg] = useState<string>('');
@@ -55,7 +57,7 @@ export default function MermaidDiagram({
       .catch((err: unknown) => {
         if (!cancelled) {
           const message =
-            err instanceof Error ? err.message : 'Невідома помилка синтаксису Mermaid';
+            err instanceof Error ? err.message : t('chat.mermaid.unknownSyntaxError');
           setSvg('');
           setErrorMsg(message);
           onSvgReady?.('');
@@ -65,7 +67,7 @@ export default function MermaidDiagram({
     return () => {
       cancelled = true;
     };
-  }, [trimmed, reactId, onSvgReady]);
+  }, [trimmed, reactId, onSvgReady, t]);
 
   if (!trimmed) {
     return null;
@@ -75,7 +77,7 @@ export default function MermaidDiagram({
     return (
       <div className="my-2" data-testid="mermaid-error-fallback">
         <Alert variant="warning" className="py-2 px-3 mb-2 small">
-          <strong>Не вдалося побудувати діаграму Mermaid:</strong> {errorMsg}
+          <strong>{t('chat.mermaid.renderFailedPrefix')}</strong> {errorMsg}
         </Alert>
         <pre className="m-0 p-2 rounded bg-black text-light small overflow-auto">
           <code>{code}</code>
@@ -94,12 +96,12 @@ export default function MermaidDiagram({
             onClick={() => setShowCode((prev) => !prev)}
             style={{ fontSize: '0.7rem', padding: '2px 8px' }}
           >
-            {showCode ? 'Діаграма' : 'Код'}
+            {showCode ? t('chat.mermaid.showDiagram') : t('chat.mermaid.showCode')}
           </Button>
           <Button
             variant="outline-secondary"
             size="sm"
-            onClick={() => copyTextWithToast(code, 'Код Mermaid скопійовано!')}
+            onClick={() => copyTextWithToast(code, t('chat.mermaid.codeCopied'))}
             style={{ fontSize: '0.7rem', padding: '2px 8px' }}
           >
             <span aria-hidden="true">📋</span> Copy
@@ -119,7 +121,7 @@ export default function MermaidDiagram({
         />
       ) : (
         <div className="text-muted small p-2" data-testid="mermaid-loading">
-          Рендеринг діаграми Mermaid...
+          {t('chat.mermaid.rendering')}
         </div>
       )}
     </div>

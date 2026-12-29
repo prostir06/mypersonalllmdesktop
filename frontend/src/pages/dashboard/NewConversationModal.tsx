@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal, Button, Form } from 'react-bootstrap';
+import { useI18n } from '../../i18n/I18nContext';
 
 type Props = {
   show: boolean;
@@ -18,6 +19,7 @@ export default function NewConversationModal({
   onHide,
   onCreate,
 }: Props) {
+  const { t } = useI18n();
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   return (
@@ -28,7 +30,7 @@ export default function NewConversationModal({
       centered
     >
       <Modal.Header closeButton className="bg-dark text-light border-secondary">
-        <Modal.Title className="h6">Створити нову розмову</Modal.Title>
+        <Modal.Title className="h6">{t('pages.dashboard.newModalTitle')}</Modal.Title>
       </Modal.Header>
       <Form
         onSubmit={(e) => {
@@ -39,11 +41,11 @@ export default function NewConversationModal({
         <Modal.Body className="bg-dark text-light">
           <Form.Group controlId="new-conversation-title">
             <Form.Label className="small text-muted">
-              Тема або Назва розмови
+              {t('pages.dashboard.newModalLabel')}
             </Form.Label>
             <Form.Control
               type="text"
-              placeholder="Наприклад: Аналіз коду, Генерація ідей..."
+              placeholder={t('pages.dashboard.newModalPlaceholder')}
               value={title}
               onChange={(e) => onTitleChange(e.target.value)}
               ref={inputRef}
@@ -53,10 +55,10 @@ export default function NewConversationModal({
         </Modal.Body>
         <Modal.Footer className="bg-dark text-light border-secondary">
           <Button variant="outline-secondary" size="sm" onClick={onHide} disabled={isCreating}>
-            Скасувати
+            {t('pages.dashboard.newModalCancel')}
           </Button>
           <Button type="submit" className="btn-accent" size="sm" disabled={isCreating}>
-            {isCreating ? 'Створення...' : 'Створити'}
+            {isCreating ? t('pages.dashboard.newModalCreating') : t('pages.dashboard.newModalCreate')}
           </Button>
         </Modal.Footer>
       </Form>

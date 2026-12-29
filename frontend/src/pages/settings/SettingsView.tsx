@@ -150,17 +150,17 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
       if (fetched.length > 0) {
         setModel(fetched[0].value);
         setOllamaStatus('ok');
-        toast.success(`Знайдено ${fetched.length} моделей Ollama`);
+        toast.success(t('settingsUi.view.ollamaFound', { count: fetched.length }));
       } else {
         setOllamaStatus('error');
-        setError('Моделей не знайдено. Переконайтеся, що Ollama запущено.');
+        setError(t('settingsUi.view.ollamaEmpty'));
       }
     } catch (err: unknown) {
       setOllamaStatus('error');
       const ax = err as AxiosError<{ error?: string }>;
       setError(
         ax.response?.data?.error ||
-          'Не вдалося підключитися до Ollama. Перевірте URL та доступність сервера.'
+          t('settingsUi.view.ollamaConnectError')
       );
     } finally {
       setLoadingRemote(false);
@@ -183,11 +183,11 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
         tools_enabled: toolsEnabled,
       };
       await updateSettingsMutation.mutateAsync(payload);
-      toast.success('Налаштування збережено! ✅');
+      toast.success(t('settingsUi.view.savedSuccess'));
     } catch (err: unknown) {
       console.error('Failed to save settings:', err);
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
-      const msg = ax.response?.data?.error || ax.message || 'Помилка збереження';
+      const msg = ax.response?.data?.error || ax.message || t('settingsUi.view.saveError');
       setError(msg);
       toast.error(msg);
     }
@@ -201,11 +201,11 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
         clear_openai_api_key: clear,
       });
       setHasOpenaiKey(!clear && Boolean(key.trim()));
-      toast.success(clear ? 'Ключ OpenAI видалено! ✅' : 'Ключ OpenAI збережено! ✅');
+      toast.success(clear ? t('settingsUi.view.openaiCleared') : t('settingsUi.view.openaiSaved'));
     } catch (err: unknown) {
       console.error('Failed to save OpenAI API key:', err);
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
-      const msg = ax.response?.data?.error || ax.message || 'Не вдалося зберегти ключ OpenAI';
+      const msg = ax.response?.data?.error || ax.message || t('settingsUi.view.openaiError');
       setError(msg);
       toast.error(msg);
       throw err;
@@ -216,11 +216,11 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
     setSavingProvider('gemini');
     try {
       await updateSettingsMutation.mutateAsync({ gemini_api_key: key });
-      toast.success('Gemini API ключ збережено! ✅');
+      toast.success(t('settingsUi.view.geminiSaved'));
     } catch (err: unknown) {
       console.error('Failed to save Gemini API key:', err);
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
-      const msg = ax.response?.data?.error || ax.message || 'Не вдалося зберегти ключ Gemini';
+      const msg = ax.response?.data?.error || ax.message || t('settingsUi.view.geminiSaveError');
       setError(msg);
       toast.error(msg);
       throw err;
@@ -233,11 +233,11 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
     setSavingProvider('gemini');
     try {
       await updateSettingsMutation.mutateAsync({ clear_gemini_api_key: true });
-      toast.success('Gemini API ключ видалено! ✅');
+      toast.success(t('settingsUi.view.geminiCleared'));
     } catch (err: unknown) {
       console.error('Failed to clear Gemini API key:', err);
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
-      const msg = ax.response?.data?.error || ax.message || 'Не вдалося видалити ключ Gemini';
+      const msg = ax.response?.data?.error || ax.message || t('settingsUi.view.geminiClearError');
       setError(msg);
       toast.error(msg);
       throw err;
@@ -250,11 +250,11 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
     setSavingProvider('claude');
     try {
       await updateSettingsMutation.mutateAsync({ anthropic_api_key: key });
-      toast.success('Claude API ключ збережено! ✅');
+      toast.success(t('settingsUi.view.claudeSaved'));
     } catch (err: unknown) {
       console.error('Failed to save Claude API key:', err);
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
-      const msg = ax.response?.data?.error || ax.message || 'Не вдалося зберегти ключ Claude';
+      const msg = ax.response?.data?.error || ax.message || t('settingsUi.view.claudeSaveError');
       setError(msg);
       toast.error(msg);
       throw err;
@@ -267,11 +267,11 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
     setSavingProvider('claude');
     try {
       await updateSettingsMutation.mutateAsync({ clear_anthropic_api_key: true });
-      toast.success('Claude API ключ видалено! ✅');
+      toast.success(t('settingsUi.view.claudeCleared'));
     } catch (err: unknown) {
       console.error('Failed to clear Claude API key:', err);
       const ax = err as AxiosError<{ error?: string }> & { message?: string };
-      const msg = ax.response?.data?.error || ax.message || 'Не вдалося видалити ключ Claude';
+      const msg = ax.response?.data?.error || ax.message || t('settingsUi.view.claudeClearError');
       setError(msg);
       toast.error(msg);
       throw err;
@@ -284,7 +284,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
     return (
       <Container className="py-5 text-center">
         <Spinner animation="border" variant="primary" />
-        <p className="text-muted mt-2">Завантаження налаштувань...</p>
+        <p className="text-muted mt-2">{t('settingsUi.view.loading')}</p>
       </Container>
     );
   }
@@ -361,7 +361,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
               className="fw-semibold mb-3 text-muted text-uppercase"
               style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}
             >
-              Каталог моделей
+              {t('settingsUi.view.modelsHeading')}
             </h6>
             <ModelCatalog />
           </div>
@@ -377,7 +377,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
               <DesktopUpdatesCard />
             ) : (
               <div className="glass-panel p-4 text-muted small">
-                Автооновлення доступне лише в настільному додатку (Desktop).
+                {t('settingsUi.view.updatesDesktopOnly')}
               </div>
             )}
           </div>

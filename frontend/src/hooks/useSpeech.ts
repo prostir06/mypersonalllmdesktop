@@ -10,10 +10,13 @@ import {
   type SetStateAction,
 } from 'react';
 import { toast } from 'react-toastify';
+import { useI18n } from '../i18n/I18nContext';
 
 export function useSpeech(
   setInputMessage: Dispatch<SetStateAction<string>>
 ) {
+  const { locale, t } = useI18n();
+  const speechLang = locale === 'en' ? 'en-US' : 'uk-UA';
   const [isListening, setIsListening] = useState(false);
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
@@ -26,13 +29,13 @@ export function useSpeech(
     const recognition = new SpeechRecognitionCtor();
     recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.lang = 'uk-UA';
+    recognition.lang = speechLang;
 
     recognition.onresult = (event) => {
       const transcript = event.results[0][0].transcript;
       setInputMessage((prev) => (prev ? `${prev} ${transcript}` : transcript));
       setIsListening(false);
-      toast.info(`🎤 Голос розпізнано: "${transcript}"`);
+      toast.info(t('pages.speech.recognized', { transcript }));
     };
     recognition.onerror = (event?: { error?: string }) => {
       setIsListening(false);
@@ -40,8 +43,8 @@ export function useSpeech(
       console.warn('Speech recognition error:', event?.error);
       toast.error(
         event?.error === 'not-allowed' || event?.error === 'service-not-allowed'
-          ? 'Доступ до мікрофона заборонено'
-          : 'Помилка розпізнавання голосу'
+          ? t('pages.speech.micDenied')
+          : t('pages.speech.recognitionError')
       );
     };
     recognition.onend = () => setIsListening(false);
@@ -53,7 +56,7 @@ export function useSpeech(
         recognitionRef.current = null;
       }
     };
-  }, [setInputMessage]);
+  }, [setInputMessage, speechLang, t]);
 
   useEffect(() => {
     return () => {
@@ -66,7 +69,7 @@ export function useSpeech(
 
   const toggleListening = useCallback(() => {
     if (!recognitionRef.current) {
-      toast.warn('Ваш браузер не підтримує Web Speech API голосового вводу');
+      toast.warn(t('pages.speech.notSupported'));
       return;
     }
     if (isListening) {
@@ -76,19 +79,19 @@ export function useSpeech(
       try {
         recognitionRef.current.start();
         setIsListening(true);
-        toast.info('🎤 Говоріть зараз...');
+        toast.info(t('pages.speech.speakNow'));
       } catch (err) {
         // Browser throws if start() called while already active.
         console.warn('Speech recognition start failed:', err);
         setIsListening(false);
       }
     }
-  }, [isListening]);
+  }, [isListening, t]);
 
   const speakText = useCallback(
     (text: string, idx: number) => {
       if (!('speechSynthesis' in window)) {
-        toast.warn('Синтез мовлення не підтримується');
+        toast.warn(t('pages.speech.ttsNotSupported'));
         return;
       }
       if (speakingIdx === idx) {
@@ -100,13 +103,13 @@ export function useSpeech(
       const utterance = new SpeechSynthesisUtterance(
         text.replace(/[#*`_~]/g, '')
       );
-      utterance.lang = 'uk-UA';
+      utterance.lang = speechLang;
       utterance.onend = () => setSpeakingIdx(null);
       utterance.onerror = (event: { error?: string }) => {
         setSpeakingIdx(null);
         if (event?.error === 'canceled' || event?.error === 'interrupted') return;
         console.warn('Speech synthesis error:', event?.error);
-        toast.error('Не вдалося озвучити повідомлення');
+        toast.error(t('pages.speech.ttsFailed'));
       };
       try {
         setSpeakingIdx(idx);
@@ -114,10 +117,10 @@ export function useSpeech(
       } catch (err: unknown) {
         setSpeakingIdx(null);
         console.warn('Speech synthesis start failed:', err);
-        toast.error('Не вдалося озвучити повідомлення');
+        toast.error(t('pages.speech.ttsFailed'));
       }
     },
-    [speakingIdx]
+    [speakingIdx, speechLang, t]
   );
 
   return { isListening, speakingIdx, toggleListening, speakText };

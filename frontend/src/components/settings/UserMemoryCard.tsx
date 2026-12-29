@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Alert, Button, Form, ListGroup, Spinner } from 'react-bootstrap';
 import { useUserMemory } from '../../hooks/useUserMemory';
+import { useI18n } from '../../i18n/I18nContext';
 
 export default function UserMemoryCard() {
+  const { t } = useI18n();
   const {
     notes,
     loading,
@@ -30,10 +32,10 @@ export default function UserMemoryCard() {
         className="fw-semibold mb-2 text-muted text-uppercase"
         style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}
       >
-        Памʼять між розмовами
+        {t('settingsUi.memory.title')}
       </h6>
       <p className="small text-muted mb-3">
-        Нотатки додаються в контекст кожної нової розмови ({notes.length}/
+        {t('settingsUi.memory.subtitle', { count: notes.length })}
         {maxNotes}).
       </p>
 
@@ -54,8 +56,8 @@ export default function UserMemoryCard() {
       >
         <Form.Control
           data-testid="user-memory-input"
-          aria-label="Нова нотатка користувача"
-          placeholder="Нова нотатка користувача"
+          aria-label={t('settingsUi.memory.newNoteAria')}
+          placeholder={t('settingsUi.memory.newNotePlaceholder')}
           value={newNote}
           disabled={mutating || notes.length >= maxNotes}
           onChange={(e) => setNewNote(e.target.value)}
@@ -66,7 +68,7 @@ export default function UserMemoryCard() {
           variant="outline-primary"
           disabled={mutating || !newNote.trim() || notes.length >= maxNotes}
         >
-          Додати
+          {t('settingsUi.memory.add')}
         </Button>
       </Form>
 
@@ -75,7 +77,7 @@ export default function UserMemoryCard() {
           <Spinner size="sm" animation="border" />
         </div>
       ) : notes.length === 0 ? (
-        <p className="small text-muted mb-0">Ще немає нотаток.</p>
+        <p className="small text-muted mb-0">{t('settingsUi.memory.empty')}</p>
       ) : (
         <ListGroup variant="flush">
           {notes.map((note) => (
@@ -87,7 +89,7 @@ export default function UserMemoryCard() {
               {editingId === note.id ? (
                 <div className="d-flex gap-2">
                   <Form.Control
-                    aria-label="Редагувати нотатку користувача"
+                    aria-label={t('settingsUi.memory.editNoteAria')}
                     value={editingText}
                     onChange={(e) => setEditingText(e.target.value)}
                     onKeyDown={(e) => {
@@ -107,7 +109,7 @@ export default function UserMemoryCard() {
                       if (updated) setEditingId(null);
                     }}
                   >
-                    Зберегти
+                    {t('settingsUi.memory.save')}
                   </Button>
                   <Button
                     type="button"
@@ -115,7 +117,7 @@ export default function UserMemoryCard() {
                     variant="outline-secondary"
                     onClick={() => setEditingId(null)}
                   >
-                    Скасувати
+                    {t('settingsUi.memory.cancel')}
                   </Button>
                 </div>
               ) : (
@@ -131,7 +133,7 @@ export default function UserMemoryCard() {
                         setEditingText(note.content);
                       }}
                     >
-                      Змінити
+                      {t('settingsUi.memory.edit')}
                     </Button>
                     <Button
                       type="button"
@@ -140,7 +142,7 @@ export default function UserMemoryCard() {
                       disabled={mutating}
                       onClick={() => void deleteNote(note.id)}
                     >
-                      Видалити
+                      {t('settingsUi.memory.delete')}
                     </Button>
                   </div>
                 </div>

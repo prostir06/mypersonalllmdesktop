@@ -5,6 +5,7 @@ import GenerationParamsCard from './GenerationParamsCard';
 import SystemPromptCard from './SystemPromptCard';
 import RagStatusCard, { type EmbeddingProviderPref } from './RagStatusCard';
 import type { ModelOption } from '../../utils/catalogModelOptions';
+import { useI18n } from '../../i18n/I18nContext';
 
 export interface GeneralSettingsTabProps {
   provider: string;
@@ -62,6 +63,7 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
   toolsEnabled,
   onToolsEnabledChange,
 }) => {
+  const { t } = useI18n();
   const isControlled = tools_enabled !== undefined || toolsEnabled !== undefined;
   const [internalToolsEnabled, setInternalToolsEnabled] = React.useState<boolean>(() => {
     if (tools_enabled !== undefined) return Boolean(tools_enabled);
@@ -130,17 +132,17 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
           className="fw-semibold mb-3 text-muted text-uppercase"
           style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}
         >
-          🛠 Автономні інструменти
+          {t('settingsUi.general.toolsHeading')}
         </h6>
         <Form.Check
           type="switch"
           id="settings-tools-enabled"
-          label="Автономні інструменти (Tools & Function Calling)"
+          label={t('settingsUi.general.toolsLabel')}
           checked={currentToolsEnabled}
           onChange={handleToggleTools}
         />
         <Form.Text className="text-muted d-block mt-2">
-          Дозволяє моделям автоматично виконувати безпечний пошук у документах, перегляд пам'яті, системний час та запитувати підтвердження для операцій запису.
+          {t('settingsUi.general.toolsHint')}
         </Form.Text>
       </div>
       <div className="glass-panel p-4 mb-3">
@@ -148,12 +150,12 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
           className="fw-semibold mb-3 text-muted text-uppercase"
           style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}
         >
-          💬 Відображення чату
+          {t('settingsUi.general.chatDisplayHeading')}
         </h6>
         <Form.Check
           type="switch"
           id="llm-assistant-show-tokens"
-          label="Показувати використання токенів під повідомленнями"
+          label={t('settingsUi.general.showTokensLabel')}
           checked={showTokens}
           onChange={handleToggleTokens}
         />
@@ -164,9 +166,9 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
           variant="primary"
           disabled={isSaving}
           className="btn-accent px-4 py-2"
-          aria-label="Зберегти налаштування"
+          aria-label={t('settingsUi.general.saveAria')}
         >
-          {isSaving ? 'Збереження...' : 'Зберегти загальні налаштування'}
+          {isSaving ? t('settingsUi.general.saving') : t('settingsUi.general.saveButton')}
         </Button>
       </div>
     </Form>

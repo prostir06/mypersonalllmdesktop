@@ -7,8 +7,10 @@ import ConfirmModal from '../ConfirmModal';
 import { useModelCatalog } from '../../hooks/useModelCatalog';
 import ModelCatalogTable from './ModelCatalogTable';
 import ModelCatalogForm from './ModelCatalogForm';
+import { useI18n } from '../../i18n/I18nContext';
 
 export default function ModelCatalog() {
+  const { t } = useI18n();
   const {
     models,
     isLoading,
@@ -39,7 +41,7 @@ export default function ModelCatalog() {
     <div>
       <div className="d-flex justify-content-between align-items-center mb-3">
         <p className="small text-muted mb-0">
-          Системні моделі лише для перегляду. Власні — можна редагувати.
+          {t('settingsUi.catalog.subtitle')}
         </p>
         <Button
           variant="outline-primary"
@@ -47,7 +49,7 @@ export default function ModelCatalog() {
           onClick={startCreate}
           disabled={busy}
         >
-          Додати модель
+          {t('settingsUi.catalog.addModel')}
         </Button>
       </div>
 
@@ -70,9 +72,9 @@ export default function ModelCatalog() {
       )}
       <ConfirmModal
         show={deleteTarget != null}
-        title="Видалення моделі"
-        message={`Видалити модель «${deleteTarget?.name}»?`}
-        confirmLabel="Видалити"
+        title={t('settingsUi.catalog.deleteTitle')}
+        message={t('settingsUi.catalog.deleteMessage', { name: deleteTarget?.name ?? '' })}
+        confirmLabel={t('settingsUi.catalog.deleteConfirm')}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />

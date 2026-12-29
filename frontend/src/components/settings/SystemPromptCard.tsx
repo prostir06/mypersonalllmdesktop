@@ -1,5 +1,6 @@
 import React from 'react';
 import { Form } from 'react-bootstrap';
+import { useI18n } from '../../i18n/I18nContext';
 
 export type SystemPromptCardProps = {
   systemPrompt: string;
@@ -10,17 +11,18 @@ export default function SystemPromptCard({
   systemPrompt,
   onSystemPromptChange,
 }: SystemPromptCardProps) {
+  const { t } = useI18n();
   return (
     <div className="glass-panel p-4 mb-4">
       <h6
         className="fw-semibold mb-3 text-muted text-uppercase"
         style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}
       >
-        💬 Системний промпт
+        {t('settingsUi.general.systemPromptTitle')}
       </h6>
       <Form.Group>
         <Form.Label htmlFor="system-prompt" className="small fw-semibold">
-          Початкові інструкції для AI (опціонально)
+          {t('settingsUi.general.systemPromptLabel')}
         </Form.Label>
         <Form.Control
           id="system-prompt"
@@ -28,12 +30,12 @@ export default function SystemPromptCard({
           rows={4}
           value={systemPrompt}
           onChange={(e) => onSystemPromptChange(e.target.value)}
-          placeholder="Наприклад: Ти — досвідчений Python-розробник. Відповідай лаконічно та з прикладами коду."
+          placeholder={t('settingsUi.general.systemPromptPlaceholder')}
           className="bg-dark text-light border-secondary shadow-none"
           style={{ resize: 'vertical' }}
         />
         <Form.Text className="text-muted" style={{ fontSize: '0.75rem' }}>
-          Цей текст буде передано AI як системне повідомлення на початку кожної розмови.
+          {t('settingsUi.general.systemPromptHint')}
         </Form.Text>
       </Form.Group>
     </div>

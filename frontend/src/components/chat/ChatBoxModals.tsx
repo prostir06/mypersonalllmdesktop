@@ -2,6 +2,7 @@ import React, { type ChangeEvent, type RefObject } from 'react';
 import type { AxiosError } from 'axios';
 import { toast } from 'react-toastify';
 import { useChatSession } from '../../context/ChatSessionContext';
+import { useI18n } from '../../i18n/I18nContext';
 import DocumentModal from './DocumentModal';
 import PromptLibraryModal from '../PromptLibraryModal';
 import type { DocumentRecord } from '../../types/api';
@@ -34,6 +35,7 @@ type Props = {
 };
 
 export default function ChatBoxModals(props: Props) {
+  const { t } = useI18n();
   const session = useChatSession();
   const documents = session?.documents;
   const showDocModal = documents?.showDocModal ?? props.showDocModal ?? false;
@@ -93,7 +95,7 @@ export default function ChatBoxModals(props: Props) {
         onSelectPrompt={async (promptText: string) => {
           try {
             await onApplySystemPrompt(promptText);
-            toast.success('Нову роль AI успішно встановлено! 💡');
+            toast.success(t('chat.box.roleSetSuccess'));
           } catch (e: unknown) {
             const ax = e as AxiosError<{
               error?: string;
@@ -103,8 +105,8 @@ export default function ChatBoxModals(props: Props) {
               ax?.response?.data?.error ||
               ax?.response?.data?.errors?.[0]?.msg ||
               ax?.message ||
-              'невідома помилка';
-            toast.error(`Помилка збереження ролі: ${msg}`);
+              t('chat.box.unknownError');
+            toast.error(t('chat.box.roleSaveError', { message: msg }));
             throw e;
           }
         }}

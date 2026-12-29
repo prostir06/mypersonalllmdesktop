@@ -21,6 +21,7 @@ import { toast } from 'react-toastify';
 import { documentsAPI } from '../services/api';
 import { queryKeys } from './queryKeys';
 import { nextListOffset } from '../utils/listPagination';
+import { translateCurrent } from '../i18n/messages';
 import {
   applyDocumentStatuses,
   pendingDocumentIds,
@@ -162,11 +163,13 @@ export function useChatDocuments(conversationId?: string | number | null) {
       const status = String(doc.status || 'ready');
       const prev = statusByIdRef.current.get(doc.id);
       if (prev === 'pending' && status === 'ready') {
-        toast.success(`Файл "${doc.filename || doc.id}" готовий до RAG`);
+        toast.success(
+          translateCurrent('hooksUi.documents.readyForRag', {
+            name: doc.filename || String(doc.id),
+          })
+        );
         if (doc.has_embeddings === false) {
-          toast.warn(
-            'Документ проіндексовано без embeddings — натисніть «Переіндексувати» або перезавантажте файл'
-          );
+          toast.warn(translateCurrent('hooksUi.documents.indexedWithoutEmbeddings'));
         }
         const targetKey =
           originConvByDocIdRef.current.get(doc.id) ?? convKeyRef.current;
@@ -176,7 +179,9 @@ export function useChatDocuments(conversationId?: string | number | null) {
         originConvByDocIdRef.current.delete(doc.id);
         toast.error(
           doc.failure_reason ||
-            `Індексація "${doc.filename || doc.id}" не вдалася. Спробуйте повторити або завантажте знову.`
+            translateCurrent('hooksUi.documents.indexingFailed', {
+              name: doc.filename || String(doc.id),
+            })
         );
       }
       statusByIdRef.current.set(doc.id, status);
@@ -205,7 +210,9 @@ export function useChatDocuments(conversationId?: string | number | null) {
     },
     onSuccess: (data) => {
       toast.info(
-        `📄 Файл "${data.fileName}" прийнято. Індексація виконується у фоні…`
+        translateCurrent('hooksUi.documents.acceptedBackground', {
+          name: data.fileName,
+        })
       );
       if (data.document?.id) {
         const status = String(data.document.status || 'pending');
@@ -224,7 +231,7 @@ export function useChatDocuments(conversationId?: string | number | null) {
     },
     onError: (err: unknown) => {
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Помилка завантаження файлу');
+      toast.error(ax.response?.data?.error || translateCurrent('hooksUi.documents.uploadError'));
     },
     onSettled: () => {
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -247,11 +254,11 @@ export function useChatDocuments(conversationId?: string | number | null) {
       statusByIdRef.current.delete(docId);
       originConvByDocIdRef.current.delete(docId);
       invalidateDocs();
-      toast.info('Файл видалено.');
+      toast.info(translateCurrent('hooksUi.documents.deletedInfo'));
     },
     onError: (err: unknown) => {
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Не вдалося видалити файл');
+      toast.error(ax.response?.data?.error || translateCurrent('hooksUi.documents.deleteError'));
     },
   });
 
@@ -262,7 +269,7 @@ export function useChatDocuments(conversationId?: string | number | null) {
       return { docId, ...res.data };
     },
     onSuccess: (data) => {
-      toast.info('Повторну індексацію поставлено в чергу…');
+      toast.info(translateCurrent('hooksUi.documents.requeueInfo'));
       if (data.document?.id) {
         statusByIdRef.current.set(
           data.document.id,
@@ -273,7 +280,7 @@ export function useChatDocuments(conversationId?: string | number | null) {
     },
     onError: (err: unknown) => {
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Не вдалося повторити індексацію');
+      toast.error(ax.response?.data?.error || translateCurrent('hooksUi.documents.retryError'));
     },
     onSettled: () => {
       setRetryingDocId(null);
@@ -287,7 +294,7 @@ export function useChatDocuments(conversationId?: string | number | null) {
       return { docId, ...res.data };
     },
     onSuccess: (data) => {
-      toast.success('Embeddings оновлено');
+      toast.success(translateCurrent('hooksUi.documents.embeddingsUpdated'));
       invalidateDocs();
       if (data.document?.id) {
         statusByIdRef.current.set(
@@ -298,7 +305,7 @@ export function useChatDocuments(conversationId?: string | number | null) {
     },
     onError: (err: unknown) => {
       const ax = err as AxiosError<{ error?: string }>;
-      toast.error(ax.response?.data?.error || 'Не вдалося переіндексувати документ');
+      toast.error(ax.response?.data?.error || translateCurrent('hooksUi.documents.reindexError'));
     },
     onSettled: () => {
       setReindexingDocId(null);

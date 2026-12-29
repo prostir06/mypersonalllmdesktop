@@ -72,7 +72,7 @@ const Navigation: React.FC = () => {
                 as="button"
                 onClick={() => guide.open()}
                 className="btn btn-link nav-link px-3 py-2 d-flex align-items-center"
-                title="Гід по системі та AI-асистент"
+                title={t('pages.navigation.guideTitle')}
               >
                 <span>{t('nav.guide')}</span>
                 {guide.warningCount > 0 && (
@@ -85,10 +85,10 @@ const Navigation: React.FC = () => {
                 as="button"
                 onClick={() => startTour()}
                 className="btn btn-link nav-link px-3 py-2 d-flex align-items-center position-relative"
-                title="Інтерактивний тур можливостями додатку"
-                aria-label="Запустити інтерактивний тур"
+                title={t('pages.navigation.tourTitle')}
+                aria-label={t('pages.navigation.tourAriaLabel')}
               >
-                <span>🎓 Тур</span>
+                <span>{t('pages.navigation.tourButton')}</span>
                 {hasNewVersion && (
                   <Badge
                     bg="primary"
@@ -104,9 +104,9 @@ const Navigation: React.FC = () => {
                   as={Link}
                   to="/settings#desktop-updates"
                   className={`px-3 py-2 ${location.hash === '#desktop-updates' ? 'fw-bold text-primary' : ''}`}
-                  title="Оновлення Desktop"
+                  title={t('pages.navigation.updatesTitle')}
                 >
-                  🔄 Оновлення
+                  {t('pages.navigation.updatesButton')}
                 </Nav.Link>
               )}
               <Nav.Link
@@ -144,8 +144,8 @@ const Navigation: React.FC = () => {
                 size="sm"
                 onClick={toggleTheme}
                 className="p-2 ms-2 border-0"
-                title="Переключити тему"
-                aria-label="Переключити тему"
+                title={t('pages.navigation.toggleTheme')}
+                aria-label={t('pages.navigation.toggleTheme')}
               >
                 <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
               </Button>

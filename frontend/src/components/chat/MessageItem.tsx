@@ -12,6 +12,8 @@ import { copyTextWithToast } from '../../utils/clipboard';
 import { MessageSources } from './MessageSources';
 import { markdownComponents } from './markdownComponents';
 import RichMarkdown from './RichMarkdown';
+import { useI18n } from '../../i18n/I18nContext';
+import { translateCurrent } from '../../i18n/messages';
 
 const LazyHighlighter = lazy(() => import('./CodeHighlighter'));
 const LazyMermaidDiagram = lazy(() => import('./MermaidDiagram'));
@@ -41,7 +43,7 @@ const CodeBlock = ({
   }
 
   const handleCopy = () => {
-    copyTextWithToast(codeString, 'Код скопійовано! 📋');
+    copyTextWithToast(codeString, translateCurrent('chat.message.codeCopied'));
   };
 
   if (isBlock) {
@@ -136,6 +138,7 @@ const MessageItem = React.memo(function MessageItem({
   streaming = false,
   announce = false,
 }: MessageItemProps) {
+  const { t } = useI18n();
   const artifactScope = msg.id != null ? String(msg.id) : `m${idx}`;
   const artifacts = useMemo(
     () => (msg.role === 'assistant' ? parseArtifacts(msg.content, artifactScope) : []),
@@ -162,7 +165,7 @@ const MessageItem = React.memo(function MessageItem({
   return (
     <div className={`message-bubble ${msg.role}`} aria-live={announce ? 'polite' : undefined}>
       <div className="message-header d-flex justify-content-between align-items-center">
-        <span>{msg.role === 'user' ? '👤 Ви' : '🤖 Assistant'}</span>
+        <span>{msg.role === 'user' ? t('chat.message.userLabel') : t('chat.message.assistantLabel')}</span>
         <div className="d-flex align-items-center gap-2">
           {msg.role === 'assistant' && branchCount > 1 && onSwitchBranch && (
             <span className="d-flex align-items-center gap-1 small text-muted">
@@ -172,8 +175,8 @@ const MessageItem = React.memo(function MessageItem({
                 className="p-0 text-muted text-decoration-none"
                 disabled={branchIndex <= 0 || streaming}
                 onClick={() => onSwitchBranch(idx, branchIndex - 1)}
-                title="Попередня версія"
-                aria-label="Попередня версія"
+                title={t('chat.message.prevVersion')}
+                aria-label={t('chat.message.prevVersion')}
               >
                 <span aria-hidden="true">◀</span>
               </Button>
@@ -186,8 +189,8 @@ const MessageItem = React.memo(function MessageItem({
                 className="p-0 text-muted text-decoration-none"
                 disabled={branchIndex >= branchCount - 1 || streaming}
                 onClick={() => onSwitchBranch(idx, branchIndex + 1)}
-                title="Наступна версія"
-                aria-label="Наступна версія"
+                title={t('chat.message.nextVersion')}
+                aria-label={t('chat.message.nextVersion')}
               >
                 <span aria-hidden="true">▶</span>
               </Button>
@@ -200,8 +203,8 @@ const MessageItem = React.memo(function MessageItem({
               className="p-0 text-muted text-decoration-none"
               onClick={() => onRegenerate(idx)}
               disabled={streaming}
-              title="Перегенерувати відповідь"
-              aria-label="Перегенерувати відповідь"
+              title={t('chat.message.regenerate')}
+              aria-label={t('chat.message.regenerate')}
             >
               <span aria-hidden="true">🔄</span>
             </Button>
@@ -214,13 +217,13 @@ const MessageItem = React.memo(function MessageItem({
               onClick={() => onSpeak(msg.content, idx)}
               title={
                 isSpeaking
-                  ? 'Зупинити озвучку'
-                  : 'Озвучити голосом (TTS)'
+                  ? t('chat.message.stopTts')
+                  : t('chat.message.speakTtsTitle')
               }
-              aria-label={isSpeaking ? 'Зупинити озвучку' : 'Озвучити голосом'}
+              aria-label={isSpeaking ? t('chat.message.stopTts') : t('chat.message.speakTtsAria')}
             >
               <span aria-hidden="true">🔊</span>
-              {isSpeaking ? ' (грає...)' : null}
+              {isSpeaking ? t('chat.message.speakingSuffix') : null}
             </Button>
           )}
           <Button
@@ -228,8 +231,8 @@ const MessageItem = React.memo(function MessageItem({
             size="sm"
             className="p-0 text-muted text-decoration-none ms-1"
             onClick={() => onCopy(msg.content)}
-            title="Копіювати повідомлення"
-            aria-label="Копіювати повідомлення"
+            title={t('chat.message.copyMessage')}
+            aria-label={t('chat.message.copyMessage')}
           >
             <span aria-hidden="true">📋</span>
           </Button>
@@ -276,7 +279,7 @@ const MessageItem = React.memo(function MessageItem({
                 onClick={() => onOpenArtifact?.(art)}
               >
                 <span aria-hidden="true">🎨</span>
-                <span>Переглянути артефакт: {art.title}</span>
+                <span>{t('chat.message.viewArtifact', { title: art.title })}</span>
               </Button>
             ))}
           </div>
@@ -285,9 +288,12 @@ const MessageItem = React.memo(function MessageItem({
           <div
             className="d-inline-flex align-items-center gap-1 text-muted small mt-1 px-2 py-0 border rounded border-secondary"
             style={{ fontSize: '0.75rem', opacity: 0.8 }}
-            title={`Вхідні: ${usage.promptTokens} | Вихідні: ${usage.completionTokens}`}
+            title={t('chat.message.tokensTooltip', {
+              prompt: usage.promptTokens,
+              completion: usage.completionTokens,
+            })}
           >
-            <span>{usage.totalTokens.toLocaleString()} токенів</span>
+            <span>{t('chat.message.tokensCount', { count: usage.totalTokens.toLocaleString() })}</span>
             {usage.estimatedCostUsd !== undefined && usage.estimatedCostUsd > 0 && (
               <>
                 <span>•</span>

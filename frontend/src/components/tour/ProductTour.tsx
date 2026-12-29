@@ -2,6 +2,7 @@ import React, { useEffect, useState, useLayoutEffect, useCallback, useRef } from
 import { createPortal } from 'react-dom';
 import { Button, Badge } from 'react-bootstrap';
 import { useProductTour } from '../../context/ProductTourContext';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface ProductTourProps {
   autoStart?: boolean;
@@ -15,6 +16,7 @@ interface TargetRect {
 }
 
 export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) => {
+  const { t } = useI18n();
   const {
     isActive,
     currentStep,
@@ -309,7 +311,7 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
             </span>
             {currentStep.isNew && (
               <Badge bg="primary" className="fw-semibold">
-                ✨ Новинка
+                {t('pages.commonUi.tourNewBadge')}
               </Badge>
             )}
           </div>
@@ -317,8 +319,8 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
             variant="link"
             className="p-0 text-muted text-decoration-none"
             onClick={dismissTour}
-            title="Закрити тур"
-            aria-label="Закрити тур"
+            title={t('pages.commonUi.tourClose')}
+            aria-label={t('pages.commonUi.tourClose')}
           >
             <span aria-hidden="true">✕</span>
           </Button>
@@ -336,16 +338,16 @@ export const ProductTour: React.FC<ProductTourProps> = ({ autoStart = false }) =
             className="p-0 text-muted text-decoration-none"
             onClick={dismissTour}
           >
-            Пропустити
+            {t('pages.commonUi.tourSkip')}
           </Button>
           <div className="d-flex gap-2">
             {currentStepIndex > 0 && (
               <Button variant="outline-secondary" size="sm" onClick={prevStep}>
-                Назад
+                {t('pages.commonUi.tourBack')}
               </Button>
             )}
             <Button variant="primary" size="sm" onClick={nextStep}>
-              {isLast ? 'Завершити' : 'Далі →'}
+              {isLast ? t('pages.commonUi.tourFinish') : t('pages.commonUi.tourNext')}
             </Button>
           </div>
         </div>

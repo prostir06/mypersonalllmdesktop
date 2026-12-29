@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 import { usersAPI, type UserMemoryNote } from '../services/api/users';
 import { queryKeys } from './queryKeys';
+import { translateCurrent } from '../i18n/messages';
 
 const MAX_USER_NOTES = 30;
 
@@ -48,7 +49,7 @@ export function useUserMemory() {
         setNotesCache((prev) => [...prev, res.data]);
         return res.data;
       } catch (e: unknown) {
-        setMutationError(readApiError(e, 'Не вдалося створити нотатку'));
+        setMutationError(readApiError(e, translateCurrent('hooksUi.memory.createError')));
         return null;
       } finally {
         setMutating(false);
@@ -68,7 +69,7 @@ export function useUserMemory() {
         );
         return res.data;
       } catch (e: unknown) {
-        setMutationError(readApiError(e, 'Не вдалося оновити нотатку'));
+        setMutationError(readApiError(e, translateCurrent('hooksUi.memory.updateError')));
         return null;
       } finally {
         setMutating(false);
@@ -86,7 +87,7 @@ export function useUserMemory() {
         setNotesCache((prev) => prev.filter((n) => n.id !== Number(noteId)));
         return true;
       } catch (e: unknown) {
-        setMutationError(readApiError(e, 'Не вдалося видалити нотатку'));
+        setMutationError(readApiError(e, translateCurrent('hooksUi.memory.deleteError')));
         return false;
       } finally {
         setMutating(false);
@@ -99,7 +100,7 @@ export function useUserMemory() {
     notes,
     loading: query.isLoading,
     mutating,
-    error: mutationError || (query.error ? readApiError(query.error, 'Помилка завантаження') : null),
+    error: mutationError || (query.error ? readApiError(query.error, translateCurrent('hooksUi.memory.userLoadError')) : null),
     maxNotes: MAX_USER_NOTES,
     createNote,
     updateNote,

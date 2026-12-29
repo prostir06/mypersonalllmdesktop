@@ -3,8 +3,10 @@ import { Button, Collapse } from 'react-bootstrap';
 import { documentsAPI } from '../../../services/api';
 import type { DocumentChunkRecord } from '../../../types/api';
 import { parseSheetName, stripSheetHeader } from '../../../utils/sheetContext';
+import { useI18n } from '../../../i18n/I18nContext';
 
 export default function ChunkPreview({ docId }: { docId: string | number }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [chunks, setChunks] = useState<DocumentChunkRecord[]>([]);
@@ -23,11 +25,11 @@ export default function ChunkPreview({ docId }: { docId: string | number }) {
       setOpen(true);
     } catch (err) {
       console.warn('Document chunk preview failed:', err);
-      setError('Не вдалося завантажити фрагменти');
+      setError(t('docsPrompts.docs.loadChunksError'));
     } finally {
       setLoading(false);
     }
-  }, [chunks.length, docId]);
+  }, [chunks.length, docId, t]);
 
   return (
     <div className="mt-1">
@@ -38,7 +40,11 @@ export default function ChunkPreview({ docId }: { docId: string | number }) {
         disabled={loading}
         onClick={() => void loadChunks()}
       >
-        {loading ? 'Завантаження…' : open ? 'Сховати фрагменти' : 'Переглянути фрагменти'}
+        {loading
+          ? t('docsPrompts.docs.loadingChunks')
+          : open
+            ? t('docsPrompts.docs.hideChunks')
+            : t('docsPrompts.docs.viewChunks')}
       </Button>
       {error && <div className="text-danger small">{error}</div>}
       <Collapse in={open}>
@@ -47,7 +53,7 @@ export default function ChunkPreview({ docId }: { docId: string | number }) {
             const sheet = parseSheetName(chunk.content);
             const body = stripSheetHeader(chunk.content);
             const preview = body.slice(0, 280);
-            const sheetLine = sheet ? `Аркуш: ${sheet}\n` : '';
+            const sheetLine = sheet ? `${t('docsPrompts.docs.sheetLine', { sheet })}\n` : '';
             return (
               <pre
                 key={chunk.chunk_index}

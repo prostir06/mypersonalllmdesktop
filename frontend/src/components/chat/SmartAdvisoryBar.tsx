@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Button } from 'react-bootstrap';
 import type { AdvisoryTip } from '../../types/api';
+import { useI18n } from '../../i18n/I18nContext';
 
 export interface SmartAdvisoryBarProps {
   advisories: AdvisoryTip[];
@@ -27,6 +28,7 @@ const SmartAdvisoryBar: React.FC<SmartAdvisoryBarProps> = ({
   versionHash,
   onAction,
 }) => {
+  const { t } = useI18n();
   const [dismissedId, setDismissedId] = useState<string | null>(null);
 
   const activeTip = useMemo(() => {
@@ -70,7 +72,7 @@ const SmartAdvisoryBar: React.FC<SmartAdvisoryBarProps> = ({
           : 'bg-info bg-opacity-10 border-info text-light'
       }`}
       role="region"
-      aria-label="Порада системи"
+      aria-label={t('chat.advisory.ariaLabel')}
     >
       <div className="d-flex align-items-center gap-2 overflow-hidden text-truncate me-2">
         <span className="fs-6">{isWarning ? '⚠️' : '💡'}</span>
@@ -91,7 +93,7 @@ const SmartAdvisoryBar: React.FC<SmartAdvisoryBarProps> = ({
           variant="link"
           size="sm"
           className="p-0 text-light text-decoration-none fs-5 lh-1 ms-1"
-          aria-label="Приховати пораду"
+          aria-label={t('chat.advisory.dismissLabel')}
           onClick={handleDismiss}
         >
           &times;

@@ -120,7 +120,7 @@ function DashboardSidebar({
             <Form.Control
               ref={renameInputRef}
               size="sm"
-              aria-label="Нова назва розмови"
+              aria-label={t('pages.dashboard.renameInputLabel')}
               value={renameTitle}
               onChange={(e) => setRenameTitle(e.target.value)}
               onKeyDown={(e) => {
@@ -138,7 +138,7 @@ function DashboardSidebar({
                 type="button"
                 size="sm"
                 variant="outline-secondary"
-                aria-label="Скасувати перейменування"
+                aria-label={t('pages.dashboard.cancelRename')}
                 onClick={onCancelRename}
               >
                 <span aria-hidden="true">✕</span>

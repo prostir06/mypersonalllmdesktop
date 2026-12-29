@@ -12,6 +12,7 @@ import { chatAPI } from '../services/api';
 import { isAbortError } from '../services/sseParse';
 import type { Message } from '../types/api';
 import { queryKeys } from './queryKeys';
+import { translateCurrent } from '../i18n/messages';
 
 export function useConversationHistory(
   conversationId: string | number | null | undefined,
@@ -48,7 +49,7 @@ export function useConversationHistory(
         if (setError) {
           const ax = err as AxiosError<{ error?: string }>;
           setError(
-            ax.response?.data?.error || 'Не вдалося завантажити історію повідомлень'
+            ax.response?.data?.error || translateCurrent('hooksUi.history.loadError')
           );
         }
         throw err;

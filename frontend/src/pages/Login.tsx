@@ -39,11 +39,11 @@ const Login: React.FC = () => {
     try {
       const response = await authAPI.login(email, password);
       login(response.data.token);
-      toast.success('Успішний вхід! 🚀');
+      toast.success(t('pages.authExtra.loginSuccess'));
       navigate(returnPath(location.state), { replace: true });
     } catch (err: unknown) {
       const ax = err as AxiosError<{ error?: string }>;
-      const msg = ax.response?.data?.error || 'Помилка при вході';
+      const msg = ax.response?.data?.error || t('pages.authExtra.loginError');
       setError(msg);
     } finally {
       setLoading(false);
@@ -58,7 +58,7 @@ const Login: React.FC = () => {
             <div className="text-center mb-4">
               <span style={{ fontSize: '3rem' }}>🤖</span>
               <h3 className="fw-bold mt-2">{t('auth.loginTitle')}</h3>
-              <p className="text-muted small">Увійдіть для доступу до вашого персонального помічника</p>
+              <p className="text-muted small">{t('pages.authExtra.loginSubtitle')}</p>
             </div>
 
             {error && (
