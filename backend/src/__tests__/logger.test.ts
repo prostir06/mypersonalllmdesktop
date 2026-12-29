@@ -24,7 +24,6 @@ import { requestContext } from '../requestContext';
 describe('logger', () => {
   it('boots with console fallback when log directory is not writable', () => {
     jest.isolateModules(() => {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const logger = require('../logger').default as {
         info: (msg: string) => void;
       };

@@ -1,7 +1,6 @@
 import {
   toolRegistry,
   ToolRegistry,
-  evaluateSafeMathExpression,
 } from '../services/tools/registry';
 import {
   ToolValidationError,

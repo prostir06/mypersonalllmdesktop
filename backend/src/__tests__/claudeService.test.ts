@@ -57,7 +57,6 @@ import claudeService, {
   formatClaudeMessages,
   formatClaudeTokenUsage,
 } from '../services/claudeService';
-import { ChatError } from '../services/chat/types';
 
 describe('claudeService', () => {
   const origEnv = process.env.ANTHROPIC_API_KEY;

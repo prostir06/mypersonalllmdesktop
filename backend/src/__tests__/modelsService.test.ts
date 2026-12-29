@@ -23,7 +23,6 @@ jest.mock('../config/prisma', () => ({
 import axios from 'axios';
 import {
   DEFAULT_CLAUDE_MODELS,
-  DEFAULT_GEMINI_MODELS,
   DEFAULT_MODELS,
   parseModelId,
   toPublicModel,

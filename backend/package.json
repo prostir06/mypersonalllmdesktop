@@ -8,6 +8,7 @@
     "dev": "nodemon --exec \"node -r ts-node/register\" src/server.ts",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck:tests": "tsc --noEmit -p tsconfig.test.json",
     "test": "jest",
     "test:coverage": "jest --coverage",
     "test:integration": "jest --testPathPattern=src/__tests__/integration --testPathIgnorePatterns=/node_modules/ --runInBand --forceExit",

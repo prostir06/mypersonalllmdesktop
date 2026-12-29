@@ -14,12 +14,14 @@ Supports **OpenAI**, **Anthropic Claude**, **Google Gemini** (with live Google S
 - **Universal Web Search (v18):** Live web search for OpenAI, Claude, and Ollama. A configured **Tavily** key is tried first; self-hosted **SearXNG** is used when Tavily is unset or the request fails. SearXNG runs in Docker and still queries the public web, so it is not an air gap. Gemini keeps native **Google Search Grounding**. Snippets are wrapped in `<untrusted_web_result>` and shown as citation chips.
 - **Safe Arithmetic Engine (v18):** Deterministic mathematical expression evaluation (`calculate`) using a sandboxed arithmetic parser without dangerous dynamic `eval`.
 - **Multimodal Vision & Client-Side Image Preprocessing:** Analyze images (PNG, JPEG, WEBP, GIF) with cloud models (GPT-4o, Claude 3.5, Gemini) and local Ollama vision models (Gemma 4, LLaVA, Qwen 2.5-VL). Features automatic client-side scaling to 1920px, resilient Cyrillic/Unicode attachment naming, and inline attachment support for PDF, DOCX, XLSX, TXT, and MD.
-- **Interactive Artifacts Split-View & Word .docx Studio (v20):** Render generated HTML and SVG blocks inside a sandboxed preview pane, view documents in an A4 Word sheet layout with live editing, export cleanly formatted `.docx` files with table styling and pagination, or inspect RAG document content directly.
+- **Interactive Artifacts Split-View, Rich Markdown & Word .docx Studio (v20–v24):** GFM tables/task lists, lazy-loaded **KaTeX** math (`$...$` / `$$...$$`), and **Mermaid** diagrams rendered inline or in the `ArtifactPanel` with live editing and `.svg` / `.png` export — alongside sandboxed HTML/SVG previews, A4 Word sheet layout, and `.docx` export.
 - **Google Search Grounding:** Toggle live web search on Gemini models with clickable external source citations below assistant replies.
-- **Hybrid RAG Knowledge Base:** Asynchronous background document indexing (`PDF`, `DOCX`, `XLSX` via `exceljs`, `TXT`, `MD`) combining **`pgvector` semantic embeddings** (OpenAI or local Ollama `nomic-embed-text`) with **PostgreSQL Full-Text Search (`tsvector`)** reciprocal fusion, chunk preview, retry, and one-click re-indexing.
+- **Hybrid RAG 2.0 Knowledge Base:** Asynchronous background document indexing (`PDF`, `DOCX`, `XLSX` via `exceljs`, `TXT`, `MD`) combining **`pgvector` semantic embeddings** (OpenAI or local Ollama `nomic-embed-text`, configurable independently via `embedding_provider`) with **PostgreSQL Full-Text Search (`tsvector`)** reciprocal fusion, document/chunk citations, chunk preview, retry, and one-click re-indexing.
 - **Dual-Layer AI Memory:**
-  - *Conversation Memory:* rolling auto-summary + pinned per-conversation notes.
+  - *Conversation Memory:* incremental branch-aware rolling auto-summary + pinned per-conversation notes.
   - *Global User Memory:* cross-conversation facts and preferences managed in Settings and injected into prompts.
+- **100% Bilingual UI (`UK / EN`):** Domain-split `i18n` dictionaries with `{var}` interpolation, synchronized `<html lang>` and `useSpeech` (`uk-UA` / `en-US`) recognition/TTS, and an automated Cyrillic-in-production guard test.
+- **Desktop Shell & Auto-Updater (`desktop/`):** Hardened Electron shell with `electronFuses`, multi-frame `.ico`/`.png` icons, IPC `senderFrame` origin validation, CSP parity with Nginx, and automated GitHub Releases publishing (`.exe`, `.blockmap`, `latest.yml`).
 - **System Self-Knowledge & Live Advisor (`🧭 Гід`):** Built-in drift-proof knowledge registry (`GET /api/system/knowledge`) and two-tier contextual prompt injection. The assistant introspects its features, limits, and user readiness without leaking secrets, offering proactive Ukrainian advisory chips, searchable settings/feature documentation, and deep-linkable quick actions.
 - **Interactive Onboarding Tour:** Guided multi-step walkthrough featuring high-contrast SVG spotlight cutouts to orient new users through chat controls, tools, document uploads, and settings.
 - **Modernized Dual Themes:** High-contrast **Cyber Aura Nexus** dark theme (obsidian backdrop with cyan & violet aura) and crisp **Clean Minimalist** light theme.
@@ -35,7 +37,7 @@ Supports **OpenAI**, **Anthropic Claude**, **Google Gemini** (with live Google S
 ```text
 .
 ├── backend/                 # Express 5 + TypeScript API (src/ → dist/)
-│   ├── prisma/              # Prisma 7 schema + 28 SQL migrations (pgvector + FTS)
+│   ├── prisma/              # Prisma 7 schema + 29 SQL migrations (pgvector + FTS)
 │   ├── src/
 │   │   ├── config/          # Env validation, Prisma pg pool, model pricing
 │   │   ├── controllers/     # Thin HTTP controllers
@@ -50,8 +52,8 @@ Supports **OpenAI**, **Anthropic Claude**, **Google Gemini** (with live Google S
 │   ├── src/                 # Components, hooks, typed API client, Cyber & Minimalist themes
 │   ├── nginx.conf           # SPA routing, /api proxy, hardened CSP headers
 │   └── Dockerfile           # Node 24 builder → unprivileged Nginx 1.28
-├── desktop/                 # Optional Electron desktop shell (Windows-first)
-├── e2e/                     # Playwright E2E (24 tests)
+├── desktop/                 # Optional Electron desktop shell (Windows-first, electronFuses + auto-update)
+├── e2e/                     # Playwright E2E (27 specs + axe-core + mock LLM)
 ├── docs/                    # Architecture specs & security/perf baselines
 ├── docker-compose.yml       # Local/dev stack (Postgres pgvector + API + UI)
 ├── docker-compose.prod.yml  # Production overrides (mandatory secrets, no host DB port)

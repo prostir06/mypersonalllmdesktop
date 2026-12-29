@@ -90,7 +90,15 @@ export default defineConfig(({ mode }) => ({
     coverage: {
       all: false,
       provider: 'v8',
-      include: ['src/components/**', 'src/hooks/**', 'src/services/**'],
+      include: [
+        'src/components/**',
+        'src/hooks/**',
+        'src/services/**',
+        'src/pages/**',
+        'src/context/**',
+        'src/utils/**',
+        'src/i18n/**',
+      ],
       thresholds: {
         lines: 60,
         statements: 60,

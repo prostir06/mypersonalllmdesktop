@@ -94,6 +94,10 @@ jobs:
         run: npx tsc --noEmit
         working-directory: backend
 
+      - name: Typecheck tests
+        run: npm run typecheck:tests
+        working-directory: backend
+
       - name: Security audit
         run: npm run audit:ci
         working-directory: backend

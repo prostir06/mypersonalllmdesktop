@@ -61,7 +61,6 @@ import {
 } from '../services/tools/orchestrator';
 import toolRegistry from '../services/tools/registry';
 import logger from '../logger';
-import { ChatError } from '../services/chat/types';
 
 describe('ToolOrchestrator', () => {
   let createdAssistantId = 100;

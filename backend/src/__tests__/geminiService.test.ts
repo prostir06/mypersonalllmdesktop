@@ -22,7 +22,6 @@ import geminiService, {
   buildGeminiPayload,
   formatGroundingSources,
 } from '../services/geminiService';
-import { ChatError } from '../services/chat/types';
 
 describe('geminiService', () => {
   beforeEach(() => {
