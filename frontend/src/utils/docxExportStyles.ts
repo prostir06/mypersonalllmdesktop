@@ -4,52 +4,64 @@ type TextRun = InstanceType<DocxModule['TextRun']>;
 type Paragraph = InstanceType<DocxModule['Paragraph']>;
 type Table = InstanceType<DocxModule['Table']>;
 
-/** Repeated strip so nested/broken tags cannot leave residual markup for CodeQL. */
-function stripHtmlTags(value: string): string {
-  let previous = '';
-  let current = value;
-  while (current !== previous) {
-    previous = current;
-    current = current.replace(/<\/?[a-zA-Z][^>]*>/g, '');
+function serializeHtmlNode(node: Node): string {
+  if (node.nodeType === 3) {
+    return node.textContent ?? '';
   }
-  return current.replace(/[<>]/g, '');
+  if (node.nodeType !== 1) {
+    return '';
+  }
+  const el = node as Element;
+  const tag = el.tagName.toLowerCase();
+
+  if (tag === 'script' || tag === 'style') {
+    return '';
+  }
+  if (/^h[1-6]$/.test(tag)) {
+    const lvl = Number(tag[1]);
+    return `\n${'#'.repeat(lvl)} ${(el.textContent ?? '').trim()}\n\n`;
+  }
+  if (tag === 'p') {
+    return `\n${(el.textContent ?? '').trim()}\n\n`;
+  }
+  if (tag === 'ul') {
+    const items = Array.from(el.children)
+      .filter((c) => c.tagName.toLowerCase() === 'li')
+      .map((li) => `- ${(li.textContent ?? '').trim()}\n`)
+      .join('');
+    return `\n${items}\n`;
+  }
+  if (tag === 'ol') {
+    const items = Array.from(el.children)
+      .filter((c) => c.tagName.toLowerCase() === 'li')
+      .map((li, idx) => `${idx + 1}. ${(li.textContent ?? '').trim()}\n`)
+      .join('');
+    return `\n${items}\n`;
+  }
+  if (tag === 'table') {
+    const rows = Array.from(el.querySelectorAll('tr'))
+      .map((tr) =>
+        Array.from(tr.querySelectorAll('th, td')).map((cell) => (cell.textContent ?? '').trim())
+      )
+      .filter((cells) => cells.length > 0);
+    if (rows.length === 0) return '';
+    const [first, ...rest] = rows;
+    const header = `| ${first.join(' | ')} |\n| ${first.map(() => '---').join(' | ')} |\n`;
+    return `\n${header}${rest.map((r) => `| ${r.join(' | ')} |`).join('\n')}\n`;
+  }
+  if (tag === 'br') {
+    return '\n';
+  }
+  if (tag === 'hr') {
+    return '\n---\n';
+  }
+  return Array.from(el.childNodes).map(serializeHtmlNode).join('');
 }
 
 export function htmlToMarkdown(html: string): string {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-    .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, lvl: string, text: string) =>
-      `\n${'#'.repeat(Number(lvl))} ${stripHtmlTags(text).trim()}\n\n`
-    )
-    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, (_, text: string) => `\n${stripHtmlTags(text).trim()}\n\n`)
-    .replace(/<ul[^>]*>([\s\S]*?)<\/ul>/gi, (_, c: string) =>
-      `\n${c.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_m: string, item: string) => `- ${stripHtmlTags(item).trim()}\n`)}\n`
-    )
-    .replace(/<ol[^>]*>([\s\S]*?)<\/ol>/gi, (_, c: string) => {
-      let idx = 1;
-      return `\n${c.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_m: string, item: string) => `${idx++}. ${stripHtmlTags(item).trim()}\n`)}\n`;
-    })
-    .replace(/<table[^>]*>([\s\S]*?)<\/table>/gi, (_, c: string) => {
-      const rows: string[][] = [];
-      const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
-      let trMatch: RegExpExecArray | null;
-      while ((trMatch = trRegex.exec(c)) !== null) {
-        const cells: string[] = [];
-        const cellRegex = /<(?:th|td)[^>]*>([\s\S]*?)<\/(?:th|td)>/gi;
-        let cellMatch: RegExpExecArray | null;
-        while ((cellMatch = cellRegex.exec(trMatch[1])) !== null) {
-          cells.push(stripHtmlTags(cellMatch[1]).trim());
-        }
-        if (cells.length > 0) rows.push(cells);
-      }
-      if (rows.length === 0) return '';
-      const [first, ...rest] = rows;
-      const header = `| ${first.join(' | ')} |\n| ${first.map(() => '---').join(' | ')} |\n`;
-      return `\n${header}${rest.map((r) => `| ${r.join(' | ')} |`).join('\n')}\n`;
-    })
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<hr\s*\/?>/gi, '\n---\n');
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.body.querySelectorAll('script, style').forEach((el) => el.remove());
+  return Array.from(doc.body.childNodes).map(serializeHtmlNode).join('');
 }
 
 export function parseInlineRuns(

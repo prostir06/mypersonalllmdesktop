@@ -28,6 +28,9 @@
     "remark-math": "^6.0.0",
     "zod": "^4.6.7"
   },
+  "overrides": {
+    "katex": "$katex"
+  },
   "scripts": {
     "start": "vite",
     "build": "vite build",

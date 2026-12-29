@@ -4,6 +4,7 @@ import {
   downloadArtifactAsDocx,
   sanitizeDocxFilename,
 } from './docxExport';
+import { htmlToMarkdown } from './docxExportStyles';
 
 describe('docxExport', () => {
   it('sanitizes Ukrainian and Latin titles into safe .docx filenames', () => {
@@ -111,5 +112,32 @@ describe('docxExport', () => {
 
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('htmlToMarkdown safely strips script/style tags (including whitespace and nested tags) and converts headings, lists, and tables', () => {
+    const html = [
+      '<script>alert(1)</script>',
+      '<script type="text/javascript">alert(2)</script >',
+      '<style>body { color: red; }</style>',
+      '<scr<script>alert(3)</script>ipt>safe',
+      '<h2>Section</h2>',
+      '<p>Hello <strong>world</strong></p>',
+      '<ul><li>One</li><li>Two</li></ul>',
+      '<ol><li>First</li><li>Second</li></ol>',
+      '<table><tr><th>Col A</th><th>Col B</th></tr><tr><td>1</td><td>2</td></tr></table>',
+    ].join('');
+
+    const md = htmlToMarkdown(html);
+    expect(md).not.toContain('<script');
+    expect(md).not.toContain('<style');
+    expect(md).not.toContain('alert(1)');
+    expect(md).not.toContain('alert(2)');
+    expect(md).not.toContain('color: red');
+    expect(md).toContain('## Section');
+    expect(md).toContain('Hello world');
+    expect(md).toContain('- One');
+    expect(md).toContain('1. First');
+    expect(md).toContain('| Col A | Col B |');
+    expect(md).toContain('| 1 | 2 |');
   });
 });
