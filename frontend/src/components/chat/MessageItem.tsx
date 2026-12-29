@@ -3,7 +3,7 @@
  */
 import React, { Suspense, lazy, useMemo, type ComponentPropsWithoutRef } from 'react';
 import { Button } from 'react-bootstrap';
-import ReactMarkdown, { type Components } from 'react-markdown';
+import type { Components } from 'react-markdown';
 import type { Artifact, RagSource, TokenUsage, ToolTraceEntry } from '../../types/api';
 import ToolCallCard from './ToolCallCard';
 import ConfirmActionCard from './ConfirmActionCard';
@@ -11,8 +11,10 @@ import { parseArtifacts } from '../../utils/artifactParser';
 import { copyTextWithToast } from '../../utils/clipboard';
 import { MessageSources } from './MessageSources';
 import { markdownComponents } from './markdownComponents';
+import RichMarkdown from './RichMarkdown';
 
 const LazyHighlighter = lazy(() => import('./CodeHighlighter'));
+const LazyMermaidDiagram = lazy(() => import('./MermaidDiagram'));
 
 type CodeBlockProps = ComponentPropsWithoutRef<'code'> & {
   node?: unknown;
@@ -25,9 +27,18 @@ const CodeBlock = ({
   ...props
 }: CodeBlockProps) => {
   const match = /language-(\w+)/.exec(className || '');
+  const lang = match?.[1]?.toLowerCase();
   const rawChildren = String(children ?? '');
   const isBlock = Boolean(match) || rawChildren.includes('\n');
   const codeString = rawChildren.replace(/\n$/, '');
+
+  if (isBlock && lang === 'mermaid') {
+    return (
+      <Suspense fallback={<pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{codeString}</pre>}>
+        <LazyMermaidDiagram code={codeString} showInlineControls />
+      </Suspense>
+    );
+  }
 
   const handleCopy = () => {
     copyTextWithToast(codeString, 'Код скопійовано! 📋');
@@ -250,7 +261,7 @@ const MessageItem = React.memo(function MessageItem({
             })}
           </div>
         ) : null}
-        <ReactMarkdown components={MARKDOWN_COMPONENTS}>{msg.content}</ReactMarkdown>
+        <RichMarkdown components={MARKDOWN_COMPONENTS}>{msg.content}</RichMarkdown>
         {msg.role === 'assistant' && msg.sources?.length ? (
           <MessageSources sources={msg.sources} />
         ) : null}

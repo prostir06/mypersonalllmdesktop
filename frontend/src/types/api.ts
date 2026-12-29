@@ -316,7 +316,7 @@ export interface UserPromptUpdatePayload {
 
 export interface Artifact {
   id: string;
-  type: 'html' | 'svg' | 'docx';
+  type: 'html' | 'svg' | 'docx' | 'mermaid';
   title: string;
   language: string;
   content: string;

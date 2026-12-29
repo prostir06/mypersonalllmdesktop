@@ -49,13 +49,18 @@ export default defineConfig(({ mode }) => ({
               priority: 25,
             },
             {
+              name: 'katex',
+              test: /node_modules[\\/](katex|remark-math|rehype-katex)[\\/]/,
+              priority: 25,
+            },
+            {
               name: 'syntax-highlighter',
               test: /node_modules[\\/](react-syntax-highlighter|refractor|prismjs)[\\/]/,
               priority: 20,
             },
             {
               name: 'markdown',
-              test: /node_modules[\\/](react-markdown|remark-|micromark)/,
+              test: /node_modules[\\/](react-markdown|remark-gfm|micromark|mdast|unist|hast)/,
               priority: 20,
             },
             {

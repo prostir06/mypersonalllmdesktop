@@ -57,8 +57,16 @@ function stripTags(html: string): string {
 function extractTitle(
   content: string,
   beforeBlock: string,
-  type: 'html' | 'svg' | 'docx'
+  type: 'html' | 'svg' | 'docx' | 'mermaid'
 ): string {
+  // 0. Explicit Mermaid title comment: %% title: ...
+  if (type === 'mermaid') {
+    const mermaidTitleComment = content.match(/^\s*%%\s*title:\s*([^\r\n]+)/im);
+    if (mermaidTitleComment && mermaidTitleComment[1]?.trim()) {
+      return mermaidTitleComment[1].trim();
+    }
+  }
+
   // 1. Explicit title comment inside the code block: <!-- title: ... -->
   const insideTitleComment = content.match(/<!--\s*title:\s*([^\r\n-]+?)\s*-->/i);
   if (insideTitleComment && insideTitleComment[1]?.trim()) {
@@ -119,6 +127,9 @@ function extractTitle(
   if (type === 'docx') {
     return 'Документ Word (DOCX)';
   }
+  if (type === 'mermaid') {
+    return 'Діаграма Mermaid';
+  }
   return type === 'svg' ? 'Векторне зображення SVG' : 'Інтерактивний HTML';
 }
 
@@ -150,15 +161,19 @@ export function parseArtifacts(markdown: string, scope?: string): Artifact[] {
     const isSvgLang = rawLang === 'svg';
     const isXmlLang = rawLang === 'xml';
     const isDocxLang = rawLang === 'docx' || rawLang === 'document' || rawLang === 'doc';
+    const isMermaidLang = rawLang === 'mermaid';
 
-    if (!isHtmlLang && !isSvgLang && !isXmlLang && !isDocxLang) {
+    if (!isHtmlLang && !isSvgLang && !isXmlLang && !isDocxLang && !isMermaidLang) {
       return;
     }
 
-    let type: 'html' | 'svg' | 'docx';
+    let type: 'html' | 'svg' | 'docx' | 'mermaid';
     let language: string;
 
-    if (isDocxLang) {
+    if (isMermaidLang) {
+      type = 'mermaid';
+      language = 'mermaid';
+    } else if (isDocxLang) {
       type = 'docx';
       language = 'markdown';
     } else if (isXmlLang) {

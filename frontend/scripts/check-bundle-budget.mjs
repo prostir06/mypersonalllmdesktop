@@ -53,4 +53,12 @@ if (/modulepreload[^>]*docx/i.test(indexHtml)) {
   console.error('Bundle check failed: index.html preloads docx');
   process.exit(1);
 }
-console.log('Bundle check OK: neither jspdf nor docx is preloaded');
+if (/modulepreload[^>]*katex/i.test(indexHtml)) {
+  console.error('Bundle check failed: index.html preloads katex');
+  process.exit(1);
+}
+if (/modulepreload[^>]*mermaid/i.test(indexHtml)) {
+  console.error('Bundle check failed: index.html preloads mermaid');
+  process.exit(1);
+}
+console.log('Bundle check OK: jspdf, docx, katex, and mermaid are not preloaded');

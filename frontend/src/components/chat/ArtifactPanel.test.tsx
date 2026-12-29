@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ArtifactPanel, { buildSafeSrcDoc } from './ArtifactPanel';
@@ -7,6 +7,7 @@ import type { Artifact } from '../../types/api';
 import { copyTextWithToast } from '../../utils/clipboard';
 import { downloadTextFile } from '../../hooks/useChatExport';
 import { downloadArtifactAsDocx } from '../../utils/docxExport';
+import { downloadMermaidPng, downloadMermaidSvg } from '../../utils/mermaidExport';
 
 vi.mock('../../utils/clipboard', () => ({
   copyTextWithToast: vi.fn(),
@@ -18,6 +19,26 @@ vi.mock('../../hooks/useChatExport', () => ({
 
 vi.mock('../../utils/docxExport', () => ({
   downloadArtifactAsDocx: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('../../utils/mermaidExport', async () => {
+  const actual = await vi.importActual<typeof import('../../utils/mermaidExport')>(
+    '../../utils/mermaidExport'
+  );
+  return {
+    ...actual,
+    downloadMermaidSvg: vi.fn(),
+    downloadMermaidPng: vi.fn().mockResolvedValue(undefined),
+  };
+});
+
+vi.mock('mermaid', () => ({
+  default: {
+    initialize: vi.fn(),
+    render: vi.fn().mockResolvedValue({
+      svg: '<svg data-testid="panel-mermaid-svg"><rect width="10" height="10"/></svg>',
+    }),
+  },
 }));
 
 describe('ArtifactPanel', () => {
@@ -328,6 +349,45 @@ describe('ArtifactPanel', () => {
       const srcDoc = buildSafeSrcDoc(fullDocArtifact);
       expect(srcDoc).toContain('<h1>Hi</h1>');
       expect(srcDoc).toContain('<!DOCTYPE html>');
+    });
+  });
+
+  describe('mermaid artifact support', () => {
+    const mermaidArtifact: Artifact = {
+      id: 'artifact-mermaid-1',
+      type: 'mermaid',
+      title: 'Схема сервісу',
+      language: 'mermaid',
+      content: 'graph TD\n  A --> B',
+    };
+
+    it('renders MERMAID badge, live diagram preview, edit tab, and SVG/PNG exports', async () => {
+      const user = userEvent.setup();
+      render(<ArtifactPanel artifact={mermaidArtifact} onClose={vi.fn()} />);
+
+      expect(screen.getByText('MERMAID')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Редагувати' })).toBeInTheDocument();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('panel-mermaid-svg')).toBeInTheDocument();
+      });
+
+      const svgBtn = screen.getByRole('button', { name: 'Експорт діаграми у SVG' });
+      const pngBtn = screen.getByRole('button', { name: 'Експорт діаграми у PNG' });
+      expect(svgBtn).toBeEnabled();
+      expect(pngBtn).toBeEnabled();
+
+      await user.click(svgBtn);
+      expect(downloadMermaidSvg).toHaveBeenCalledWith(
+        expect.stringContaining('<svg'),
+        'Схема сервісу'
+      );
+
+      await user.click(pngBtn);
+      expect(downloadMermaidPng).toHaveBeenCalledWith(
+        expect.stringContaining('<svg'),
+        'Схема сервісу'
+      );
     });
   });
 });

@@ -383,4 +383,39 @@ def foo():
     expect(artifacts).toHaveLength(1);
     expect(artifacts[0].title).toBe('A &lt; B');
   });
+
+  it('detects mermaid blocks with %% title comment, preceding heading, and default title', () => {
+    const mdWithComment = [
+      '```mermaid',
+      '%% title: Потік авторизації',
+      'sequenceDiagram',
+      '  User->>API: Login',
+      '```',
+    ].join('\n');
+    const a1 = parseArtifacts(mdWithComment);
+    expect(a1).toHaveLength(1);
+    expect(a1[0]).toMatchObject({
+      type: 'mermaid',
+      language: 'mermaid',
+      title: 'Потік авторизації',
+    });
+
+    const mdWithHeading = [
+      '### Архітектура RAG',
+      '```mermaid',
+      'graph LR',
+      '  A --> B',
+      '```',
+    ].join('\n');
+    expect(parseArtifacts(mdWithHeading)[0]).toMatchObject({
+      type: 'mermaid',
+      title: 'Архітектура RAG',
+    });
+
+    const mdDefault = ['```mermaid', 'graph TD', '  X --> Y', '```'].join('\n');
+    expect(parseArtifacts(mdDefault)[0]).toMatchObject({
+      type: 'mermaid',
+      title: 'Діаграма Mermaid',
+    });
+  });
 });

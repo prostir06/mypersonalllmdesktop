@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Button } from 'react-bootstrap';
 import type { Artifact } from '../../types/api';
 import { toast } from 'react-toastify';
@@ -6,8 +6,16 @@ import { copyTextWithToast } from '../../utils/clipboard';
 import { downloadTextFile } from '../../hooks/useChatExport';
 import { injectArtifactGuard } from './artifactGuard';
 import { downloadArtifactAsDocx } from '../../utils/docxExport';
-import ReactMarkdown from 'react-markdown';
+import {
+  downloadMermaidPng,
+  downloadMermaidSvg,
+  sanitizeArtifactFilename,
+} from '../../utils/mermaidExport';
+import RichMarkdown from './RichMarkdown';
+import ArtifactHeaderActions from './ArtifactHeaderActions';
 import '../../styles/chat/_chat-layout.css';
+
+const LazyMermaidDiagram = lazy(() => import('./MermaidDiagram'));
 
 export interface ArtifactPanelProps {
   artifact: Artifact;
@@ -42,6 +50,8 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
   const [prevId, setPrevId] = useState<string>(artifact.id);
   const [prevContent, setPrevContent] = useState<string>(artifact.content ?? '');
   const [exportingDocx, setExportingDocx] = useState<boolean>(false);
+  const [exportingPng, setExportingPng] = useState<boolean>(false);
+  const [renderedMermaidSvg, setRenderedMermaidSvg] = useState<string>('');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
@@ -51,6 +61,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
     setEditedContent(artifact.content ?? '');
     setPrevContent(artifact.content ?? '');
     setIsDirty(false);
+    setRenderedMermaidSvg('');
   } else if (!isDirty && prevContent !== artifact.content) {
     setPrevContent(artifact.content ?? '');
     setEditedContent(artifact.content ?? '');
@@ -59,9 +70,11 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
   const effectiveTab =
     artifact.type === 'svg' && activeTab === 'edit' ? 'preview' : activeTab;
 
+  const usesSandboxIframe = artifact.type === 'html' || artifact.type === 'svg';
+
   const safeDoc = useMemo(
-    () => buildSafeSrcDoc({ ...artifact, content: editedContent }),
-    [artifact, editedContent]
+    () => (usesSandboxIframe ? buildSafeSrcDoc({ ...artifact, content: editedContent }) : ''),
+    [artifact, editedContent, usesSandboxIframe]
   );
 
   // Isolated /artifact-sandbox.html avoids inheriting parent's strict script-src 'self' CSP.
@@ -72,7 +85,7 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
   }, [safeDoc]);
 
   useEffect(() => {
-    if (effectiveTab !== 'preview' || artifact.type === 'docx') return;
+    if (effectiveTab !== 'preview' || !usesSandboxIframe) return;
     const handleMessage = (event: MessageEvent) => {
       if (event.source !== iframeRef.current?.contentWindow) return;
       if (event.data?.type === 'ARTIFACT_SANDBOX_READY') {
@@ -84,13 +97,13 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [effectiveTab, artifact.type, sendArtifactToSandbox]);
+  }, [effectiveTab, usesSandboxIframe, sendArtifactToSandbox]);
 
   useEffect(() => {
-    if (effectiveTab === 'preview' && artifact.type !== 'docx') {
+    if (effectiveTab === 'preview' && usesSandboxIframe) {
       sendArtifactToSandbox();
     }
-  }, [effectiveTab, artifact.type, sendArtifactToSandbox]);
+  }, [effectiveTab, usesSandboxIframe, sendArtifactToSandbox]);
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -118,17 +131,35 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
       artifact.type === 'svg'
         ? 'image/svg+xml;charset=utf-8'
         : 'text/html;charset=utf-8';
-    const safeTitle =
-      artifact.title
-        .toLowerCase()
-        .trim()
-        .replace(/[^\w\u0400-\u04FF-]+/gi, '_')
-        .replace(/^_+|_+$/g, '') || 'artifact';
+    const safeTitle = sanitizeArtifactFilename(artifact.title);
     try {
       downloadTextFile(editedContent, `${safeTitle}.${extension}`, mimeType);
     } catch (err: unknown) {
       console.error('Artifact download failed:', err);
       toast.error('Не вдалося завантажити файл');
+    }
+  };
+
+  const handleExportMermaidSvg = () => {
+    if (!renderedMermaidSvg) return;
+    try {
+      downloadMermaidSvg(renderedMermaidSvg, artifact.title);
+    } catch (err: unknown) {
+      console.error('Mermaid SVG export failed:', err);
+      toast.error('Не вдалося завантажити SVG');
+    }
+  };
+
+  const handleExportMermaidPng = async () => {
+    if (!renderedMermaidSvg) return;
+    try {
+      setExportingPng(true);
+      await downloadMermaidPng(renderedMermaidSvg, artifact.title);
+    } catch (err: unknown) {
+      console.error('Mermaid PNG export failed:', err);
+      toast.error('Не вдалося експортувати діаграму у PNG');
+    } finally {
+      setExportingPng(false);
     }
   };
 
@@ -172,92 +203,20 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
           </h6>
         </div>
 
-        <div className="d-flex align-items-center gap-1">
-          <Button
-            variant="outline-light"
-            size="sm"
-            onClick={handleCopy}
-            aria-label="Копіювати"
-            title="Копіювати код"
-            className="d-inline-flex align-items-center gap-1 py-1 px-2"
-          >
-            <span aria-hidden="true">📋</span>
-            <span className="d-none d-md-inline">Копіювати</span>
-          </Button>
-
-          {artifact.type === 'docx' ? (
-            <Button
-              variant="outline-light"
-              size="sm"
-              onClick={handleExportDocx}
-              disabled={exportingDocx}
-              aria-label="Завантажити документ у форматі Word (.docx)"
-              title="Завантажити документ у форматі Word (.docx)"
-              className="d-inline-flex align-items-center gap-1 py-1 px-2"
-            >
-              <span aria-hidden="true">⬇️</span>
-              <span className="d-none d-md-inline">
-                {exportingDocx ? 'Експорт...' : '.docx'}
-              </span>
-            </Button>
-          ) : (
-            <>
-              <Button
-                variant="outline-light"
-                size="sm"
-                onClick={handleDownload}
-                aria-label="Завантажити"
-                title="Завантажити файл"
-                className="d-inline-flex align-items-center gap-1 py-1 px-2"
-              >
-                <span aria-hidden="true">⬇️</span>
-                <span className="d-none d-md-inline">Завантажити</span>
-              </Button>
-
-              {artifact.type === 'html' && (
-                <Button
-                  variant="outline-light"
-                  size="sm"
-                  onClick={handleExportDocx}
-                  disabled={exportingDocx}
-                  aria-label="Експорт у Word (.docx)"
-                  title="Експорт у Word (.docx)"
-                  className="d-inline-flex align-items-center gap-1 py-1 px-2"
-                >
-                  <span aria-hidden="true">📄</span>
-                  <span className="d-none d-md-inline">
-                    {exportingDocx ? 'Експорт...' : '.docx'}
-                  </span>
-                </Button>
-              )}
-            </>
-          )}
-
-          <Button
-            variant="outline-light"
-            size="sm"
-            onClick={() => setIsFullscreen((prev) => !prev)}
-            aria-label={isFullscreen ? 'Згорнути' : 'На весь екран'}
-            title={isFullscreen ? 'Згорнути' : 'На весь екран'}
-            className="d-inline-flex align-items-center gap-1 py-1 px-2"
-          >
-            <span aria-hidden="true">{isFullscreen ? '🗗' : '⛶'}</span>
-            <span className="d-none d-md-inline">
-              {isFullscreen ? 'Згорнути' : 'На весь екран'}
-            </span>
-          </Button>
-
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClose}
-            aria-label="Закрити"
-            title="Закрити"
-            className="py-1 px-2"
-          >
-            <span aria-hidden="true">✕</span>
-          </Button>
-        </div>
+        <ArtifactHeaderActions
+          artifactType={artifact.type}
+          exportingDocx={exportingDocx}
+          exportingPng={exportingPng}
+          hasMermaidSvg={Boolean(renderedMermaidSvg)}
+          isFullscreen={isFullscreen}
+          onCopy={handleCopy}
+          onDownload={handleDownload}
+          onExportDocx={handleExportDocx}
+          onExportMermaidSvg={handleExportMermaidSvg}
+          onExportMermaidPng={handleExportMermaidPng}
+          onToggleFullscreen={() => setIsFullscreen((prev) => !prev)}
+          onClose={onClose}
+        />
       </div>
 
       {/* Tabs */}
@@ -276,7 +235,9 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
           👁️ Перегляд
         </button>
 
-        {(artifact.type === 'docx' || artifact.type === 'html') && (
+        {(artifact.type === 'docx' ||
+          artifact.type === 'html' ||
+          artifact.type === 'mermaid') && (
           <button
             type="button"
             className={`btn btn-sm ${
@@ -319,8 +280,26 @@ export default function ArtifactPanel({ artifact, onClose }: ArtifactPanelProps)
                 className="artifact-docx-sheet"
                 data-testid="artifact-docx-sheet"
               >
-                <ReactMarkdown>{editedContent}</ReactMarkdown>
+                <RichMarkdown>{editedContent}</RichMarkdown>
               </div>
+            </div>
+          ) : artifact.type === 'mermaid' ? (
+            <div
+              className="w-100 flex-grow-1 overflow-auto rounded bg-dark p-3 border border-secondary"
+              style={{ minHeight: contentMinHeight }}
+            >
+              <Suspense
+                fallback={
+                  <div className="text-muted small p-2">
+                    Завантаження рендерера діаграм...
+                  </div>
+                }
+              >
+                <LazyMermaidDiagram
+                  code={editedContent}
+                  onSvgReady={setRenderedMermaidSvg}
+                />
+              </Suspense>
             </div>
           ) : (
             <div
