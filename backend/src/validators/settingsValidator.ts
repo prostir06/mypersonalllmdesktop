@@ -13,6 +13,13 @@ export const ALLOWED_PROVIDERS = [
   'anthropic',
 ] as const;
 
+export const ALLOWED_EMBEDDING_PROVIDERS = [
+  'auto',
+  'openai',
+  'ollama',
+  'fallback',
+] as const;
+
 export const MIN_TEMPERATURE = 0;
 export const MAX_TEMPERATURE = 2;
 export const MIN_MAX_TOKENS = 100;
@@ -21,6 +28,7 @@ export const MAX_API_KEY_LENGTH = 256;
 
 export const ALLOWED_SETTINGS_FIELDS = [
   'default_provider',
+  'embedding_provider',
   'default_model',
   'default_ollama_host',
   'temperature',
@@ -37,6 +45,7 @@ export const ALLOWED_SETTINGS_FIELDS = [
 
 export type UpdateSettingsInput = {
   default_provider?: string;
+  embedding_provider?: string;
   default_model?: string;
   default_ollama_host?: string;
   temperature?: number;
@@ -56,6 +65,10 @@ export const validateSettingsUpdate = [
     .optional()
     .isIn(ALLOWED_PROVIDERS)
     .withMessage('Invalid provider'),
+  body('embedding_provider')
+    .optional()
+    .isIn(ALLOWED_EMBEDDING_PROVIDERS)
+    .withMessage('Invalid embedding provider'),
   body('default_model')
     .optional()
     .isLength({ min: 1, max: 255 })

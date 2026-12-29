@@ -16,26 +16,42 @@ async function resolve(
   userId: number,
   preloadedSettings?: PreloadedUserSettings
 ): Promise<EmbeddingContext> {
-  const openaiKey =
-    preloadedSettings !== undefined
-      ? await resolveOpenAiApiKey(userId, preloadedSettings)
-      : await resolveOpenAiApiKey(userId);
-  if (openaiKey) {
-    return { provider: 'openai', openaiKey };
-  }
-
   const settings =
     preloadedSettings !== undefined
       ? preloadedSettings
       : await prisma.userSettings.findUnique({
           where: { userId },
-          select: { defaultProvider: true, defaultOllamaHost: true },
+          select: {
+            defaultProvider: true,
+            embeddingProvider: true,
+            defaultOllamaHost: true,
+          },
         });
 
-  const defaultProvider = settings?.defaultProvider || 'openai';
-  const ollamaHost =
-    settings?.defaultOllamaHost || FALLBACK_OLLAMA;
+  const pref = (settings?.embeddingProvider || 'auto').toLowerCase().trim();
+  if (pref === 'fallback' || pref === 'none') {
+    return { provider: 'none' };
+  }
 
+  const ollamaHost = settings?.defaultOllamaHost || FALLBACK_OLLAMA;
+  if (pref === 'ollama') {
+    return ollamaHost ? { provider: 'ollama', ollamaHost } : { provider: 'none' };
+  }
+
+  const openaiKey =
+    preloadedSettings !== undefined
+      ? await resolveOpenAiApiKey(userId, preloadedSettings)
+      : await resolveOpenAiApiKey(userId);
+  if (pref === 'openai') {
+    return openaiKey ? { provider: 'openai', openaiKey } : { provider: 'none' };
+  }
+
+  // 'auto' (default): prefer OpenAI key if configured; otherwise Ollama when selected as chat provider.
+  if (openaiKey) {
+    return { provider: 'openai', openaiKey };
+  }
+
+  const defaultProvider = settings?.defaultProvider || 'openai';
   if (defaultProvider.toLowerCase() === 'ollama' && ollamaHost) {
     return { provider: 'ollama', ollamaHost };
   }

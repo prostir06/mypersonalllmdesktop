@@ -6,6 +6,8 @@ export type RagChunk = {
   content: string;
   filename: string;
   similarity: number;
+  document_id?: number;
+  chunk_index?: number;
 };
 
 export type PackRagOptions = {

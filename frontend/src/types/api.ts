@@ -260,6 +260,7 @@ export interface UserSettings {
   temperature?: number;
   max_tokens?: number;
   default_provider?: string;
+  embedding_provider?: 'auto' | 'openai' | 'ollama' | 'fallback';
   default_ollama_host?: string;
   system_prompt?: string;
   has_openai_api_key?: boolean;

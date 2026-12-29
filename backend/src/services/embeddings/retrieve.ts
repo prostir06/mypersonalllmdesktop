@@ -21,6 +21,8 @@ function packFtsRows(
       content: r.content,
       filename: r.filename,
       similarity: r.rank || 0.5,
+      ...(r.document_id !== undefined ? { document_id: r.document_id } : {}),
+      ...(r.chunk_index !== undefined ? { chunk_index: r.chunk_index } : {}),
     })),
     { minSimilarity: 0, maxChars: packOptions.maxChars }
   ).slice(0, limit);
@@ -37,7 +39,7 @@ async function queryRecencyFallback(
   );
   const fallbackParams: unknown[] = [userId];
   let fallbackQuery = `
-    SELECT dc.content, d.filename
+    SELECT d.id AS document_id, dc.chunk_index, dc.content, d.filename
     FROM document_chunks dc
     JOIN documents d ON d.id = dc.document_id
     WHERE d.user_id = $1
@@ -55,7 +57,12 @@ async function queryRecencyFallback(
   const fallbackRows = (await prisma.$queryRawUnsafe(
     fallbackQuery,
     ...fallbackParams
-  )) as Array<{ content: string; filename: string }>;
+  )) as Array<{
+    document_id?: number;
+    chunk_index?: number;
+    content: string;
+    filename: string;
+  }>;
 
   const maxChars = packOptions.maxChars ?? 6000;
   const packed: RelevantChunk[] = [];
@@ -64,7 +71,12 @@ async function queryRecencyFallback(
   for (const r of fallbackRows) {
     const len = String(r.content || '').length;
     if (packed.length > 0 && used + len > maxChars) break;
-    packed.push({ content: r.content, filename: r.filename });
+    packed.push({
+      content: r.content,
+      filename: r.filename,
+      ...(r.document_id !== undefined ? { document_id: r.document_id } : {}),
+      ...(r.chunk_index !== undefined ? { chunk_index: r.chunk_index } : {}),
+    });
     used += len;
   }
 
@@ -111,12 +123,16 @@ export async function findRelevantChunks(
           content: r.content,
           filename: r.filename,
           similarity: Number(r.similarity),
+          ...(r.document_id !== undefined ? { documentId: r.document_id } : {}),
+          ...(r.chunk_index !== undefined ? { chunkIndex: r.chunk_index } : {}),
         })),
         ftsRows.map((r) => ({
           key: String(r.chunk_id),
           content: r.content,
           filename: r.filename,
           rank: Number(r.rank),
+          ...(r.document_id !== undefined ? { documentId: r.document_id } : {}),
+          ...(r.chunk_index !== undefined ? { chunkIndex: r.chunk_index } : {}),
         }))
       );
       const packed = packRelevantChunks(
@@ -124,6 +140,8 @@ export async function findRelevantChunks(
           content: r.content,
           filename: r.filename,
           similarity: r.score,
+          ...(r.documentId !== undefined ? { document_id: r.documentId } : {}),
+          ...(r.chunkIndex !== undefined ? { chunk_index: r.chunkIndex } : {}),
         })),
         packOptions
       ).slice(0, limit);

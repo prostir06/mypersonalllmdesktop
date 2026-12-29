@@ -17,6 +17,7 @@ import DesktopUpdatesCard from '../../components/settings/DesktopUpdatesCard';
 import AdminTeamTab from '../../components/settings/AdminTeamTab';
 import { usersAPI } from '../../services/api/users';
 import type { SettingsUpdatePayload } from '../../types/api';
+import type { EmbeddingProviderPref } from '../../components/settings/RagStatusCard';
 import { parseFiniteInt, parseFiniteNumber } from '../../utils/parseFiniteNumber';
 import { isElectronApp } from '../../types/electron';
 import { useI18n } from '../../i18n/I18nContext';
@@ -41,6 +42,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
   const { data: catalogModels = [] } = useModels();
 
   const [provider, setProvider] = useState('openai');
+  const [embeddingProvider, setEmbeddingProvider] = useState<EmbeddingProviderPref>('auto');
   const [model, setModel] = useState('');
   const [remoteModels, setRemoteModels] = useState<ModelOption[]>([]);
   const [ollamaHost, setOllamaHost] = useState('http://127.0.0.1:11434/v1/chat/completions');
@@ -75,6 +77,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
   const settingsFingerprint = settingsData
     ? [
         settingsData.default_provider,
+        settingsData.embedding_provider,
         settingsData.default_model,
         settingsData.temperature,
         settingsData.max_tokens,
@@ -91,6 +94,10 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
   if (settingsData && settingsFingerprint !== hydratedKey) {
     setHydratedKey(settingsFingerprint);
     setProvider(normalizeProvider(settingsData.default_provider));
+    const ep = settingsData.embedding_provider;
+    setEmbeddingProvider(
+      ep === 'openai' || ep === 'ollama' || ep === 'fallback' ? ep : 'auto'
+    );
     setModel(settingsData.default_model || '');
     setTemperature(parseFiniteNumber(settingsData.temperature, 0.7));
     setMaxTokens(parseFiniteInt(settingsData.max_tokens, 4096, 1));
@@ -167,6 +174,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
     try {
       const payload: SettingsUpdatePayload = {
         default_provider: provider,
+        embedding_provider: embeddingProvider,
         default_model: activeModel,
         temperature: Number(temperature),
         max_tokens: Number(maxTokens),
@@ -314,6 +322,8 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
             error={error}
             ragEmbeddingMode={settingsData?.rag_embedding_mode}
             hasOpenaiKey={hasOpenaiKey}
+            embeddingProvider={embeddingProvider}
+            onEmbeddingProviderChange={setEmbeddingProvider}
             tools_enabled={toolsEnabled}
             onToolsEnabledChange={setToolsEnabled}
             onProviderChange={handleProviderChange}

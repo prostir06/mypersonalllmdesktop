@@ -14,6 +14,7 @@ export function getRagMemoryCards(metadata: LiveSystemMetadata): KnowledgeCard[]
         'Завантажте документи у розділі Документи, дочекайтеся індексації та підключіть їх до діалогу.',
       uiPath: '/documents',
       relatedRoutes: ['documents'],
+      relatedSettings: ['embeddingProvider', 'embedding_provider'],
       keywords: [
         'rag',
         'документи',

@@ -35,7 +35,7 @@ export async function queryFtsRows(
 
   const params: unknown[] = [tsQueryInput, userId];
   let query = `
-    SELECT dc.id AS chunk_id, dc.content, d.filename,
+    SELECT dc.id AS chunk_id, d.id AS document_id, dc.chunk_index, dc.content, d.filename,
            ${rankExpr} AS rank
     FROM document_chunks dc
     JOIN documents d ON d.id = dc.document_id

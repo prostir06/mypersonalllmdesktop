@@ -3,6 +3,8 @@ export type HybridVectorRow = {
   content: string;
   filename: string;
   similarity: number;
+  documentId?: number;
+  chunkIndex?: number;
 };
 
 export type HybridFtsRow = {
@@ -10,6 +12,8 @@ export type HybridFtsRow = {
   content: string;
   filename: string;
   rank: number;
+  documentId?: number;
+  chunkIndex?: number;
 };
 
 export type HybridFusedRow = {
@@ -17,6 +21,8 @@ export type HybridFusedRow = {
   content: string;
   filename: string;
   score: number;
+  documentId?: number;
+  chunkIndex?: number;
 };
 
 /** Scale FTS ranks to 0..1 relative to the max rank in this result set. */
@@ -42,6 +48,8 @@ export function hybridFuse(
         content: v.content,
         filename: v.filename,
         score: v.similarity,
+        ...(v.documentId !== undefined ? { documentId: v.documentId } : {}),
+        ...(v.chunkIndex !== undefined ? { chunkIndex: v.chunkIndex } : {}),
       }))
       .sort((a, b) => b.score - a.score);
   }
@@ -55,6 +63,8 @@ export function hybridFuse(
       content: v.content,
       filename: v.filename,
       score: v.similarity,
+      ...(v.documentId !== undefined ? { documentId: v.documentId } : {}),
+      ...(v.chunkIndex !== undefined ? { chunkIndex: v.chunkIndex } : {}),
     });
   }
 
@@ -68,12 +78,22 @@ export function hybridFuse(
           Math.max(existing.score, alpha * existing.score + add)
         );
       }
+      if (existing.documentId === undefined && f.documentId !== undefined) {
+        existing.documentId = f.documentId;
+      }
+      if (existing.chunkIndex === undefined && f.chunkIndex !== undefined) {
+        existing.chunkIndex = f.chunkIndex;
+      }
     } else {
+      // Scale FTS-only hits into [0.25, 0.75] so strong keyword matches survive minSimilarity=0.25.
+      const ftsOnlyScore = f.rank > 0 ? Math.min(1, 0.25 + 0.5 * f.rank) : 0;
       byKey.set(f.key, {
         key: f.key,
         content: f.content,
         filename: f.filename,
-        score: add,
+        score: ftsOnlyScore,
+        ...(f.documentId !== undefined ? { documentId: f.documentId } : {}),
+        ...(f.chunkIndex !== undefined ? { chunkIndex: f.chunkIndex } : {}),
       });
     }
   }

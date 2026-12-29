@@ -274,4 +274,72 @@ describe('conversationMemoryService', () => {
     });
     expect(mockedLogger.warn).not.toHaveBeenCalled();
   });
+
+  it('incrementally summarizes only linear branch delta messages after summaryUpdatedAt', async () => {
+    const summaryUpdatedAt = new Date('2026-01-02T00:00:00.000Z');
+    mockedPrisma.conversation.findFirst.mockResolvedValue({
+      id: 7,
+      userId: 9,
+      summary: 'Попередній підсумок',
+      summaryUpdatedAt,
+      messagesSinceSummary: 20,
+    });
+    mockedPrisma.message.findMany.mockResolvedValue([
+      {
+        id: 1,
+        role: 'user',
+        content: 'old user',
+        parentId: null,
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+      {
+        id: 2,
+        role: 'assistant',
+        content: 'old assistant',
+        parentId: 1,
+        createdAt: new Date('2026-01-01T00:01:00.000Z'),
+      },
+      {
+        id: 3,
+        role: 'user',
+        content: 'new user',
+        parentId: null,
+        createdAt: new Date('2026-01-03T00:00:00.000Z'),
+      },
+      {
+        id: 4,
+        role: 'assistant',
+        content: 'discarded branch',
+        parentId: 3,
+        createdAt: new Date('2026-01-03T00:01:00.000Z'),
+      },
+      {
+        id: 5,
+        role: 'assistant',
+        content: 'active branch',
+        parentId: 3,
+        createdAt: new Date('2026-01-03T00:02:00.000Z'),
+      },
+    ]);
+    mockedPrisma.userSettings.findUnique.mockResolvedValue({
+      defaultProvider: 'openai',
+      defaultModel: 'gpt-4o-mini',
+    });
+    mockedProviderFactory.sendMessage.mockResolvedValue({
+      content: 'Оновлений підсумок',
+    });
+
+    const result = await maybeRefreshSummary(9, 7);
+
+    expect(result).toEqual({ refreshed: true });
+    const sentMessages = mockedProviderFactory.sendMessage.mock.calls[0][1] as Array<{
+      role: string;
+      content: string;
+    }>;
+    expect(sentMessages[1].content).toContain('<previous_summary>\nПопередній підсумок\n</previous_summary>');
+    expect(sentMessages[1].content).toContain('[user] new user');
+    expect(sentMessages[1].content).toContain('[assistant] active branch');
+    expect(sentMessages[1].content).not.toContain('discarded branch');
+    expect(sentMessages[1].content).not.toContain('old user');
+  });
 });

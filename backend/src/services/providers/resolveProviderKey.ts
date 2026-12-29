@@ -14,6 +14,7 @@ export type PreloadedUserSettings = {
   temperature?: unknown;
   maxTokens?: number;
   defaultProvider?: string | null;
+  embeddingProvider?: string | null;
   defaultOllamaHost?: string | null;
   systemPrompt?: string | null;
   toolsEnabled?: boolean | null;

@@ -3,7 +3,7 @@ import { Form, Button } from 'react-bootstrap';
 import ProviderAndModelCard from './ProviderAndModelCard';
 import GenerationParamsCard from './GenerationParamsCard';
 import SystemPromptCard from './SystemPromptCard';
-import RagStatusCard from './RagStatusCard';
+import RagStatusCard, { type EmbeddingProviderPref } from './RagStatusCard';
 import type { ModelOption } from '../../utils/catalogModelOptions';
 
 export interface GeneralSettingsTabProps {
@@ -28,6 +28,8 @@ export interface GeneralSettingsTabProps {
   error?: string;
   ragEmbeddingMode?: 'openai' | 'ollama' | 'fallback';
   hasOpenaiKey?: boolean;
+  embeddingProvider?: EmbeddingProviderPref;
+  onEmbeddingProviderChange?: (provider: EmbeddingProviderPref) => void;
   tools_enabled?: boolean;
   toolsEnabled?: boolean;
   onToolsEnabledChange?: (enabled: boolean) => void;
@@ -54,6 +56,8 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
   isSaving,
   ragEmbeddingMode,
   hasOpenaiKey,
+  embeddingProvider,
+  onEmbeddingProviderChange,
   tools_enabled,
   toolsEnabled,
   onToolsEnabledChange,
@@ -118,6 +122,8 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
       <RagStatusCard
         ragEmbeddingMode={ragEmbeddingMode}
         hasOpenaiKey={hasOpenaiKey}
+        embeddingProvider={embeddingProvider}
+        onEmbeddingProviderChange={onEmbeddingProviderChange}
       />
       <div className="glass-panel p-4 mb-3">
         <h6

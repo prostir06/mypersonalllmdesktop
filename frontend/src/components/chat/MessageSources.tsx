@@ -41,9 +41,16 @@ export function MessageSources({ sources }: MessageSourcesProps) {
           }
 
           const pct = formatSimilarityPercent(s.similarity);
-          const label = s.sheet ? `${s.filename} · ${s.sheet}` : s.filename;
+          const chunkSuffix =
+            typeof s.chunk_index === 'number' ? ` · фрагмент #${s.chunk_index + 1}` : '';
+          const label = s.sheet
+            ? `${s.filename} · ${s.sheet}${chunkSuffix}`
+            : `${s.filename}${chunkSuffix}`;
           return (
-            <li key={`${s.filename}-${i}`}>
+            <li
+              key={`${s.filename}-${s.document_id ?? ''}-${s.chunk_index ?? i}`}
+              data-document-id={s.document_id}
+            >
               {label}
               {pct ? ` (${pct})` : ''}
             </li>

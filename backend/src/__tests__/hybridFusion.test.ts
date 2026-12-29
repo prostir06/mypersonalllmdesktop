@@ -46,7 +46,7 @@ describe('hybridFuse', () => {
     expect(fused[0].score).toBeCloseTo(0.8 * 0.75 + 1 * 0.25, 5);
   });
 
-  it('includes fts-only rows when vector misses them', () => {
+  it('includes fts-only rows with score > 0.25 when vector misses them and preserves citation metadata', () => {
     const fused = hybridFuse(
       [],
       [
@@ -55,6 +55,8 @@ describe('hybridFuse', () => {
           content: 'keyword only',
           filename: 'b.txt',
           rank: 0.9,
+          documentId: 42,
+          chunkIndex: 3,
         },
       ]
     );
@@ -63,7 +65,10 @@ describe('hybridFuse', () => {
       expect.objectContaining({
         key: '2',
         content: 'keyword only',
-        score: 0.25,
+        filename: 'b.txt',
+        score: 0.75,
+        documentId: 42,
+        chunkIndex: 3,
       }),
     ]);
   });

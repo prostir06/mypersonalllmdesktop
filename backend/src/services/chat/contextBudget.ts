@@ -38,7 +38,13 @@ export function pushBudgetedMessage(
 }
 
 export function buildBudgetedRagText(
-  relevantChunks: Array<{ content: string; filename: string; similarity?: number }>,
+  relevantChunks: Array<{
+    content: string;
+    filename: string;
+    similarity?: number;
+    document_id?: number;
+    chunk_index?: number;
+  }>,
   searchMethod: string,
   remaining: number
 ): { text: string; sources: RagSource[] } {
@@ -54,9 +60,13 @@ export function buildBudgetedRagText(
 
   for (const c of relevantChunks) {
     const sheet = parseSheetName(c.content);
+    const docId = Number(c.document_id);
+    const chunkIdx = Number(c.chunk_index);
     const source: RagSource = {
       filename: c.filename,
       similarity: typeof c.similarity === 'number' ? c.similarity : undefined,
+      ...(Number.isFinite(docId) ? { document_id: docId } : {}),
+      ...(Number.isFinite(chunkIdx) ? { chunk_index: chunkIdx } : {}),
       ...(sheet ? { sheet } : {}),
     };
     const wrapped = wrapUntrustedDocument(c.filename, c.content);

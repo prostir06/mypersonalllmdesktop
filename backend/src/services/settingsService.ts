@@ -21,6 +21,7 @@ export type UpdateSettingsBody = {
   temperature?: number;
   max_tokens?: number;
   default_provider?: string;
+  embedding_provider?: string;
   default_ollama_host?: string;
   system_prompt?: string;
   tools_enabled?: boolean;
@@ -59,6 +60,7 @@ export function defaultSettings() {
     temperature: 0.7,
     max_tokens: 4096,
     default_provider: 'openai',
+    embedding_provider: 'auto',
     default_ollama_host: FALLBACK_OLLAMA,
     system_prompt: '',
     tools_enabled: true,
@@ -92,6 +94,7 @@ export async function toPublicSettingsAsync(
     temperature?: unknown;
     maxTokens?: number;
     defaultProvider?: string | null;
+    embeddingProvider?: string | null;
     defaultOllamaHost?: string | null;
     systemPrompt?: string | null;
     toolsEnabled?: boolean | null;
@@ -107,6 +110,7 @@ export async function toPublicSettingsAsync(
     temperature: row.temperature !== undefined ? numTemp(row.temperature) : 0.7,
     max_tokens: typeof row.maxTokens === 'number' ? row.maxTokens : 4096,
     default_provider: row.defaultProvider || 'openai',
+    embedding_provider: row.embeddingProvider || 'auto',
     default_ollama_host: row.defaultOllamaHost || FALLBACK_OLLAMA,
     system_prompt: row.systemPrompt ?? '',
     tools_enabled: Boolean(row.toolsEnabled ?? true),
@@ -137,6 +141,7 @@ export function toSettingsRow(row: {
   temperature: unknown;
   maxTokens: number;
   defaultProvider: string;
+  embeddingProvider?: string;
   defaultOllamaHost: string | null;
   systemPrompt: string;
   toolsEnabled?: boolean | null;
@@ -153,6 +158,7 @@ export function toSettingsRow(row: {
     temperature: numTemp(row.temperature),
     max_tokens: row.maxTokens,
     default_provider: row.defaultProvider,
+    embedding_provider: row.embeddingProvider || 'auto',
     default_ollama_host: row.defaultOllamaHost || FALLBACK_OLLAMA,
     system_prompt: row.systemPrompt ?? '',
     tools_enabled: Boolean(row.toolsEnabled ?? true),
@@ -189,6 +195,7 @@ export async function updateSettingsForUser(
     temperature,
     max_tokens,
     default_provider,
+    embedding_provider,
     default_ollama_host,
     system_prompt,
     tools_enabled,
@@ -209,6 +216,7 @@ export async function updateSettingsForUser(
     temperature: number;
     maxTokens: number;
     defaultProvider: string;
+    embeddingProvider: string;
     defaultOllamaHost: string;
     systemPrompt: string;
     toolsEnabled?: boolean;
@@ -220,6 +228,7 @@ export async function updateSettingsForUser(
     temperature: temperature ?? (existing ? numTemp(existing.temperature) : 0.7),
     maxTokens: max_tokens ?? existing?.maxTokens ?? 4096,
     defaultProvider: default_provider || existing?.defaultProvider || 'openai',
+    embeddingProvider: embedding_provider || existing?.embeddingProvider || 'auto',
     defaultOllamaHost:
       default_ollama_host || existing?.defaultOllamaHost || FALLBACK_OLLAMA,
     systemPrompt:

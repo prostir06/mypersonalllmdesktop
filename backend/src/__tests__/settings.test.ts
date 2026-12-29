@@ -97,6 +97,7 @@ describe('Settings API (Prisma)', () => {
       temperature: 0.5,
       max_tokens: 1500,
       default_provider: 'openai',
+      embedding_provider: 'auto',
       default_ollama_host: 'http://ollama.local/v1',
       system_prompt: 'Be concise',
       tools_enabled: true,

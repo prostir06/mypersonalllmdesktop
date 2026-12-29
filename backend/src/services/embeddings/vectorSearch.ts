@@ -12,7 +12,7 @@ export async function queryVectorRows(
   const vectorLiteral = `[${queryEmbedding.join(',')}]`;
   const params: unknown[] = [vectorLiteral, userId];
   let query = `
-    SELECT dc.id AS chunk_id, dc.content, d.filename,
+    SELECT dc.id AS chunk_id, d.id AS document_id, dc.chunk_index, dc.content, d.filename,
            1 - (dc.embedding <=> $1::vector) AS similarity
     FROM document_chunks dc
     JOIN documents d ON d.id = dc.document_id

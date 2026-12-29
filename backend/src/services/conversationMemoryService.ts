@@ -4,6 +4,7 @@ import ProviderFactory from './providerFactory';
 import { defaultModelFor } from '../config/models';
 import { resolveProviderKeyDetail } from './providers/resolveProviderKey';
 import { assertSharedKeyQuota, recordUsage } from './usage/quota';
+import { buildLinearHistory } from './conversationHistory';
 import type { ChatMessage } from './chat/types';
 
 const summaryInFlight = new Set<number>();
@@ -199,13 +200,44 @@ export async function maybeRefreshSummary(
     }
     if (!force && messagesSince < summaryEveryN) return { refreshed: false };
 
-    const recentMessages = await prisma.message.findMany({
+    const rawMessages = await prisma.message.findMany({
       where: { conversationId },
-      orderBy: { createdAt: 'desc' },
-      take: SUMMARY_RECENT_MESSAGES_CAP,
-      select: { role: true, content: true },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, role: true, content: true, parentId: true, createdAt: true },
     });
-    if (recentMessages.length === 0) return { refreshed: false };
+    if (rawMessages.length === 0) return { refreshed: false };
+
+    const linearMessages = buildLinearHistory(
+      rawMessages.map((m, idx) => ({
+        id: m.id ?? idx + 1,
+        role: m.role,
+        content: m.content,
+        parentId: m.parentId ?? null,
+        createdAt: m.createdAt ?? new Date(0),
+      }))
+    );
+
+    const hasPreviousSummary = Boolean(
+      conversation.summary && conversation.summaryUpdatedAt
+    );
+    const deltaMessages =
+      hasPreviousSummary && conversation.summaryUpdatedAt
+        ? linearMessages.filter((m) => m.createdAt > conversation.summaryUpdatedAt!)
+        : [];
+
+    const selectedMessages =
+      deltaMessages.length > 0
+        ? deltaMessages.slice(-SUMMARY_RECENT_MESSAGES_CAP)
+        : linearMessages.slice(-SUMMARY_RECENT_MESSAGES_CAP);
+
+    const formattedMessages = selectedMessages
+      .map((m) => `[${m.role}] ${m.content}`)
+      .join('\n');
+
+    const userPromptContent =
+      hasPreviousSummary && deltaMessages.length > 0
+        ? `<previous_summary>\n${conversation.summary}\n</previous_summary>\n\n<new_messages>\n${formattedMessages}\n</new_messages>\n\nОнови підсумок розмови з урахуванням нових повідомлень.`
+        : formattedMessages;
 
     const settings = await prisma.userSettings.findUnique({
       where: { userId },
@@ -222,10 +254,7 @@ export async function maybeRefreshSummary(
       },
       {
         role: 'user',
-        content: recentMessages
-          .reverse()
-          .map((m) => `[${m.role}] ${m.content}`)
-          .join('\n'),
+        content: userPromptContent,
       },
     ];
 
