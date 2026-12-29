@@ -193,6 +193,10 @@ jobs:
         run: npm ci
         working-directory: desktop
 
+      - name: Desktop lint
+        run: npm run lint
+        working-directory: desktop
+
       - name: Desktop typecheck
         run: npm run typecheck
         working-directory: desktop

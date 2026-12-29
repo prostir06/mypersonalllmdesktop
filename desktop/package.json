@@ -5,6 +5,7 @@
   "description": "Electron shell for LLM Assistant Studio",
   "main": "dist/main.js",
   "scripts": {
+    "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build:ts": "tsc -p tsconfig.json",
     "build:prod": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
@@ -13,12 +14,27 @@
     "start": "npm run build:ts && electron .",
     "pack": "npm run build:prod && electron-builder --dir",
     "pack:ci": "npm run build:prod && electron-builder --dir --linux",
-    "dist": "npm run build:prod && electron-builder --win",
+    "dist": "npm run build:prod && electron-builder --win --publish never",
     "audit:ci": "node ../scripts/npm-audit-allowlist.mjs . ../scripts/audit-allowlists/desktop.json"
   },
   "build": {
     "appId": "com.mypersonalllmdesktop.app",
     "productName": "LLM Assistant Studio",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "prostir06",
+        "repo": "mypersonalllmdesktop"
+      }
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
     "directories": {
       "output": "release"
     },
@@ -32,20 +48,31 @@
       {
         "from": "assets",
         "to": "assets",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       },
       {
         "from": "../frontend/build",
         "to": "ui",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "linux": {
-      "target": ["dir"],
-      "category": "Utility"
+      "target": [
+        "dir"
+      ],
+      "category": "Utility",
+      "icon": "assets/icon.png"
     },
     "win": {
-      "target": ["nsis", "portable"]
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "assets/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -54,7 +81,9 @@
     "protocols": [
       {
         "name": "LLM Assistant Deep Link",
-        "schemes": ["mypersonalllm"]
+        "schemes": [
+          "mypersonalllm"
+        ]
       }
     ]
   },
@@ -62,11 +91,15 @@
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
     "cross-env": "^10.1.0",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.1",
-    "typescript": "^5.6.0"
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.79.0"
   },
   "overrides": {
     "builder-util-runtime": "^9.7.0",

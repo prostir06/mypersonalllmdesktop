@@ -199,6 +199,8 @@ export function startUiServer(opts: {
       'Content-Type': contentType(filePath),
       'Content-Security-Policy': csp,
       'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), geolocation=(), payment=(), usb=()',
     });
     if (method === 'HEAD') {
       res.end();

@@ -3,7 +3,7 @@
  */
 import { BrowserWindow, ipcMain, shell } from 'electron';
 import type { ElectronNavigatePayload } from './electronBridge';
-import { parseOpenExternalUrl } from './ipcContract';
+import { assertAllowedIpcSender, parseOpenExternalUrl } from './ipcContract';
 import {
   checkForUpdates,
   getUpdateStatus,
@@ -41,28 +41,50 @@ export function emitCheckForUpdatesRequested(win: BrowserWindow | null): void {
   win.webContents.send('electron:checkForUpdates');
 }
 
-export function registerIpcHandlers(): void {
-  ipcMain.handle('electron:getBackendUrl', () => backendOrigin);
+export function registerIpcHandlers(
+  allowedOrigins: Iterable<string>
+): void {
+  const verifySender = (event: Electron.IpcMainInvokeEvent): void => {
+    const isMainFrame = Boolean(
+      event.senderFrame && event.senderFrame === event.sender.mainFrame
+    );
+    assertAllowedIpcSender(event.senderFrame?.url, isMainFrame, allowedOrigins);
+  };
 
-  ipcMain.handle('electron:openExternal', async (_event, url: unknown) => {
+  ipcMain.handle('electron:getBackendUrl', (event) => {
+    verifySender(event);
+    return backendOrigin;
+  });
+
+  ipcMain.handle('electron:openExternal', async (event, url: unknown) => {
+    verifySender(event);
     const safe = parseOpenExternalUrl(url);
     await shell.openExternal(safe);
   });
 
-  ipcMain.handle('electron:isDesktopApp', () => true);
+  ipcMain.handle('electron:isDesktopApp', (event) => {
+    verifySender(event);
+    return true;
+  });
 
-  ipcMain.handle('electron:getPendingDeepLink', () =>
-    consumePendingDeepLink()
-  );
+  ipcMain.handle('electron:getPendingDeepLink', (event) => {
+    verifySender(event);
+    return consumePendingDeepLink();
+  });
 
-  ipcMain.handle('electron:checkForUpdates', async () => {
+  ipcMain.handle('electron:checkForUpdates', async (event) => {
+    verifySender(event);
     const status = await checkForUpdates();
     return status;
   });
 
-  ipcMain.handle('electron:getUpdateStatus', () => getUpdateStatus());
+  ipcMain.handle('electron:getUpdateStatus', (event) => {
+    verifySender(event);
+    return getUpdateStatus();
+  });
 
-  ipcMain.handle('electron:quitAndInstall', () => {
+  ipcMain.handle('electron:quitAndInstall', (event) => {
+    verifySender(event);
     quitAndInstall();
   });
 }

@@ -57,7 +57,7 @@ jobs:
     name: Windows desktop artifact
     runs-on: windows-latest
     permissions:
-      contents: read
+      contents: write
       actions: write
     steps:
       - name: Checkout code
@@ -86,6 +86,14 @@ jobs:
         run: npm ci
         working-directory: desktop
 
+      - name: Sync desktop package version from tag
+        shell: pwsh
+        working-directory: desktop
+        run: |
+          $raw = "${{ github.ref_name }}".TrimStart('v')
+          if ($raw -match '^\d+\.\d+$') { $raw = "$raw.0" }
+          npm version --no-git-tag-version --allow-same-version $raw
+
       - name: Build Windows installer
         run: npm run dist
         working-directory: desktop
@@ -97,3 +105,21 @@ jobs:
           path: desktop/release/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish installer assets to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title $tag --generate-notes
+          }
+          $assets = Get-ChildItem -Path desktop/release -File | Where-Object {
+            $_.Extension -in '.exe', '.blockmap' -or $_.Name -eq 'latest.yml'
+          } | ForEach-Object { $_.FullName }
+          if ($assets.Count -eq 0) {
+            throw "No installer assets found in desktop/release"
+          }
+          gh release upload $tag $assets --clobber

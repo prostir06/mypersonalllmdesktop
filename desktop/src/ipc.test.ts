@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   IPC_HANDLE_CHANNELS,
+  assertAllowedIpcSender,
   parseOpenExternalUrl,
 } from './ipcContract';
 
@@ -32,5 +33,30 @@ describe('parseOpenExternalUrl', () => {
     assert.throws(() => parseOpenExternalUrl(1), /Invalid external URL/);
     assert.throws(() => parseOpenExternalUrl('javascript:alert(1)'), /Invalid external URL/);
     assert.throws(() => parseOpenExternalUrl('file:///etc/passwd'), /Invalid external URL/);
+  });
+});
+
+describe('assertAllowedIpcSender', () => {
+  const allowed = ['http://127.0.0.1:4173'];
+
+  it('allows main-frame requests from an allowed origin', () => {
+    assert.doesNotThrow(() =>
+      assertAllowedIpcSender('http://127.0.0.1:4173/dashboard', true, allowed)
+    );
+  });
+
+  it('rejects subframes, missing urls, and untrusted origins', () => {
+    assert.throws(
+      () => assertAllowedIpcSender('http://127.0.0.1:4173/dashboard', false, allowed),
+      /Unauthorized IPC sender/
+    );
+    assert.throws(
+      () => assertAllowedIpcSender(undefined, true, allowed),
+      /Unauthorized IPC sender/
+    );
+    assert.throws(
+      () => assertAllowedIpcSender('https://evil.example/', true, allowed),
+      /Unauthorized IPC sender/
+    );
   });
 });

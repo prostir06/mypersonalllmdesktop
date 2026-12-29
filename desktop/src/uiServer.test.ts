@@ -384,6 +384,27 @@ describe('startUiServer', () => {
     }
   });
 
+  it('sets aligned CSP, Referrer-Policy, and Permissions-Policy headers on static UI responses', async () => {
+    const ui = await startServer();
+    fs.writeFileSync(path.join(tempDirs[tempDirs.length - 1], 'artifact-sandbox.html'), '<html></html>');
+
+    const rootRes = await get(`http://127.0.0.1:${ui.port}/`);
+    assert.equal(rootRes.status, 200);
+    assert.equal(rootRes.headers['content-security-policy'], UI_CSP);
+    assert.match(String(rootRes.headers['content-security-policy']), /object-src 'none'/);
+    assert.equal(rootRes.headers['referrer-policy'], 'strict-origin-when-cross-origin');
+    assert.equal(
+      rootRes.headers['permissions-policy'],
+      'camera=(), geolocation=(), payment=(), usb=()'
+    );
+
+    const sandboxRes = await get(`http://127.0.0.1:${ui.port}/artifact-sandbox.html`);
+    assert.equal(sandboxRes.status, 200);
+    assert.equal(sandboxRes.headers['content-security-policy'], ARTIFACT_SANDBOX_CSP);
+    assert.match(String(sandboxRes.headers['content-security-policy']), /object-src 'none'/);
+    assert.match(String(sandboxRes.headers['content-security-policy']), /base-uri 'self'/);
+  });
+
   async function startServer(): Promise<UiServer> {
     const ui = await startUiServer({
       uiRoot: makeUiRoot(),

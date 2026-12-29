@@ -240,7 +240,7 @@ if (!gotSingleInstanceLock) {
   });
 
   app.whenReady().then(() => {
-    registerIpcHandlers();
+    registerIpcHandlers(allowedOrigins);
     initUpdater(() => mainWindow);
     createTray({
       getMainWindow: () => mainWindow,
