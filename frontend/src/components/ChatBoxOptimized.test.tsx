@@ -334,7 +334,7 @@ describe('ChatBoxOptimized', () => {
     render(<ChatBoxOptimized conversationId={null} />);
 
     const toolsBtn = screen.getByRole('button', {
-      name: /Автономні інструменти/i,
+      name: /Інструменти/i,
     });
     expect(toolsBtn).toBeInTheDocument();
     expect(toolsBtn).toBeEnabled();

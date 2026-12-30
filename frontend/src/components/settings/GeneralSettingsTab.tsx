@@ -166,7 +166,6 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({
           variant="primary"
           disabled={isSaving}
           className="btn-accent px-4 py-2"
-          aria-label={t('settingsUi.general.saveAria')}
         >
           {isSaving ? t('settingsUi.general.saving') : t('settingsUi.general.saveButton')}
         </Button>

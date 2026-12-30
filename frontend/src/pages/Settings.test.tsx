@@ -130,7 +130,7 @@ describe('Settings', () => {
     );
 
     await user.click(
-      screen.getByRole('button', { name: /Зберегти налаштування/i })
+      screen.getByRole('button', { name: /Зберегти загальні налаштування/i })
     );
 
     await waitFor(() => {
@@ -304,7 +304,7 @@ describe('Settings', () => {
     expect(providerSelect.value).toBe('anthropic');
 
     await user.selectOptions(providerSelect, 'gemini');
-    await user.click(screen.getByRole('button', { name: /Зберегти налаштування/i }));
+    await user.click(screen.getByRole('button', { name: /Зберегти загальні налаштування/i }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith(

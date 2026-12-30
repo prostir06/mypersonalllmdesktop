@@ -124,7 +124,7 @@ const Navigation: React.FC = () => {
                   className="px-2"
                   onClick={() => setLocale('uk')}
                   aria-pressed={locale === 'uk'}
-                  aria-label={t('common.languageUk')}
+                  aria-label={`UK — ${t('common.languageUk')}`}
                 >
                   UK
                 </Button>
@@ -134,7 +134,7 @@ const Navigation: React.FC = () => {
                   className="px-2"
                   onClick={() => setLocale('en')}
                   aria-pressed={locale === 'en'}
-                  aria-label={t('common.languageEn')}
+                  aria-label={`EN — ${t('common.languageEn')}`}
                 >
                   EN
                 </Button>

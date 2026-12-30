@@ -163,7 +163,6 @@ const ChatControls = React.memo(function ChatControls(props: ChatControlsProps) 
                     ? t('toolbar.toolsDisable')
                     : t('toolbar.toolsEnable')
               }
-              aria-label={t('toolbar.toolsLabel')}
               data-tour="tools-toggle"
               className="d-flex align-items-center gap-1"
             >

@@ -4,64 +4,207 @@ type TextRun = InstanceType<DocxModule['TextRun']>;
 type Paragraph = InstanceType<DocxModule['Paragraph']>;
 type Table = InstanceType<DocxModule['Table']>;
 
-function serializeHtmlNode(node: Node): string {
-  if (node.nodeType === 3) {
-    return node.textContent ?? '';
-  }
-  if (node.nodeType !== 1) {
-    return '';
-  }
-  const el = node as Element;
-  const tag = el.tagName.toLowerCase();
+const ENTITY_MAP: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&nbsp;': ' ',
+};
 
-  if (tag === 'script' || tag === 'style') {
-    return '';
-  }
-  if (/^h[1-6]$/.test(tag)) {
-    const lvl = Number(tag[1]);
-    return `\n${'#'.repeat(lvl)} ${(el.textContent ?? '').trim()}\n\n`;
-  }
-  if (tag === 'p') {
-    return `\n${(el.textContent ?? '').trim()}\n\n`;
-  }
-  if (tag === 'ul') {
-    const items = Array.from(el.children)
-      .filter((c) => c.tagName.toLowerCase() === 'li')
-      .map((li) => `- ${(li.textContent ?? '').trim()}\n`)
-      .join('');
-    return `\n${items}\n`;
-  }
-  if (tag === 'ol') {
-    const items = Array.from(el.children)
-      .filter((c) => c.tagName.toLowerCase() === 'li')
-      .map((li, idx) => `${idx + 1}. ${(li.textContent ?? '').trim()}\n`)
-      .join('');
-    return `\n${items}\n`;
-  }
-  if (tag === 'table') {
-    const rows = Array.from(el.querySelectorAll('tr'))
-      .map((tr) =>
-        Array.from(tr.querySelectorAll('th, td')).map((cell) => (cell.textContent ?? '').trim())
-      )
-      .filter((cells) => cells.length > 0);
-    if (rows.length === 0) return '';
-    const [first, ...rest] = rows;
-    const header = `| ${first.join(' | ')} |\n| ${first.map(() => '---').join(' | ')} |\n`;
-    return `\n${header}${rest.map((r) => `| ${r.join(' | ')} |`).join('\n')}\n`;
-  }
-  if (tag === 'br') {
-    return '\n';
-  }
-  if (tag === 'hr') {
-    return '\n---\n';
-  }
-  return Array.from(el.childNodes).map(serializeHtmlNode).join('');
+function decodeBasicEntities(text: string): string {
+  return text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITY_MAP[entity] ?? entity);
 }
 
+/**
+ * Pure character-level state-machine HTML-to-Markdown converter.
+ * Avoids DOMParser (CodeQL js/xss-through-dom) and regex tag-stripping.
+ */
 export function htmlToMarkdown(html: string): string {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  doc.body.querySelectorAll('script, style').forEach((el) => el.remove());
-  return Array.from(doc.body.childNodes).map(serializeHtmlNode).join('');
+  const out: string[] = [];
+  let skipTag: 'script' | 'style' | null = null;
+  let headingLevel = 0;
+  let blockBuffer = '';
+  let inParagraph = false;
+  const listStack: Array<{ type: 'ul' } | { type: 'ol'; index: number }> = [];
+  let inLi = false;
+  let liBuffer = '';
+  let inTable = false;
+  let tableRows: string[][] = [];
+  let currentRow: string[] | null = null;
+  let inCell = false;
+  let cellBuffer = '';
+
+  const appendText = (chunk: string) => {
+    if (skipTag || !chunk) return;
+    if (inCell) {
+      cellBuffer += chunk;
+    } else if (inLi) {
+      liBuffer += chunk;
+    } else if (headingLevel > 0 || inParagraph) {
+      blockBuffer += chunk;
+    } else if (!inTable) {
+      out.push(chunk);
+    }
+  };
+
+  let i = 0;
+  const len = html.length;
+  while (i < len) {
+    const ch = html[i];
+    if (ch !== '<') {
+      const nextLt = html.indexOf('<', i);
+      const end = nextLt === -1 ? len : nextLt;
+      appendText(decodeBasicEntities(html.slice(i, end)));
+      i = end;
+      continue;
+    }
+
+    // Find closing '>' respecting quoted attribute values
+    let j = i + 1;
+    let quote: '"' | "'" | null = null;
+    while (j < len) {
+      const c = html[j];
+      if (quote) {
+        if (c === quote) quote = null;
+      } else if (c === '"' || c === "'") {
+        quote = c;
+      } else if (c === '>') {
+        break;
+      }
+      j++;
+    }
+    if (j >= len) {
+      // Unclosed '<' — treat as literal text outside script/style
+      appendText(decodeBasicEntities(html.slice(i)));
+      break;
+    }
+
+    const rawTag = html.slice(i + 1, j).trim();
+    i = j + 1;
+    if (!rawTag || rawTag.startsWith('!')) continue;
+
+    const isClosing = rawTag.startsWith('/');
+    const nameMatch = (isClosing ? rawTag.slice(1) : rawTag).trim().match(/^([a-zA-Z0-9]+)/);
+    if (!nameMatch) continue;
+    const tag = nameMatch[1].toLowerCase();
+
+    if (skipTag) {
+      if (isClosing && tag === skipTag) {
+        skipTag = null;
+      }
+      continue;
+    }
+
+    if (!isClosing && (tag === 'script' || tag === 'style')) {
+      if (!rawTag.endsWith('/')) {
+        skipTag = tag;
+      }
+      continue;
+    }
+
+    if (tag === 'br' && !isClosing) {
+      appendText('\n');
+      continue;
+    }
+    if (tag === 'hr' && !isClosing) {
+      out.push('\n---\n');
+      continue;
+    }
+
+    if (/^h[1-6]$/.test(tag)) {
+      if (!isClosing) {
+        headingLevel = Number(tag[1]);
+        blockBuffer = '';
+      } else if (headingLevel > 0) {
+        out.push(`\n${'#'.repeat(headingLevel)} ${blockBuffer.trim()}\n\n`);
+        headingLevel = 0;
+        blockBuffer = '';
+      }
+      continue;
+    }
+
+    if (tag === 'p') {
+      if (!isClosing) {
+        inParagraph = true;
+        blockBuffer = '';
+      } else if (inParagraph) {
+        out.push(`\n${blockBuffer.trim()}\n\n`);
+        inParagraph = false;
+        blockBuffer = '';
+      }
+      continue;
+    }
+
+    if (tag === 'ul' || tag === 'ol') {
+      if (!isClosing) {
+        listStack.push(tag === 'ul' ? { type: 'ul' } : { type: 'ol', index: 0 });
+        out.push('\n');
+      } else {
+        listStack.pop();
+        out.push('\n');
+      }
+      continue;
+    }
+
+    if (tag === 'li') {
+      if (!isClosing) {
+        inLi = true;
+        liBuffer = '';
+      } else if (inLi) {
+        const top = listStack[listStack.length - 1];
+        if (top?.type === 'ol') {
+          top.index += 1;
+          out.push(`${top.index}. ${liBuffer.trim()}\n`);
+        } else {
+          out.push(`- ${liBuffer.trim()}\n`);
+        }
+        inLi = false;
+        liBuffer = '';
+      }
+      continue;
+    }
+
+    if (tag === 'table') {
+      if (!isClosing) {
+        inTable = true;
+        tableRows = [];
+      } else if (inTable) {
+        if (tableRows.length > 0) {
+          const [first, ...rest] = tableRows;
+          const header = `| ${first.join(' | ')} |\n| ${first.map(() => '---').join(' | ')} |\n`;
+          out.push(`\n${header}${rest.map((r) => `| ${r.join(' | ')} |`).join('\n')}\n`);
+        }
+        inTable = false;
+        tableRows = [];
+      }
+      continue;
+    }
+
+    if (tag === 'tr' && inTable) {
+      if (!isClosing) {
+        currentRow = [];
+      } else if (currentRow) {
+        if (currentRow.length > 0) tableRows.push(currentRow);
+        currentRow = null;
+      }
+      continue;
+    }
+
+    if ((tag === 'th' || tag === 'td') && inTable && currentRow) {
+      if (!isClosing) {
+        inCell = true;
+        cellBuffer = '';
+      } else if (inCell) {
+        currentRow.push(cellBuffer.trim());
+        inCell = false;
+        cellBuffer = '';
+      }
+    }
+  }
+
+  return out.join('');
 }
 
 export function parseInlineRuns(

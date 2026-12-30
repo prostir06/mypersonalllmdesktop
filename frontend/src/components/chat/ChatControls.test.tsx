@@ -157,7 +157,7 @@ describe('ChatControls', () => {
       'title',
       'Turn on web search (Google Search / SearXNG / Tavily)'
     );
-    expect(screen.getByRole('button', { name: /Autonomous tools/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Tools/i })).toHaveAttribute(
       'title',
       'Turn on autonomous tools'
     );

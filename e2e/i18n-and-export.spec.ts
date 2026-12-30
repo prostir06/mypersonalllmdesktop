@@ -16,7 +16,7 @@ test('i18n UK/EN switcher persists across reload and updates <html lang>', async
   await loginViaUi(page, user);
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
-  await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('button', { name: /^EN\b/ }).click();
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('link', { name: /AI Settings/i })).toBeVisible();
@@ -25,7 +25,7 @@ test('i18n UK/EN switcher persists across reload and updates <html lang>', async
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('link', { name: /AI Settings/i })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Українська' }).click();
+  await page.getByRole('button', { name: /^UK\b/ }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
 });
 

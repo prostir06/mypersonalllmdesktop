@@ -59,7 +59,7 @@
 
   /* Typography */
   --text-main: #0f172a;
-  --text-muted: #64748b;
+  --text-muted: #475569;
   --text-inverse: #ffffff;
 
   /* Primary Accents */
@@ -249,8 +249,29 @@ code, pre {
 }
 
 .nav-link.text-primary, .nav-link.fw-bold {
-  color: var(--accent-primary) !important;
+  color: #c4b5fd !important;
   background: rgba(124, 58, 237, 0.1);
+}
+
+.btn-outline-danger {
+  color: #f87171;
+  border-color: #f87171;
+}
+
+.btn-outline-danger:hover,
+.btn-outline-danger:focus-visible {
+  color: #ffffff;
+  background-color: #dc2626;
+  border-color: #dc2626;
+}
+
+[data-theme='light'] .btn-outline-danger {
+  color: #b91c1c;
+  border-color: #b91c1c;
+}
+
+[data-theme='light'] .form-label {
+  color: #334155;
 }
 
 [data-theme='light'] .nav-link.text-primary, [data-theme='light'] .nav-link.fw-bold {
