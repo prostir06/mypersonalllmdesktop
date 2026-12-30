@@ -20,6 +20,7 @@ import documentsRoutes from './routes/documents';
 import promptsRoutes from './routes/prompts';
 import systemRoutes from './routes/system';
 import adminRoutes from './routes/admin';
+import mcpServersRoutes from './routes/mcpServers';
 import prisma from './config/prisma';
 import type { RequestWithId } from './types/express';
 
@@ -117,6 +118,7 @@ app.post('/api/documents/:id/reindex', heavyOpLimiter);
 app.post('/api/documents/:id/retry', heavyOpLimiter);
 app.post('/api/chat/attachments', heavyOpLimiter);
 app.post('/api/conversations/:conversationId/memory/refresh-summary', heavyOpLimiter);
+app.post('/api/mcp-servers/:id/test', heavyOpLimiter);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/chat', chatRoutes);
@@ -128,6 +130,7 @@ app.use('/api/documents', documentsRoutes);
 app.use('/api/prompts', promptsRoutes);
 app.use('/api/system', systemRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/mcp-servers', mcpServersRoutes);
 
 async function pingDatabase(): Promise<'ok' | 'error'> {
   try {

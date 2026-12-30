@@ -13,6 +13,7 @@ import { writeSseEvent } from '../../utils/sse';
 import { runPlainTurn } from '../chat/plainTurn';
 import { readToolsOverride, resolveToolsEnabled } from '../chat/toolMode';
 import toolRegistry from './registry';
+import { getUserMcpTools } from '../mcp/mcpToolAdapter';
 import type { ToolExecutionContext, RegisteredTool, ToolProposal, ToolTraceEntry } from './types';
 import type { NormalizedToolCall, ProviderMessage } from '../providers/types';
 
@@ -93,6 +94,17 @@ export async function runToolOrchestratedTurn(
   }
 
   // Multi-turn tool loop
+  const mcpTools = await getUserMcpTools(options.userId).catch((err: unknown) => {
+    logger.warn(`Failed to load MCP tools for user ${options.userId}: ${err instanceof Error ? err.message : String(err)}`);
+    return [] as RegisteredTool[];
+  });
+  const mcpToolMap = new Map(mcpTools.map((t) => [t.name, t]));
+  const mcpDefinitions = mcpTools.map((t) => ({
+    name: t.name,
+    description: t.description,
+    parameters: t.parameters,
+  }));
+
   const dialogueHistory: Array<{ role: string; content?: unknown; [key: string]: unknown }> = [
     ...options.chatMessages,
   ];
@@ -109,7 +121,7 @@ export async function runToolOrchestratedTurn(
   };
 
   for (let iteration = 1; iteration <= MAX_TOOL_ITERATIONS; iteration++) {
-    const toolDefinitions = toolRegistry.getDefinitions();
+    const toolDefinitions = [...toolRegistry.getDefinitions(), ...mcpDefinitions];
     const providerOpts = { ...(options.options || {}), tools: toolDefinitions, signal: options.signal };
 
     const isStreaming = Boolean(options.onToken);
@@ -173,7 +185,7 @@ export async function runToolOrchestratedTurn(
         args = {};
       }
 
-      const tool = toolRegistry.get(call.name);
+      const tool = toolRegistry.get(call.name) ?? mcpToolMap.get(call.name);
       if (!tool) {
         toolTrace.push({
           tool: call.name,

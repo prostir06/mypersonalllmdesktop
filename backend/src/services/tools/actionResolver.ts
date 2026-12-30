@@ -3,6 +3,7 @@ import prisma from '../../config/prisma';
 import logger from '../../logger';
 import { ChatError } from '../chat/types';
 import toolRegistry from './registry';
+import { resolveMcpToolByName } from '../mcp/mcpToolAdapter';
 import { summarizeToolPayload, TOOL_TIMEOUT_MS } from './toolExecutor';
 import {
   ToolValidationError,
@@ -125,7 +126,11 @@ export async function resolvePendingToolAction(
   }
 
   // decision === 'approve'
-  const tool = toolRegistry.get(action.toolName);
+  const tool =
+    toolRegistry.get(action.toolName) ??
+    (action.toolName.startsWith('mcp__')
+      ? await resolveMcpToolByName(action.userId, action.toolName)
+      : undefined);
   if (!tool) {
     const notFoundMsg = `Tool "${action.toolName}" not found in registry`;
     await markActionFailed(actionId, action.messageId, notFoundMsg);

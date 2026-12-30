@@ -48,6 +48,7 @@ export interface Messages {
     tabApiKeys: string;
     tabModels: string;
     tabMemory: string;
+    tabMcp: string;
     tabUpdates: string;
     tabTeam: string;
   };
@@ -158,6 +159,7 @@ export const messages: Record<Locale, Messages> = {
       tabApiKeys: 'API Ключі',
       tabModels: 'Каталог моделей',
       tabMemory: "Пам'ять",
+      tabMcp: 'MCP Сервери',
       tabUpdates: 'Оновлення',
       tabTeam: 'Команда',
     },
@@ -272,6 +274,7 @@ export const messages: Record<Locale, Messages> = {
       tabApiKeys: 'API Keys',
       tabModels: 'Model catalog',
       tabMemory: 'Memory',
+      tabMcp: 'MCP Servers',
       tabUpdates: 'Updates',
       tabTeam: 'Team',
     },

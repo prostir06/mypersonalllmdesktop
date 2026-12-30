@@ -93,6 +93,36 @@ export interface SettingsMessages extends SettingsExtraMessages {
     saveClaude: string;
     deleteClaude: string;
   };
+  mcp: {
+    title: string;
+    subtitle: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    urlLabel: string;
+    urlPlaceholder: string;
+    headersLabel: string;
+    headersPlaceholder: string;
+    headersHint: string;
+    requireApprovalLabel: string;
+    addButton: string;
+    addingButton: string;
+    empty: string;
+    enabledBadge: string;
+    disabledBadge: string;
+    hitlBadge: string;
+    toolsCount: string;
+    testSync: string;
+    testing: string;
+    enable: string;
+    disable: string;
+    delete: string;
+    noTools: string;
+    createdToast: string;
+    syncOkToast: string;
+    syncFailToast: string;
+    deletedToast: string;
+    errorFallback: string;
+  };
 }
 
 export const settingsMessages: Record<Locale, SettingsMessages> = {
@@ -193,6 +223,37 @@ export const settingsMessages: Record<Locale, SettingsMessages> = {
       saveClaude: 'Зберегти ключ Claude',
       deleteClaude: 'Видалити ключ Claude',
     },
+    mcp: {
+      title: 'Підключені MCP-сервери (Model Context Protocol)',
+      subtitle:
+        'Підключайте зовнішні сервери інструментів через Streamable HTTP (JSON-RPC 2.0). За замовчуванням кожен виклик потребує підтвердження (HITL).',
+      nameLabel: 'Назва сервера',
+      namePlaceholder: 'Наприклад, GitHub або Local Tools',
+      urlLabel: 'URL ендпоінту (HTTP/HTTPS)',
+      urlPlaceholder: 'http://127.0.0.1:3100/mcp',
+      headersLabel: 'Заголовки авторизації (необов’язково, по одному Header: Value на рядок)',
+      headersPlaceholder: 'Authorization: Bearer ...',
+      headersHint: 'Шифруються на сервері за допомогою AES-256-GCM та ніколи не повертаються у браузер.',
+      requireApprovalLabel: 'Вимагати підтвердження (HITL) для всіх інструментів (рекомендовано)',
+      addButton: 'Додати MCP-сервер',
+      addingButton: 'Додавання...',
+      empty: 'Ще немає підключених MCP-серверів.',
+      enabledBadge: 'Увімкнено',
+      disabledBadge: 'Вимкнено',
+      hitlBadge: 'HITL',
+      toolsCount: 'Інструментів',
+      testSync: 'Перевірити / Синхронізувати',
+      testing: 'Перевірка...',
+      enable: 'Увімкнути',
+      disable: 'Вимкнути',
+      delete: 'Видалити',
+      noTools: 'Натисніть «Перевірити / Синхронізувати», щоб завантажити список інструментів.',
+      createdToast: 'MCP-сервер додано. Натисніть «Перевірити / Синхронізувати», щоб завантажити інструменти.',
+      syncOkToast: 'Синхронізація успішна',
+      syncFailToast: 'Не вдалося підключитися до MCP-сервера',
+      deletedToast: 'MCP-сервер видалено',
+      errorFallback: 'Помилка операції з MCP-сервером',
+    },
   },
   en: {
     ...settingsExtraMessages.en,
@@ -290,6 +351,37 @@ export const settingsMessages: Record<Locale, SettingsMessages> = {
       claudePrefixWarn: 'Anthropic key must start with sk-ant-',
       saveClaude: 'Save Claude Key',
       deleteClaude: 'Delete Claude Key',
+    },
+    mcp: {
+      title: 'Connected MCP Servers (Model Context Protocol)',
+      subtitle:
+        'Connect external tool servers via Streamable HTTP (JSON-RPC 2.0). By default, every tool execution requires Human-in-the-Loop confirmation.',
+      nameLabel: 'Server name',
+      namePlaceholder: 'e.g. GitHub or Local Tools',
+      urlLabel: 'Endpoint URL (HTTP/HTTPS)',
+      urlPlaceholder: 'http://127.0.0.1:3100/mcp',
+      headersLabel: 'Auth headers (optional, one Header: Value per line)',
+      headersPlaceholder: 'Authorization: Bearer ...',
+      headersHint: 'Encrypted at rest with AES-256-GCM and never returned to the browser.',
+      requireApprovalLabel: 'Require confirmation (HITL) for all tools (recommended)',
+      addButton: 'Add MCP Server',
+      addingButton: 'Adding...',
+      empty: 'No MCP servers configured yet.',
+      enabledBadge: 'Enabled',
+      disabledBadge: 'Disabled',
+      hitlBadge: 'HITL',
+      toolsCount: 'Tools',
+      testSync: 'Test & Sync',
+      testing: 'Testing...',
+      enable: 'Enable',
+      disable: 'Disable',
+      delete: 'Delete',
+      noTools: 'Click "Test & Sync" to discover tools from this server.',
+      createdToast: 'MCP server added. Click "Test & Sync" to discover tools.',
+      syncOkToast: 'MCP tools synced successfully',
+      syncFailToast: 'Failed to connect to MCP server',
+      deletedToast: 'MCP server deleted',
+      errorFallback: 'MCP server operation failed',
     },
   },
 };

@@ -15,6 +15,7 @@ import ModelCatalog from '../../components/settings/ModelCatalog';
 import UserMemoryCard from '../../components/settings/UserMemoryCard';
 import DesktopUpdatesCard from '../../components/settings/DesktopUpdatesCard';
 import AdminTeamTab from '../../components/settings/AdminTeamTab';
+import McpServersTab from '../../components/settings/McpServersTab';
 import { usersAPI } from '../../services/api/users';
 import type { SettingsUpdatePayload } from '../../types/api';
 import type { EmbeddingProviderPref } from '../../components/settings/RagStatusCard';
@@ -23,7 +24,7 @@ import { isElectronApp } from '../../types/electron';
 import { useI18n } from '../../i18n/I18nContext';
 
 export const ALLOWED_PROVIDERS = new Set(['openai', 'ollama', 'gemini', 'anthropic']);
-export const VALID_TABS = new Set(['general', 'api-keys', 'models', 'memory', 'updates', 'team']);
+export const VALID_TABS = new Set(['general', 'api-keys', 'models', 'memory', 'mcp', 'updates', 'team']);
 
 export function normalizeProvider(raw: string | undefined): string {
   const prov = raw || 'openai';
@@ -369,6 +370,10 @@ const SettingsView: React.FC<SettingsViewProps> = ({ activeTab, onTabChange }) =
 
         <Tab eventKey="memory" title={t('settings.tabMemory')}>
           <UserMemoryCard />
+        </Tab>
+
+        <Tab eventKey="mcp" title={t('settings.tabMcp')}>
+          <McpServersTab />
         </Tab>
 
         <Tab eventKey="updates" title={t('settings.tabUpdates')}>
