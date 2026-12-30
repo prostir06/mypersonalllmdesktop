@@ -4,6 +4,7 @@ import { parsePositiveIntId } from '../utils/parseId';
 type ConversationRow = {
   id: number;
   userId: number;
+  projectId?: number | null;
   title: string | null;
   isPinned?: boolean;
   createdAt: Date;
@@ -20,6 +21,7 @@ export function toListItem(row: {
   createdAt: Date;
   updatedAt: Date;
   isPinned?: boolean;
+  projectId?: number | null;
 }) {
   return {
     id: row.id,
@@ -27,6 +29,7 @@ export function toListItem(row: {
     created_at: row.createdAt,
     updated_at: row.updatedAt,
     is_pinned: Boolean(row.isPinned),
+    project_id: row.projectId ?? null,
   };
 }
 
@@ -34,6 +37,7 @@ export function toPublicConversation(row: ConversationRow) {
   return {
     id: row.id,
     user_id: row.userId,
+    project_id: row.projectId ?? null,
     title: row.title,
     created_at: row.createdAt,
     updated_at: row.updatedAt,
@@ -57,8 +61,16 @@ export function resolveTitle(title: unknown): string {
   return 'Нова розмова';
 }
 
-export async function listForUser(userId: number, limit: number, offset: number) {
-  const where = { userId };
+export async function listForUser(
+  userId: number,
+  limit: number,
+  offset: number,
+  projectId?: number | null
+) {
+  const where = {
+    userId,
+    ...(projectId !== undefined ? { projectId } : {}),
+  };
   const [rows, total] = await Promise.all([
     prisma.conversation.findMany({
       where,
@@ -71,6 +83,7 @@ export async function listForUser(userId: number, limit: number, offset: number)
         createdAt: true,
         updatedAt: true,
         isPinned: true,
+        projectId: true,
       },
     }),
     prisma.conversation.count({ where }),
@@ -82,20 +95,55 @@ export async function getForUser(userId: number, id: number) {
   return prisma.conversation.findFirst({ where: { id, userId } });
 }
 
-export async function createForUser(userId: number, title: string) {
-  return prisma.conversation.create({ data: { userId, title } });
+export async function createForUser(
+  userId: number,
+  title: string,
+  projectId?: number | null
+) {
+  if (projectId != null) {
+    const ownedProject = await prisma.project.findFirst({
+      where: { id: projectId, userId },
+      select: { id: true },
+    });
+    if (!ownedProject) {
+      throw new Error('Project not found');
+    }
+  }
+  return prisma.conversation.create({
+    data: {
+      userId,
+      title,
+      ...(projectId !== undefined ? { projectId } : {}),
+    },
+  });
 }
 
 export async function updateTitleForUser(
   userId: number,
   id: number,
-  title: string | undefined
+  title: string | undefined,
+  projectId?: number | null
 ) {
   const existing = await prisma.conversation.findFirst({
     where: { id, userId },
   });
   if (!existing) return null;
-  return prisma.conversation.update({ where: { id }, data: { title } });
+  if (projectId != null) {
+    const ownedProject = await prisma.project.findFirst({
+      where: { id: projectId, userId },
+      select: { id: true },
+    });
+    if (!ownedProject) {
+      throw new Error('Project not found');
+    }
+  }
+  return prisma.conversation.update({
+    where: { id },
+    data: {
+      ...(title !== undefined ? { title } : {}),
+      ...(projectId !== undefined ? { projectId } : {}),
+    },
+  });
 }
 
 export async function togglePinForUser(

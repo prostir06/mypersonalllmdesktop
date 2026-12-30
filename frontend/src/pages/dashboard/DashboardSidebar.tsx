@@ -5,6 +5,7 @@ import VirtualFrame from '../../components/VirtualFrame';
 import { useI18n } from '../../i18n/I18nContext';
 import { isSameConversation } from './isSameConversation';
 import type { Conversation } from '../../types/api';
+import type { ProjectItem } from '../../services/api/projects';
 
 type SidebarRow =
   | { key: string; kind: 'header'; label: string }
@@ -29,6 +30,11 @@ type Props = {
   handleDeleteConversation: (convId: string | number, e?: MouseEvent) => void;
   onNewConversation: () => void;
   onTogglePin?: (convId: string | number, e: MouseEvent) => void;
+  projects?: ProjectItem[];
+  activeProjectId?: number | null;
+  onSelectProject?: (projectId: number | null) => void;
+  onNewProject?: () => void;
+  onEditProject?: (project: ProjectItem) => void;
 };
 
 const SidebarList = React.forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
@@ -62,6 +68,11 @@ function DashboardSidebar({
   handleDeleteConversation,
   onNewConversation,
   onTogglePin,
+  projects = [],
+  activeProjectId = null,
+  onSelectProject,
+  onNewProject,
+  onEditProject,
 }: Props) {
   const { t } = useI18n();
   const [searchTerm, setSearchTerm] = useState('');
@@ -207,6 +218,71 @@ function DashboardSidebar({
         >
           <span aria-hidden="true">➕</span> {t('sidebar.newConversation')}
         </Button>
+
+        {onSelectProject && (
+          <div className="mb-3">
+            <div className="d-flex align-items-center justify-content-between mb-1">
+              <span className="small text-muted fw-semibold">
+                {t('sidebar.projectsTitle')}
+              </span>
+              {onNewProject && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="link"
+                  className="p-0 text-decoration-none small"
+                  onClick={onNewProject}
+                  title={t('sidebar.newProject')}
+                  aria-label={t('sidebar.newProject')}
+                >
+                  + {t('sidebar.newProject')}
+                </Button>
+              )}
+            </div>
+            <div className="d-flex flex-wrap gap-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={activeProjectId == null ? 'primary' : 'outline-secondary'}
+                className="py-0 px-2"
+                onClick={() => onSelectProject(null)}
+              >
+                {t('sidebar.allProjects')}
+              </Button>
+              {projects.map((proj) => {
+                const selected = activeProjectId === proj.id;
+                return (
+                  <div key={proj.id} className="d-inline-flex align-items-center gap-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={selected ? 'primary' : 'outline-secondary'}
+                      className="py-0 px-2 text-truncate"
+                      style={{ maxWidth: 140 }}
+                      onClick={() => onSelectProject(proj.id)}
+                      title={proj.description || proj.name}
+                    >
+                      📁 {proj.name}
+                    </Button>
+                    {selected && onEditProject && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="link"
+                        className="p-0 text-muted text-decoration-none"
+                        onClick={() => onEditProject(proj)}
+                        title={t('sidebar.editProject')}
+                        aria-label={t('sidebar.editProject')}
+                      >
+                        <span aria-hidden="true">⚙️</span>
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <MessageSearch
           onSearchChange={setSearchTerm}

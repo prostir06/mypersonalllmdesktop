@@ -21,6 +21,7 @@ import promptsRoutes from './routes/prompts';
 import systemRoutes from './routes/system';
 import adminRoutes from './routes/admin';
 import mcpServersRoutes from './routes/mcpServers';
+import projectsRoutes from './routes/projects';
 import prisma from './config/prisma';
 import type { RequestWithId } from './types/express';
 
@@ -131,6 +132,7 @@ app.use('/api/prompts', promptsRoutes);
 app.use('/api/system', systemRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/mcp-servers', mcpServersRoutes);
+app.use('/api/projects', projectsRoutes);
 
 async function pingDatabase(): Promise<'ok' | 'error'> {
   try {

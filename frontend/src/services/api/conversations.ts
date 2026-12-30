@@ -15,8 +15,8 @@ export const conversationAPI = {
     params?: ListQueryParams
   ): Promise<AxiosResponse<PaginatedList<Conversation>>> =>
     api.get('/conversations', { params }),
-  create: (title: string): Promise<AxiosResponse<Conversation>> =>
-    api.post('/conversations', { title }),
+  create: (title: string, projectId?: number | null): Promise<AxiosResponse<Conversation>> =>
+    api.post('/conversations', projectId != null ? { title, projectId } : { title }),
   update: (id: string | number, title: string): Promise<AxiosResponse<Conversation>> =>
     api.put(`/conversations/${id}`, { title }),
   delete: (id: string | number): Promise<AxiosResponse<SuccessResponse>> =>

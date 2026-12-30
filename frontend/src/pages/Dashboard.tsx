@@ -17,6 +17,14 @@ import {
 import { isSameConversation } from './dashboard/isSameConversation';
 import DashboardSidebar from './dashboard/DashboardSidebar';
 import NewConversationModal from './dashboard/NewConversationModal';
+import ProjectModal from './dashboard/ProjectModal';
+import {
+  useCreateProject,
+  useDeleteProject,
+  useProjects,
+  useUpdateProject,
+} from '../hooks/useProjects';
+import type { ProjectItem } from '../services/api/projects';
 import { useI18n } from '../i18n/I18nContext';
 
 function conversationIdFromSearch(
@@ -34,6 +42,9 @@ const Dashboard: React.FC = () => {
   const [renamingId, setRenamingId] = useState<string | number | null>(null);
   const [renameTitle, setRenameTitle] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<string | number | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState<number | null>(null);
+  const [showProjectModal, setShowProjectModal] = useState(false);
+  const [editingProject, setEditingProject] = useState<ProjectItem | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
 
   // URL is the source of truth — avoids syncing searchParams into state via effect.
@@ -63,7 +74,11 @@ const Dashboard: React.FC = () => {
     hasMore,
     loadMore,
     isFetchingNextPage,
-  } = useConversations();
+  } = useConversations(activeProjectId);
+  const { data: projects = [] } = useProjects();
+  const createProject = useCreateProject();
+  const updateProject = useUpdateProject();
+  const deleteProject = useDeleteProject();
   const createConversation = useCreateConversation();
   const deleteConversation = useDeleteConversation();
   const renameConversation = useRenameConversation();
@@ -78,9 +93,10 @@ const Dashboard: React.FC = () => {
 
   const handleNewConversation = useCallback(async () => {
     try {
-      const created = await createConversation.mutateAsync(
-        newConvTitle || t('pages.dashboard.defaultNewTitle')
-      );
+      const created = await createConversation.mutateAsync({
+        title: newConvTitle || t('pages.dashboard.defaultNewTitle'),
+        projectId: activeProjectId,
+      });
       selectConversation(created.id);
       setNewConvTitle('');
       setShowNewConvModal(false);
@@ -89,7 +105,7 @@ const Dashboard: React.FC = () => {
       const ax = error as AxiosError<{ error?: string }>;
       toast.error(ax.response?.data?.error || t('pages.dashboard.createFailed'));
     }
-  }, [createConversation, newConvTitle, selectConversation, t]);
+  }, [createConversation, newConvTitle, activeProjectId, selectConversation, t]);
 
   const handleDeleteConversation = useCallback(
     (convId: string | number, e?: MouseEvent) => {
@@ -188,6 +204,17 @@ const Dashboard: React.FC = () => {
           handleDeleteConversation={handleDeleteConversation}
           onTogglePin={onTogglePin}
           onNewConversation={openNewConversation}
+          projects={projects}
+          activeProjectId={activeProjectId}
+          onSelectProject={setActiveProjectId}
+          onNewProject={() => {
+            setEditingProject(null);
+            setShowProjectModal(true);
+          }}
+          onEditProject={(proj) => {
+            setEditingProject(proj);
+            setShowProjectModal(true);
+          }}
         />
       </Col>
 
@@ -205,6 +232,28 @@ const Dashboard: React.FC = () => {
         onTitleChange={setNewConvTitle}
         onHide={() => setShowNewConvModal(false)}
         onCreate={handleNewConversation}
+      />
+
+      <ProjectModal
+        show={showProjectModal}
+        project={editingProject}
+        isSaving={createProject.isPending || updateProject.isPending}
+        isDeleting={deleteProject.isPending}
+        onHide={() => setShowProjectModal(false)}
+        onSave={async (payload) => {
+          if (editingProject) {
+            await updateProject.mutateAsync({ id: editingProject.id, payload });
+          } else {
+            const res = await createProject.mutateAsync(payload);
+            setActiveProjectId(res.data.project.id);
+          }
+          setShowProjectModal(false);
+        }}
+        onDelete={async (id) => {
+          await deleteProject.mutateAsync(id);
+          if (activeProjectId === id) setActiveProjectId(null);
+          setShowProjectModal(false);
+        }}
       />
 
       <ConfirmModal

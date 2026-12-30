@@ -17,6 +17,7 @@ import { clampGeneration, pickAllowedOptions } from './generationOptions';
 import { defaultSettings, toPublicSettingsAsync } from '../settingsService';
 import { defaultModelFor } from '../../config/models';
 import { loadOllamaShowCapabilities } from '../ollama/showCapabilities';
+import { getProjectChatContext } from '../projectsService';
 import { readToolsOverride, resolveToolsEnabled } from './toolMode';
 import {
   ChatError,
@@ -157,6 +158,19 @@ export async function prepareMessages(input: SendInput): Promise<PreparedMessage
     input.conversationId,
     input.message
   );
+  const projectCtx = await getProjectChatContext(input.userId, convId).catch(() => null);
+  if (projectCtx) {
+    if (projectCtx.documentIds.length > 0) {
+      const existingDocs = Array.isArray(options.documentIds) ? options.documentIds : [];
+      options.documentIds = Array.from(new Set([...projectCtx.documentIds, ...existingDocs]));
+    }
+    if (projectCtx.systemPrompt.trim()) {
+      const basePrompt = typeof options.systemPrompt === 'string' ? options.systemPrompt.trim() : '';
+      options.systemPrompt = basePrompt
+        ? `${projectCtx.systemPrompt.trim()}\n\n${basePrompt}`
+        : projectCtx.systemPrompt.trim();
+    }
+  }
   const regenerateFromMessageId = regenerateMessageId(options);
   const isRegenerate = regenerateFromMessageId != null;
   const [history, systemContextResult] = await Promise.all([

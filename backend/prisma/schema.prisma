@@ -36,6 +36,7 @@ model User {
   usageLedger      UsageLedger[]
   invitesCreated   Invite[]
   mcpServers       McpServer[]
+  projects         Project[]
 
   @@map("users")
 }
@@ -98,6 +99,7 @@ model UserSettings {
 model Conversation {
   id        Int      @id @default(autoincrement())
   userId    Int      @map("user_id")
+  projectId Int?     @map("project_id")
   title     String?  @db.VarChar(255)
   isPinned  Boolean  @default(false) @map("is_pinned")
   createdAt DateTime @default(now()) @map("created_at")
@@ -109,11 +111,13 @@ model Conversation {
   memoryNotes       ConversationMemoryNote[]
 
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project            Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
   messages           Message[]
   pendingToolActions PendingToolAction[]
 
   @@index([userId, isPinned, updatedAt(sort: Desc)], map: "idx_conversations_user_pin_updated")
   @@index([userId, updatedAt(sort: Desc)], map: "idx_conversations_user_updated")
+  @@index([userId, projectId], map: "idx_conversations_user_project")
   @@map("conversations")
 }
 
@@ -234,8 +238,9 @@ model Document {
   embeddingProvider String?  @map("embedding_provider") @db.VarChar(20)
   createdAt         DateTime @default(now()) @map("created_at")
 
-  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  chunks DocumentChunk[]
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks           DocumentChunk[]
+  projectDocuments ProjectDocument[]
 
   @@index([userId], map: "idx_documents_user_id")
   @@index([userId, createdAt(sort: Desc)], map: "idx_documents_user_created")
@@ -293,4 +298,38 @@ model McpServer {
   @@unique([userId, name], map: "uq_mcp_servers_user_name")
   @@index([userId, enabled], map: "idx_mcp_servers_user_enabled")
   @@map("mcp_servers")
+}
+
+model Project {
+  id              Int      @id @default(autoincrement())
+  userId          Int      @map("user_id")
+  name            String   @db.VarChar(120)
+  description     String?  @db.VarChar(500)
+  systemPrompt    String   @default("") @map("system_prompt") @db.Text
+  defaultProvider String?  @map("default_provider") @db.VarChar(50)
+  defaultModel    String?  @map("default_model") @db.VarChar(255)
+  color           String?  @db.VarChar(32)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at")
+
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversations Conversation[]
+  documents     ProjectDocument[]
+
+  @@unique([userId, name], map: "uq_projects_user_name")
+  @@index([userId, updatedAt(sort: Desc)], map: "idx_projects_user_updated")
+  @@map("projects")
+}
+
+model ProjectDocument {
+  projectId  Int      @map("project_id")
+  documentId Int      @map("document_id")
+  addedAt    DateTime @default(now()) @map("added_at")
+
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, documentId])
+  @@index([documentId], map: "idx_project_documents_doc_id")
+  @@map("project_documents")
 }

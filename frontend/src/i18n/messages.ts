@@ -7,6 +7,11 @@ import {
   type DocsPromptsMessages,
 } from './domains/docsPromptsMessages';
 import {
+  projectsMessages,
+  type ProjectsMessages,
+} from './domains/projectsMessages';
+import { tourMessages, type TourMessages } from './domains/tourMessages';
+import {
   settingsMessages,
   type SettingsMessages,
 } from './domains/settingsMessages';
@@ -97,6 +102,10 @@ export interface Messages {
     newConversation: string;
     loading: string;
     empty: string;
+    projectsTitle: string;
+    allProjects: string;
+    newProject: string;
+    editProject: string;
     noResults: string;
     loadMore: string;
     searchPlaceholder: string;
@@ -108,6 +117,7 @@ export interface Messages {
     noMessages: string;
     chatFallback: string;
   };
+  projects: ProjectsMessages;
   toolbar: ToolbarMessages;
   pages: PagesMessages;
   chat: ChatMessages;
@@ -115,20 +125,7 @@ export interface Messages {
   settingsUi: SettingsMessages;
   guideUi: GuideAdminMessages;
   hooksUi: HooksUtilsMessages;
-  tour: {
-    sidebarSearchTitle: string;
-    sidebarSearchContent: string;
-    modelSelectorTitle: string;
-    modelSelectorContent: string;
-    toolsToggleTitle: string;
-    toolsToggleContent: string;
-    webSearchToggleTitle: string;
-    webSearchToggleContent: string;
-    messageInputTitle: string;
-    messageInputContent: string;
-    headerActionsTitle: string;
-    headerActionsContent: string;
-  };
+  tour: TourMessages;
 }
 
 export const messages: Record<Locale, Messages> = {
@@ -208,6 +205,10 @@ export const messages: Record<Locale, Messages> = {
       newConversation: 'Нова розмова',
       loading: 'Завантаження розмов…',
       empty: 'Немає збережених розмов',
+      projectsTitle: 'Проєкти',
+      allProjects: 'Усі',
+      newProject: 'Новий проєкт',
+      editProject: 'Редагувати проєкт',
       noResults: 'Розмов не знайдено за запитом "{query}"',
       loadMore: 'Показати ще',
       searchPlaceholder: 'Пошук розмов та повідомлень...',
@@ -220,32 +221,14 @@ export const messages: Record<Locale, Messages> = {
       chatFallback: 'Чат #{id}',
     },
     toolbar: toolbarMessages.uk,
+    projects: projectsMessages.uk,
     pages: pagesMessages.uk,
     chat: chatMessages.uk,
     docsPrompts: docsPromptsMessages.uk,
     settingsUi: settingsMessages.uk,
     guideUi: guideMessages.uk,
     hooksUi: hooksMessages.uk,
-    tour: {
-      sidebarSearchTitle: 'Керування розмовами та пошук',
-      sidebarSearchContent:
-        'Створюйте нові діалоги, закріплюйте важливі та миттєво фільтруйте список розмов у реальному часі.',
-      modelSelectorTitle: 'Мультипровайдерні моделі',
-      modelSelectorContent:
-        'Обирайте між передовими моделями OpenAI, Google Gemini, Anthropic Claude та локальними моделями Ollama.',
-      toolsToggleTitle: 'Автономні інструменти',
-      toolsToggleContent:
-        'Дозволяйте моделі самостійно шукати інформацію, дізнаватися точний час та запитувати підтвердження на важливі дії.',
-      webSearchToggleTitle: 'Універсальний вебпошук',
-      webSearchToggleContent:
-        'Отримуйте найактуальніші факти з інтернету через SearXNG або Tavily з перевіреними цитатами джерел.',
-      messageInputTitle: 'Ввід, файли та промпти',
-      messageInputContent:
-        'Прикріплюйте документи (PDF, Word, Excel) для відповідей по ваших файлах або обирайте готові ролі з бібліотеки.',
-      headerActionsTitle: 'Налаштування та системні знання',
-      headerActionsContent:
-        'Керуйте API-ключами, переглядайте нотатки пам’яті та знайомтеся з архітектурою через Системний гід.',
-    },
+    tour: tourMessages.uk,
   },
   en: {
     nav: {
@@ -323,6 +306,10 @@ export const messages: Record<Locale, Messages> = {
       newConversation: 'New conversation',
       loading: 'Loading conversations…',
       empty: 'No saved conversations',
+      projectsTitle: 'Projects',
+      allProjects: 'All',
+      newProject: 'New project',
+      editProject: 'Edit project',
       noResults: 'No conversations match "{query}"',
       loadMore: 'Show more',
       searchPlaceholder: 'Search conversations and messages...',
@@ -335,32 +322,14 @@ export const messages: Record<Locale, Messages> = {
       chatFallback: 'Chat #{id}',
     },
     toolbar: toolbarMessages.en,
+    projects: projectsMessages.en,
     pages: pagesMessages.en,
     chat: chatMessages.en,
     docsPrompts: docsPromptsMessages.en,
     settingsUi: settingsMessages.en,
     guideUi: guideMessages.en,
     hooksUi: hooksMessages.en,
-    tour: {
-      sidebarSearchTitle: 'Conversations and search',
-      sidebarSearchContent:
-        'Start new chats, pin important ones, and filter the conversation list in real time.',
-      modelSelectorTitle: 'Multi-provider models',
-      modelSelectorContent:
-        'Choose between OpenAI, Google Gemini, Anthropic Claude, and local Ollama models.',
-      toolsToggleTitle: 'Autonomous tools',
-      toolsToggleContent:
-        'Let the model search information, read the current time, and ask for confirmation on important actions.',
-      webSearchToggleTitle: 'Universal web search',
-      webSearchToggleContent:
-        'Get fresh facts from the web via SearXNG or Tavily with source citations.',
-      messageInputTitle: 'Input, files, and prompts',
-      messageInputContent:
-        'Attach documents (PDF, Word, Excel) for grounded answers or pick roles from the prompt library.',
-      headerActionsTitle: 'Settings and system knowledge',
-      headerActionsContent:
-        'Manage API keys, memory notes, and explore the architecture via the System Guide.',
-    },
+    tour: tourMessages.en,
   },
 };
 

@@ -25,6 +25,7 @@ export interface UserUpdatePayload {
 
 export interface Conversation {
   id: string | number;
+  project_id?: number | null;
   title?: string;
   is_pinned?: boolean;
   created_at?: string;
@@ -56,6 +57,7 @@ export interface PaginatedList<T> {
 export interface ListQueryParams {
   limit?: number;
   offset?: number;
+  projectId?: number;
 }
 
 export interface TokenUsage {

@@ -98,6 +98,7 @@ describe('Conversations API (Prisma)', () => {
           created_at: sampleRow.createdAt.toISOString(),
           updated_at: sampleRow.updatedAt.toISOString(),
           is_pinned: false,
+          project_id: null,
         },
       ],
       total: 1,
@@ -116,6 +117,7 @@ describe('Conversations API (Prisma)', () => {
         createdAt: true,
         updatedAt: true,
         isPinned: true,
+        projectId: true,
       },
     });
     expect(mockedPrisma.conversation.count).toHaveBeenCalledWith({
@@ -290,6 +292,7 @@ describe('Conversations API (Prisma)', () => {
         createdAt: true,
         updatedAt: true,
         isPinned: true,
+        projectId: true,
       },
     });
     expect(result.rows).toHaveLength(2);
@@ -384,6 +387,7 @@ describe('Conversations API (Prisma)', () => {
       created_at: sampleRow.createdAt.toISOString(),
       updated_at: sampleRow.updatedAt.toISOString(),
       is_pinned: true,
+      project_id: null,
     });
 
     const resInvalidId = await request(app)

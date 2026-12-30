@@ -11,11 +11,17 @@ export async function listConversations(
 ): Promise<void> {
   try {
     const { limit, offset } = parseListPagination(req.query);
-    const { rows, total } = await ConversationsService.listForUser(
-      req.userId!,
-      limit,
-      offset
-    );
+    const rawProjectId = req.query.projectId;
+    let projectId: number | undefined;
+    if (typeof rawProjectId === 'string' && rawProjectId.trim() !== '') {
+      const parsed = ConversationsService.parseConversationId(rawProjectId);
+      if (parsed == null) {
+        jsonError(res, req, 400, 'Invalid projectId');
+        return;
+      }
+      projectId = parsed;
+    }
+    const { rows, total } = await ConversationsService.listForUser(req.userId!, limit, offset, projectId);
     res.json({
       items: rows.map(ConversationsService.toListItem),
       total,
@@ -61,15 +67,27 @@ export async function createConversation(
   req: AuthRequest,
   res: Response
 ): Promise<void> {
-  const title = ConversationsService.resolveTitle(
-    (req.body as { title?: unknown })?.title
-  );
+  const body = (req.body || {}) as { title?: unknown; projectId?: unknown };
+  const title = ConversationsService.resolveTitle(body.title);
+  let projectId: number | undefined;
+  if (body.projectId !== undefined && body.projectId !== null) {
+    const parsed = ConversationsService.parseConversationId(String(body.projectId));
+    if (parsed == null) {
+      jsonError(res, req, 400, 'Invalid projectId');
+      return;
+    }
+    projectId = parsed;
+  }
 
   try {
-    const row = await ConversationsService.createForUser(req.userId!, title);
+    const row = await ConversationsService.createForUser(req.userId!, title, projectId);
     res.status(201).json(ConversationsService.toPublicConversation(row));
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
+    if (message === 'Project not found') {
+      jsonError(res, req, 404, message);
+      return;
+    }
     logger.error(`POST /conversations error: ${message}`);
     jsonError(res, req, 500, 'Failed to create conversation');
   }
@@ -87,14 +105,22 @@ export async function updateConversation(
     return;
   }
 
-  const title = (req.body as { title?: string })?.title;
+  const body = (req.body || {}) as { title?: string; projectId?: number | null };
+  const title = body.title;
+  let projectId: number | null | undefined;
+  if (body.projectId === null) {
+    projectId = null;
+  } else if (body.projectId !== undefined) {
+    const parsed = ConversationsService.parseConversationId(String(body.projectId));
+    if (parsed == null) {
+      jsonError(res, req, 400, 'Invalid projectId');
+      return;
+    }
+    projectId = parsed;
+  }
 
   try {
-    const row = await ConversationsService.updateTitleForUser(
-      req.userId!,
-      id,
-      title
-    );
+    const row = await ConversationsService.updateTitleForUser(req.userId!, id, title, projectId);
     if (!row) {
       jsonError(res, req, 404, 'Conversation not found');
       return;
@@ -102,6 +128,10 @@ export async function updateConversation(
     res.json(ConversationsService.toPublicConversation(row));
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
+    if (message === 'Project not found') {
+      jsonError(res, req, 404, message);
+      return;
+    }
     logger.error(
       `PUT /conversations/${req.params.conversationId} error: ${message}`
     );

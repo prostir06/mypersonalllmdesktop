@@ -14,13 +14,17 @@ import { nextListOffset } from '../utils/listPagination';
 
 const PAGE_SIZE = 50;
 
-export function useConversations() {
+export function useConversations(projectId?: number | null) {
   const query = useInfiniteQuery({
-    queryKey: queryKeys.conversations,
+    queryKey:
+      projectId != null
+        ? [...queryKeys.conversations, 'project', projectId]
+        : queryKeys.conversations,
     queryFn: async ({ pageParam }) => {
       const response = await conversationAPI.getAll({
         limit: PAGE_SIZE,
         offset: pageParam,
+        ...(projectId != null ? { projectId } : {}),
       });
       return response.data;
     },
@@ -49,8 +53,12 @@ export function useConversations() {
 export function useCreateConversation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (title: string) => {
-      const response = await conversationAPI.create(title);
+    mutationFn: async (
+      arg: string | { title: string; projectId?: number | null }
+    ) => {
+      const title = typeof arg === 'string' ? arg : arg.title;
+      const projectId = typeof arg === 'string' ? undefined : arg.projectId;
+      const response = await conversationAPI.create(title, projectId);
       return response.data as Conversation;
     },
     onSuccess: () => {
