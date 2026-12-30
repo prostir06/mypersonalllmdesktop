@@ -105,4 +105,28 @@ describe('McpServersTab', () => {
       });
     });
   });
+
+  it('shows error alert with retry when loading MCP servers fails and shows form error on create failure', async () => {
+    mockList.mockRejectedValueOnce(new Error('Network error'));
+    mockList.mockResolvedValueOnce({ data: { servers: [] } });
+    mockCreate.mockRejectedValueOnce({
+      response: { data: { error: 'MCP URL host is not allowed' } },
+    });
+
+    const user = userEvent.setup();
+    renderTab();
+
+    expect(
+      await screen.findByText(/Не вдалося завантажити список MCP-серверів/i)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Повторити/i }));
+    expect(await screen.findByText(/Ще немає підключених MCP-серверів/i)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Назва сервера/i), 'Bad MCP');
+    await user.type(screen.getByLabelText(/URL ендпоінту/i), 'http://example.com/mcp');
+    await user.click(screen.getByRole('button', { name: /Додати MCP-сервер/i }));
+
+    expect(await screen.findByText('MCP URL host is not allowed')).toBeInTheDocument();
+  });
 });

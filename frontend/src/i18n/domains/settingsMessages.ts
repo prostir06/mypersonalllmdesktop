@@ -122,6 +122,8 @@ export interface SettingsMessages extends SettingsExtraMessages {
     syncFailToast: string;
     deletedToast: string;
     errorFallback: string;
+    loadError: string;
+    retry: string;
   };
 }
 
@@ -253,6 +255,8 @@ export const settingsMessages: Record<Locale, SettingsMessages> = {
       syncFailToast: 'Не вдалося підключитися до MCP-сервера',
       deletedToast: 'MCP-сервер видалено',
       errorFallback: 'Помилка операції з MCP-сервером',
+      loadError: 'Не вдалося завантажити список MCP-серверів.',
+      retry: 'Повторити',
     },
   },
   en: {
@@ -382,6 +386,8 @@ export const settingsMessages: Record<Locale, SettingsMessages> = {
       syncFailToast: 'Failed to connect to MCP server',
       deletedToast: 'MCP server deleted',
       errorFallback: 'MCP server operation failed',
+      loadError: 'Failed to load MCP servers.',
+      retry: 'Retry',
     },
   },
 };

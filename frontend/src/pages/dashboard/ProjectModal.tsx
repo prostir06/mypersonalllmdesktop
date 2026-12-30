@@ -1,9 +1,15 @@
 import React, { useEffect, useState, type FormEvent } from 'react';
-import { Alert, Button, Form, Modal } from 'react-bootstrap';
+import { Alert, Button, Form, Modal, Spinner } from 'react-bootstrap';
+import type { AxiosError } from 'axios';
 import { useI18n } from '../../i18n/I18nContext';
 import type { ProjectItem } from '../../services/api/projects';
 import { documentsAPI } from '../../services/api';
 import type { DocumentRecord } from '../../types/api';
+
+function extractErrorMessage(err: unknown, fallback: string): string {
+  const axiosErr = err as AxiosError<{ error?: string }>;
+  return axiosErr?.response?.data?.error || (err instanceof Error ? err.message : fallback);
+}
 
 interface ProjectModalProps {
   show: boolean;
@@ -35,6 +41,8 @@ const ProjectModal: React.FC<ProjectModalProps> = ({
   const [systemPrompt, setSystemPrompt] = useState('');
   const [selectedDocIds, setSelectedDocIds] = useState<number[]>([]);
   const [docs, setDocs] = useState<DocumentRecord[]>([]);
+  const [loadingDocs, setLoadingDocs] = useState(false);
+  const [docsError, setDocsError] = useState(false);
   const [error, setError] = useState('');
   const [hydratedKey, setHydratedKey] = useState('');
 
@@ -42,6 +50,8 @@ const ProjectModal: React.FC<ProjectModalProps> = ({
   if (show && modalKey !== hydratedKey) {
     setHydratedKey(modalKey);
     setError('');
+    setDocsError(false);
+    setLoadingDocs(true);
     setName(project?.name ?? '');
     setDescription(project?.description ?? '');
     setSystemPrompt(project?.systemPrompt ?? '');
@@ -57,10 +67,18 @@ const ProjectModal: React.FC<ProjectModalProps> = ({
         if (!cancelled) {
           const items = (res.data.items ?? []).filter((d) => d.status === 'ready');
           setDocs(items);
+          setDocsError(false);
         }
       })
-      .catch(() => {
-        if (!cancelled) setDocs([]);
+      .catch((err: unknown) => {
+        console.warn('ProjectModal: failed to load documents:', err);
+        if (!cancelled) {
+          setDocs([]);
+          setDocsError(true);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDocs(false);
       });
     return () => {
       cancelled = true;
@@ -84,7 +102,17 @@ const ProjectModal: React.FC<ProjectModalProps> = ({
         documentIds: selectedDocIds,
       });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to save project');
+      setError(extractErrorMessage(err, t('projects.saveFailed')));
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!project || !onDelete) return;
+    setError('');
+    try {
+      await onDelete(project.id);
+    } catch (err: unknown) {
+      setError(extractErrorMessage(err, t('projects.deleteFailed')));
     }
   };
 
@@ -140,7 +168,16 @@ const ProjectModal: React.FC<ProjectModalProps> = ({
 
           <div>
             <div className="small fw-semibold mb-2">{t('projects.documentsLabel')}</div>
-            {docs.length === 0 ? (
+            {loadingDocs ? (
+              <div className="d-flex align-items-center gap-2 small text-muted">
+                <Spinner animation="border" size="sm" />
+                <span>{t('projects.loadingDocs')}</span>
+              </div>
+            ) : docsError ? (
+              <Alert variant="warning" className="py-2 px-3 mb-0 small">
+                {t('projects.docsLoadFailed')}
+              </Alert>
+            ) : docs.length === 0 ? (
               <div className="small text-muted">{t('projects.noReadyDocs')}</div>
             ) : (
               <div
@@ -171,7 +208,7 @@ const ProjectModal: React.FC<ProjectModalProps> = ({
                 type="button"
                 variant="outline-danger"
                 disabled={isDeleting || isSaving}
-                onClick={() => onDelete(project.id)}
+                onClick={handleDelete}
               >
                 {t('projects.delete')}
               </Button>

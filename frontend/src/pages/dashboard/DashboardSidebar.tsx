@@ -239,12 +239,17 @@ function DashboardSidebar({
                 </Button>
               )}
             </div>
-            <div className="d-flex flex-wrap gap-1">
+            <div
+              className="d-flex flex-wrap gap-1"
+              role="group"
+              aria-label={t('sidebar.projectsTitle')}
+            >
               <Button
                 type="button"
                 size="sm"
                 variant={activeProjectId == null ? 'primary' : 'outline-secondary'}
                 className="py-0 px-2"
+                aria-pressed={activeProjectId == null}
                 onClick={() => onSelectProject(null)}
               >
                 {t('sidebar.allProjects')}
@@ -259,6 +264,7 @@ function DashboardSidebar({
                       variant={selected ? 'primary' : 'outline-secondary'}
                       className="py-0 px-2 text-truncate"
                       style={{ maxWidth: 140 }}
+                      aria-pressed={selected}
                       onClick={() => onSelectProject(proj.id)}
                       title={proj.description || proj.name}
                     >

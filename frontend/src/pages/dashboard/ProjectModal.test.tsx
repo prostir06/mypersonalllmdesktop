@@ -58,4 +58,67 @@ describe('ProjectModal', () => {
       });
     });
   });
+
+  it('shows warning alert when loading documents fails', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mockGetAllDocs.mockRejectedValueOnce(new Error('Docs unavailable'));
+
+    render(
+      <I18nProvider>
+        <ProjectModal
+          show={true}
+          project={null}
+          isSaving={false}
+          onHide={vi.fn()}
+          onSave={vi.fn()}
+        />
+      </I18nProvider>
+    );
+
+    expect(
+      await screen.findByText(/Не вдалося завантажити список документів бази знань/i)
+    ).toBeInTheDocument();
+    warnSpy.mockRestore();
+  });
+
+  it('displays server error on save failure and catches delete rejection', async () => {
+    const onSave = vi.fn().mockRejectedValueOnce({
+      response: { data: { error: 'Project name already exists' } },
+    });
+    const onDelete = vi.fn().mockRejectedValueOnce(new Error('Delete failed on server'));
+    const user = userEvent.setup();
+
+    render(
+      <I18nProvider>
+        <ProjectModal
+          show={true}
+          project={{
+            id: 5,
+            name: 'Existing',
+            description: null,
+            systemPrompt: '',
+            defaultProvider: null,
+            defaultModel: null,
+            color: null,
+            documentIds: [],
+            documentsCount: 0,
+            conversationCount: 1,
+            createdAt: '2026-12-30T00:00:00Z',
+            updatedAt: '2026-12-30T00:00:00Z',
+          }}
+          isSaving={false}
+          onHide={vi.fn()}
+          onSave={onSave}
+          onDelete={onDelete}
+        />
+      </I18nProvider>
+    );
+
+    await screen.findByLabelText('contract.pdf');
+    await user.click(screen.getByRole('button', { name: /Зберегти проєкт/i }));
+    expect(await screen.findByText('Project name already exists')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Видалити проєкт/i }));
+    expect(await screen.findByText('Delete failed on server')).toBeInTheDocument();
+  });
 });

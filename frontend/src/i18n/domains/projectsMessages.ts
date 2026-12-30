@@ -15,6 +15,10 @@ export interface ProjectsMessages {
   saving: string;
   delete: string;
   cancel: string;
+  loadingDocs: string;
+  docsLoadFailed: string;
+  saveFailed: string;
+  deleteFailed: string;
 }
 
 export const projectsMessages: Record<Locale, ProjectsMessages> = {
@@ -33,6 +37,10 @@ export const projectsMessages: Record<Locale, ProjectsMessages> = {
     saving: 'Збереження...',
     delete: 'Видалити проєкт',
     cancel: 'Скасувати',
+    loadingDocs: 'Завантаження документів…',
+    docsLoadFailed: 'Не вдалося завантажити список документів бази знань.',
+    saveFailed: 'Не вдалося зберегти проєкт',
+    deleteFailed: 'Не вдалося видалити проєкт',
   },
   en: {
     createTitle: 'New project',
@@ -49,5 +57,9 @@ export const projectsMessages: Record<Locale, ProjectsMessages> = {
     saving: 'Saving...',
     delete: 'Delete project',
     cancel: 'Cancel',
+    loadingDocs: 'Loading documents…',
+    docsLoadFailed: 'Failed to load knowledge base documents.',
+    saveFailed: 'Failed to save project',
+    deleteFailed: 'Failed to delete project',
   },
 };

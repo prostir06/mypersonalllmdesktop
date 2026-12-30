@@ -32,7 +32,7 @@ function getErrorMessage(err: unknown, fallback: string): string {
 
 const McpServersTab: React.FC = () => {
   const { t } = useI18n();
-  const { data: servers = [], isLoading } = useMcpServers();
+  const { data: servers = [], isLoading, isError, refetch } = useMcpServers();
   const createMutation = useCreateMcpServer();
   const updateMutation = useUpdateMcpServer();
   const deleteMutation = useDeleteMcpServer();
@@ -44,6 +44,7 @@ const McpServersTab: React.FC = () => {
   const [requireApproval, setRequireApproval] = useState(true);
   const [formError, setFormError] = useState('');
   const [testingId, setTestingId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
@@ -82,19 +83,25 @@ const McpServersTab: React.FC = () => {
   };
 
   const handleToggleEnabled = async (id: number, enabled: boolean) => {
+    setBusyId(id);
     try {
       await updateMutation.mutateAsync({ id, payload: { enabled: !enabled } });
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, t('settingsUi.mcp.errorFallback')));
+    } finally {
+      setBusyId(null);
     }
   };
 
   const handleDelete = async (id: number) => {
+    setBusyId(id);
     try {
       await deleteMutation.mutateAsync(id);
       toast.info(t('settingsUi.mcp.deletedToast'));
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, t('settingsUi.mcp.errorFallback')));
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -186,6 +193,13 @@ const McpServersTab: React.FC = () => {
           <div className="text-center py-3">
             <Spinner animation="border" size="sm" />
           </div>
+        ) : isError ? (
+          <Alert variant="danger" className="d-flex align-items-center justify-content-between mb-0">
+            <span>{t('settingsUi.mcp.loadError')}</span>
+            <Button size="sm" variant="outline-danger" onClick={() => void refetch()}>
+              {t('settingsUi.mcp.retry')}
+            </Button>
+          </Alert>
         ) : servers.length === 0 ? (
           <p className="text-muted small mb-0">{t('settingsUi.mcp.empty')}</p>
         ) : (
@@ -216,7 +230,7 @@ const McpServersTab: React.FC = () => {
                     <Button
                       size="sm"
                       variant="outline-primary"
-                      disabled={testingId === srv.id}
+                      disabled={testingId === srv.id || busyId === srv.id}
                       onClick={() => handleTest(srv.id)}
                     >
                       {testingId === srv.id
@@ -226,6 +240,7 @@ const McpServersTab: React.FC = () => {
                     <Button
                       size="sm"
                       variant="outline-secondary"
+                      disabled={testingId === srv.id || busyId === srv.id}
                       onClick={() => handleToggleEnabled(srv.id, srv.enabled)}
                     >
                       {srv.enabled ? t('settingsUi.mcp.disable') : t('settingsUi.mcp.enable')}
@@ -233,6 +248,7 @@ const McpServersTab: React.FC = () => {
                     <Button
                       size="sm"
                       variant="outline-danger"
+                      disabled={testingId === srv.id || busyId === srv.id}
                       onClick={() => handleDelete(srv.id)}
                     >
                       {t('settingsUi.mcp.delete')}
