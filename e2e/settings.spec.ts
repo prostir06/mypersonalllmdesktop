@@ -16,7 +16,7 @@ test('settings system prompt save succeeds', async ({ page, request }) => {
   await expect(prompt).toBeVisible();
   await prompt.fill('E2E system prompt baseline');
 
-  await page.getByRole('button', { name: /Зберегти налаштування/i }).click();
+  await page.getByRole('button', { name: /Зберегти загальні налаштування/i }).click();
 
   await expect(page.getByText('Налаштування збережено')).toBeVisible({ timeout: 15_000 });
 });

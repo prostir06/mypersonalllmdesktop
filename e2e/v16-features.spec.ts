@@ -39,7 +39,7 @@ test('v16 features: Claude encrypted key, pinned conversations, and interactive 
 
   await page.getByRole('tab', { name: /Загальні/i }).click();
   await page.locator('#provider-select').selectOption('anthropic');
-  await page.getByRole('button', { name: /Зберегти налаштування/i }).click();
+  await page.getByRole('button', { name: /Зберегти загальні налаштування/i }).click();
   await expect(page.getByText('Налаштування збережено')).toBeVisible({ timeout: 15_000 });
 
   // 2. Dashboard: pin the older conversation and verify pinned section persists across reload

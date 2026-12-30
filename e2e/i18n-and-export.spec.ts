@@ -53,12 +53,14 @@ test('branch regeneration navigation and Markdown/PDF export', async ({
   await expect(page.getByText('1/2')).toBeVisible();
 
   const mdDownloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: /Експорт MD/i }).click();
+  await page.locator('#chat-export-menu').click();
+  await page.locator('.dropdown-item', { hasText: /Експорт MD/i }).click();
   const mdDownload = await mdDownloadPromise;
   expect(mdDownload.suggestedFilename()).toMatch(/\.md$/i);
 
   const pdfDownloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: /Експорт PDF/i }).click();
+  await page.locator('#chat-export-menu').click();
+  await page.locator('.dropdown-item', { hasText: /Експорт PDF/i }).click();
   const pdfDownload = await pdfDownloadPromise;
   expect(pdfDownload.suggestedFilename()).toMatch(/\.pdf$/i);
 });

@@ -26,7 +26,7 @@ test('settings round-trip persists system prompt and temperature', async ({
   await temperature.fill(temperatureValue);
   await expect(temperature).toHaveValue(temperatureValue);
 
-  await page.getByRole('button', { name: /Зберегти налаштування/i }).click();
+  await page.getByRole('button', { name: /Зберегти загальні налаштування/i }).click();
   await expect(page.getByText('Налаштування збережено')).toBeVisible({ timeout: 15_000 });
 
   await page.goto('/settings');

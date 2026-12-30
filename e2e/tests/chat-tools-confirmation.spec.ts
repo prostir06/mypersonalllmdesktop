@@ -27,7 +27,7 @@ test.describe('Chat Tools, Web Search toggles & Confirmation flow (v18)', () => 
     await expect(webSearchBtn.getByText('Увімк')).not.toBeVisible();
 
     // 2. Verify 🛠 Tools toggle button
-    const toolsBtn = page.getByRole('button', { name: 'Автономні інструменти', exact: true });
+    const toolsBtn = page.locator('[data-tour="tools-toggle"]');
     await expect(toolsBtn).toBeVisible();
 
     // Tools is enabled by default in settings; clicking toggles it
