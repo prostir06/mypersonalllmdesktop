@@ -46,15 +46,23 @@ function normalizeDocIds(raw?: number[]): number[] {
   return Array.from(seen);
 }
 
-async function assertOwnedDocumentIds(userId: number, docIds: number[]): Promise<void> {
+async function assertOwnedDocumentIds(
+  db: Pick<typeof prisma, 'document'>,
+  userId: number,
+  docIds: number[]
+): Promise<void> {
   if (docIds.length === 0) return;
-  const owned = await prisma.document.findMany({
+  const owned = await db.document.findMany({
     where: { userId, id: { in: docIds } },
     select: { id: true },
   });
   if (owned.length !== docIds.length) {
     throw new ProjectValidationError(400, 'One or more documents were not found');
   }
+}
+
+function isPrismaCode(err: unknown, code: string): boolean {
+  return typeof err === 'object' && err !== null && 'code' in err && (err as { code?: string }).code === code;
 }
 
 function serializeProject(row: {
@@ -101,27 +109,34 @@ export async function listProjectsForUser(userId: number) {
 
 export async function createProjectForUser(userId: number, input: ProjectInput) {
   const docIds = normalizeDocIds(input.documentIds);
-  await assertOwnedDocumentIds(userId, docIds);
+  await assertOwnedDocumentIds(prisma, userId, docIds);
 
-  const created = await prisma.project.create({
-    data: {
-      userId,
-      name: input.name,
-      description: input.description ?? null,
-      systemPrompt: input.systemPrompt ?? '',
-      defaultProvider: input.defaultProvider ?? null,
-      defaultModel: input.defaultModel ?? null,
-      color: input.color ?? null,
-      ...(docIds.length > 0
-        ? { documents: { create: docIds.map((documentId) => ({ documentId })) } }
-        : {}),
-    },
-    include: {
-      documents: { select: { documentId: true } },
-      _count: { select: { conversations: true } },
-    },
-  });
-  return serializeProject(created);
+  try {
+    const created = await prisma.project.create({
+      data: {
+        userId,
+        name: input.name,
+        description: input.description ?? null,
+        systemPrompt: input.systemPrompt ?? '',
+        defaultProvider: input.defaultProvider ?? null,
+        defaultModel: input.defaultModel ?? null,
+        color: input.color ?? null,
+        ...(docIds.length > 0
+          ? { documents: { create: docIds.map((documentId) => ({ documentId })) } }
+          : {}),
+      },
+      include: {
+        documents: { select: { documentId: true } },
+        _count: { select: { conversations: true } },
+      },
+    });
+    return serializeProject(created);
+  } catch (err: unknown) {
+    if (isPrismaCode(err, 'P2003')) {
+      throw new ProjectValidationError(400, 'One or more documents were not found');
+    }
+    throw err;
+  }
 }
 
 export async function updateProjectForUser(
@@ -129,41 +144,59 @@ export async function updateProjectForUser(
   projectId: number,
   input: ProjectUpdateInput
 ) {
-  const existing = await prisma.project.findFirst({ where: { id: projectId, userId } });
-  if (!existing) return null;
-
   const hasDocUpdate = input.documentIds !== undefined;
   const docIds = normalizeDocIds(input.documentIds);
-  if (hasDocUpdate) {
-    await assertOwnedDocumentIds(userId, docIds);
-  }
 
-  const updated = await prisma.project.update({
-    where: { id: existing.id },
-    data: {
-      ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(input.description !== undefined ? { description: input.description } : {}),
-      ...(input.systemPrompt !== undefined ? { systemPrompt: input.systemPrompt } : {}),
-      ...(input.defaultProvider !== undefined ? { defaultProvider: input.defaultProvider } : {}),
-      ...(input.defaultModel !== undefined ? { defaultModel: input.defaultModel } : {}),
-      ...(input.color !== undefined ? { color: input.color } : {}),
-      ...(hasDocUpdate
-        ? {
-            documents: {
-              deleteMany: {},
-              ...(docIds.length > 0
-                ? { create: docIds.map((documentId) => ({ documentId })) }
-                : {}),
-            },
-          }
-        : {}),
-    },
-    include: {
-      documents: { select: { documentId: true } },
-      _count: { select: { conversations: true } },
-    },
-  });
-  return serializeProject(updated);
+  const runUpdate = async (db: Pick<typeof prisma, 'project' | 'document'>) => {
+    const existing = await db.project.findFirst({ where: { id: projectId, userId } });
+    if (!existing) return null;
+
+    if (hasDocUpdate) {
+      await assertOwnedDocumentIds(db, userId, docIds);
+    }
+
+    const updated = await db.project.update({
+      where: { id: existing.id },
+      data: {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.systemPrompt !== undefined ? { systemPrompt: input.systemPrompt } : {}),
+        ...(input.defaultProvider !== undefined ? { defaultProvider: input.defaultProvider } : {}),
+        ...(input.defaultModel !== undefined ? { defaultModel: input.defaultModel } : {}),
+        ...(input.color !== undefined ? { color: input.color } : {}),
+        ...(hasDocUpdate
+          ? {
+              documents: {
+                deleteMany: {},
+                ...(docIds.length > 0
+                  ? { create: docIds.map((documentId) => ({ documentId })) }
+                  : {}),
+              },
+            }
+          : {}),
+      },
+      include: {
+        documents: { select: { documentId: true } },
+        _count: { select: { conversations: true } },
+      },
+    });
+    return serializeProject(updated);
+  };
+
+  try {
+    if (typeof prisma.$transaction === 'function') {
+      return await prisma.$transaction((tx) => runUpdate(tx));
+    }
+    return await runUpdate(prisma);
+  } catch (err: unknown) {
+    if (isPrismaCode(err, 'P2003')) {
+      throw new ProjectValidationError(400, 'One or more documents were not found');
+    }
+    if (isPrismaCode(err, 'P2025')) {
+      return null;
+    }
+    throw err;
+  }
 }
 
 export async function deleteProjectForUser(userId: number, projectId: number): Promise<boolean> {

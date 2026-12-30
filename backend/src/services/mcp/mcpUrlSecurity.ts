@@ -30,8 +30,15 @@ function getExtraAllowedHosts(): Set<string> {
 
 function normalizeIp(ip: string): string {
   const cleaned = ip.replace(/^\[|\]$/g, '').toLowerCase();
-  const mapped = cleaned.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
-  return mapped ? mapped[1] : cleaned;
+  const dotted = cleaned.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  if (dotted) return dotted[1];
+  const hex = cleaned.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+  if (hex) {
+    const hi = parseInt(hex[1], 16);
+    const lo = parseInt(hex[2], 16);
+    return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+  }
+  return cleaned;
 }
 
 export function isPrivateOrInternalIp(ip: string): boolean {
@@ -41,6 +48,8 @@ export function isPrivateOrInternalIp(ip: string): boolean {
   if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(normalized)) return true;
   if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(normalized)) return true;
   if (/^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(normalized)) return true;
+  // Carrier-grade NAT (RFC 6598: 100.64.0.0/10)
+  if (/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}$/.test(normalized)) return true;
   if (normalized === '::1') return true;
   // IPv6 Unique Local Addresses (fc00::/7 -> fc.. or fd..)
   if (/^f[cd][0-9a-f]{2}:/i.test(normalized)) return true;

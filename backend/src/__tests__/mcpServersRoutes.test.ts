@@ -147,4 +147,57 @@ describe('/api/mcp-servers routes', () => {
     expect(res.body.tools).toHaveLength(1);
     expect(res.body.server.toolsCount).toBe(1);
   });
+
+  it('rejects forbidden or CRLF headers and handles 404/502/409 paths', async () => {
+    const hostRes = await request(app).post('/api/mcp-servers').send({
+      name: 'BadHeader',
+      url: 'http://127.0.0.1:3100/mcp',
+      headers: { Host: 'evil.internal' },
+    });
+    expect(hostRes.status).toBe(400);
+
+    const crlfRes = await request(app).post('/api/mcp-servers').send({
+      name: 'BadCrlf',
+      url: 'http://127.0.0.1:3100/mcp',
+      headers: { Authorization: "Bearer ok\r\nX-Injected: 1" },
+    });
+    expect(crlfRes.status).toBe(400);
+
+    mockedMcp.findFirst.mockResolvedValueOnce(null);
+    const notFoundUpdate = await request(app).put('/api/mcp-servers/999').send({ name: 'X' });
+    expect(notFoundUpdate.status).toBe(404);
+
+    mockedMcp.deleteMany.mockResolvedValueOnce({ count: 0 });
+    const notFoundDelete = await request(app).delete('/api/mcp-servers/999');
+    expect(notFoundDelete.status).toBe(404);
+
+    mockedMcp.findFirst.mockResolvedValueOnce({
+      id: 2,
+      userId: 7,
+      name: 'Local',
+      url: 'http://127.0.0.1:3100/mcp',
+      headersEnc: null,
+      enabled: true,
+      requireApproval: true,
+    });
+    mockedListMcpTools.mockRejectedValueOnce(new Error('Connection refused'));
+    mockedMcp.update.mockResolvedValueOnce({
+      id: 2,
+      userId: 7,
+      name: 'Local',
+      url: 'http://127.0.0.1:3100/mcp',
+      headersEnc: null,
+      enabled: true,
+      requireApproval: true,
+      cachedTools: null,
+      lastCheckedAt: new Date(),
+      lastError: 'Connection refused',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const failTestRes = await request(app).post('/api/mcp-servers/2/test');
+    expect(failTestRes.status).toBe(502);
+    expect(failTestRes.body.ok).toBe(false);
+    expect(failTestRes.body.error).toBe('Connection refused');
+  });
 });

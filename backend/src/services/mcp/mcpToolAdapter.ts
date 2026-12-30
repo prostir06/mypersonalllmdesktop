@@ -2,6 +2,7 @@
  * Adapts persisted user MCP servers and their cached tools into RegisteredTool entries
  * for toolOrchestrator and actionResolver (with HITL approval enforced by default).
  */
+import crypto from 'crypto';
 import prisma from '../../config/prisma';
 import logger from '../../logger';
 import { decryptSecret } from '../../utils/secretCrypto';
@@ -13,7 +14,13 @@ export function buildMcpToolName(serverId: number, rawToolName: string): string 
   const prefix = `mcp__${serverId}__`;
   const sanitized = rawToolName.replace(/[^a-zA-Z0-9_-]/g, '_');
   const maxSuffix = Math.max(1, 64 - prefix.length);
-  return `${prefix}${sanitized.slice(0, maxSuffix)}`;
+  if (sanitized === rawToolName && sanitized.length <= maxSuffix) {
+    return `${prefix}${sanitized}`;
+  }
+  // Deterministic hash avoids collisions when different raw names sanitize or truncate identically.
+  const hash6 = crypto.createHash('sha256').update(rawToolName).digest('hex').slice(0, 6);
+  const baseMax = Math.max(1, maxSuffix - 7);
+  return `${prefix}${sanitized.slice(0, baseMax)}_${hash6}`;
 }
 
 export function decryptMcpHeaders(headersEnc: string | null, userId: number): Record<string, string> {

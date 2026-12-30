@@ -5,6 +5,8 @@
 import logger from '../../logger';
 
 export const MCP_TIMEOUT_MS = 15_000;
+export const MAX_MCP_RESPONSE_BYTES = 1_048_576; // 1 MB
+const MCP_SESSION_CLOSE_TIMEOUT_MS = 2_000;
 const MCP_PROTOCOL_VERSION = '2025-03-26';
 
 export interface McpToolSpec {
@@ -49,9 +51,43 @@ function combineSignals(
   };
 }
 
+export async function readBoundedText(
+  res: Response,
+  maxBytes = MAX_MCP_RESPONSE_BYTES
+): Promise<string> {
+  if (!res.body || typeof res.body.getReader !== 'function') {
+    const text = await res.text();
+    if (Buffer.byteLength(text, 'utf8') > maxBytes) {
+      throw new Error('MCP response exceeded maximum allowed size');
+    }
+    return text;
+  }
+
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        totalBytes += value.byteLength;
+        if (totalBytes > maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          throw new Error('MCP response exceeded maximum allowed size');
+        }
+        chunks.push(value);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString('utf8');
+}
+
 export async function parseMcpJsonRpcResponse(res: Response): Promise<JsonRpcResponse> {
   const contentType = (res.headers.get('content-type') || '').toLowerCase();
-  const text = await res.text();
+  const text = await readBoundedText(res, MAX_MCP_RESPONSE_BYTES);
 
   if (!res.ok) {
     throw new Error(`MCP server returned HTTP ${res.status}: ${text.slice(0, 300)}`);
@@ -96,9 +132,9 @@ async function sendRpc(
   signal: AbortSignal
 ): Promise<{ payload: JsonRpcResponse; sessionId?: string }> {
   const reqHeaders: Record<string, string> = {
+    ...headers,
     'Content-Type': 'application/json',
     Accept: 'application/json, text/event-stream',
-    ...headers,
   };
   if (sessionId) {
     reqHeaders['Mcp-Session-Id'] = sessionId;
@@ -164,15 +200,50 @@ async function initializeSession(
   return initRes.sessionId;
 }
 
+async function closeSession(
+  url: string,
+  headers: Record<string, string>,
+  sessionId: string | undefined
+): Promise<void> {
+  if (!sessionId) return;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MCP_SESSION_CLOSE_TIMEOUT_MS);
+  try {
+    await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        ...headers,
+        'Mcp-Session-Id': sessionId,
+      },
+      signal: controller.signal,
+      redirect: 'error',
+    });
+  } catch (err: unknown) {
+    logger.debug(`MCP session close ignored: ${err instanceof Error ? err.message : String(err)}`);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function listMcpTools(
   url: string,
   headers: Record<string, string> = {},
   externalSignal?: AbortSignal
 ): Promise<McpToolSpec[]> {
   const { signal, cleanup } = combineSignals(externalSignal, MCP_TIMEOUT_MS);
+  let sessionId: string | undefined;
   try {
-    const sessionId = await initializeSession(url, headers, signal);
-    const { payload } = await sendRpc(url, 'tools/list', {}, headers, sessionId, 2, signal);
+    sessionId = await initializeSession(url, headers, signal);
+    const { payload, sessionId: nextSessionId } = await sendRpc(
+      url,
+      'tools/list',
+      {},
+      headers,
+      sessionId,
+      2,
+      signal
+    );
+    sessionId = nextSessionId || sessionId;
     const rawTools = Array.isArray(payload.result?.tools) ? payload.result.tools : [];
     return rawTools
       .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
@@ -190,6 +261,7 @@ export async function listMcpTools(
             : undefined,
       }));
   } finally {
+    await closeSession(url, headers, sessionId);
     cleanup();
   }
 }
@@ -202,9 +274,10 @@ export async function callMcpTool(
   externalSignal?: AbortSignal
 ): Promise<unknown> {
   const { signal, cleanup } = combineSignals(externalSignal, MCP_TIMEOUT_MS);
+  let sessionId: string | undefined;
   try {
-    const sessionId = await initializeSession(url, headers, signal);
-    const { payload } = await sendRpc(
+    sessionId = await initializeSession(url, headers, signal);
+    const { payload, sessionId: nextSessionId } = await sendRpc(
       url,
       'tools/call',
       { name: toolName, arguments: args },
@@ -213,6 +286,7 @@ export async function callMcpTool(
       2,
       signal
     );
+    sessionId = nextSessionId || sessionId;
 
     const result = payload.result || {};
     const contentBlocks = Array.isArray(result.content) ? result.content : [];
@@ -236,6 +310,7 @@ export async function callMcpTool(
     }
     return result;
   } finally {
+    await closeSession(url, headers, sessionId);
     cleanup();
   }
 }

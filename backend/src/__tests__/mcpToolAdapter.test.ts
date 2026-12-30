@@ -49,6 +49,13 @@ describe('mcpUrlSecurity & mcpToolAdapter', () => {
       /HTTP MCP URLs are only allowed/i
     );
     await expect(assertAllowedMcpUrl('https://169.254.169.254/latest')).rejects.toThrow();
+    await expect(assertAllowedMcpUrl('https://[::ffff:10.0.0.1]/mcp')).rejects.toThrow(
+      /private\/internal IP/i
+    );
+    await expect(assertAllowedMcpUrl('https://100.64.0.1/mcp')).rejects.toThrow(
+      /private\/internal IP/i
+    );
+    expect(buildMcpToolName(1, 'a.b')).not.toBe(buildMcpToolName(1, 'a/b'));
   });
 
   it('enforces HITL write category by default and allows read only when requireApproval=false and readOnlyHint=true', async () => {

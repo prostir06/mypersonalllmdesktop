@@ -112,4 +112,37 @@ describe('/api/projects routes', () => {
     expect(delRes.status).toBe(200);
     expect(delRes.body).toEqual({ deleted: true, id: 2 });
   });
+
+  it('handles PUT /api/projects/:id updates, 404 IDOR, and 409 duplicate name', async () => {
+    mockedProject.findFirst.mockResolvedValueOnce(null);
+    const notFoundRes = await request(app).put('/api/projects/999').send({ name: 'Missing' });
+    expect(notFoundRes.status).toBe(404);
+
+    mockedProject.findFirst.mockResolvedValueOnce({ id: 2, userId: 7 });
+    mockedDocument.findMany.mockResolvedValueOnce([{ id: 10 }]);
+    mockedProject.update.mockRejectedValueOnce(Object.assign(new Error('Unique'), { code: 'P2002' }));
+    const dupRes = await request(app).put('/api/projects/2').send({ name: 'Legal', documentIds: [10] });
+    expect(dupRes.status).toBe(409);
+
+    mockedProject.findFirst.mockResolvedValueOnce({ id: 2, userId: 7 });
+    mockedDocument.findMany.mockResolvedValueOnce([{ id: 10 }]);
+    mockedProject.update.mockResolvedValueOnce({
+      id: 2,
+      name: 'Updated',
+      description: null,
+      systemPrompt: 'Updated prompt',
+      defaultProvider: null,
+      defaultModel: null,
+      color: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      documents: [{ documentId: 10 }],
+      _count: { conversations: 1 },
+    });
+    const okRes = await request(app)
+      .put('/api/projects/2')
+      .send({ name: 'Updated', systemPrompt: 'Updated prompt', documentIds: [10] });
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.project.name).toBe('Updated');
+  });
 });

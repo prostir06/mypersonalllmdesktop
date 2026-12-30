@@ -4,6 +4,7 @@ import prisma from '../config/prisma';
 import logger from '../logger';
 import auth from '../middleware/auth';
 import type { AuthRequest } from '../types/express';
+import { jsonError } from '../utils/httpJson';
 import { encryptSecret } from '../utils/secretCrypto';
 import { UrlNotAllowedError } from '../utils/urlAllowlist';
 import { listMcpTools } from '../services/mcp/mcpClient';
@@ -12,13 +13,34 @@ import { assertAllowedMcpUrl } from '../services/mcp/mcpUrlSecurity';
 
 const router = express.Router();
 
+const MAX_MCP_HEADERS = 20;
+const FORBIDDEN_MCP_HEADERS = new Set([
+  'host',
+  'content-length',
+  'transfer-encoding',
+  'connection',
+  'cookie',
+  'content-type',
+  'mcp-session-id',
+]);
+
 function parseHeadersInput(raw: unknown): Record<string, string> | undefined | null {
   if (raw === undefined) return undefined;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const entries = Object.entries(raw as Record<string, unknown>);
+  if (entries.length > MAX_MCP_HEADERS) return null;
   const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+  for (const [k, v] of entries) {
     const key = k.trim();
-    if (!key || key.length > 100 || typeof v !== 'string' || v.length > 2000) {
+    if (
+      !key ||
+      key.length > 100 ||
+      !/^[a-zA-Z0-9-]+$/.test(key) ||
+      FORBIDDEN_MCP_HEADERS.has(key.toLowerCase()) ||
+      typeof v !== 'string' ||
+      v.length > 2000 ||
+      /[\r\n]/.test(v)
+    ) {
       return null;
     }
     out[key] = v;
@@ -138,7 +160,7 @@ router.get('/', auth, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.userId;
     if (!userId) {
-      res.status(401).json({ error: 'Unauthorized' });
+      jsonError(res, req, 401, 'Unauthorized');
       return;
     }
     const rows = await prisma.mcpServer.findMany({
@@ -147,20 +169,22 @@ router.get('/', auth, async (req: AuthRequest, res: Response) => {
     });
     res.json({ servers: rows.map((row) => serializeServer(row, userId)) });
   } catch (err: unknown) {
-    logger.error(`Failed to list MCP servers: ${err instanceof Error ? err.message : String(err)}`);
-    res.status(500).json({ error: 'Failed to load MCP servers' });
+    logger.error(
+      `Failed to list MCP servers requestId=${req.id ?? 'none'}: ${err instanceof Error ? err.message : String(err)}`
+    );
+    jsonError(res, req, 500, 'Failed to load MCP servers');
   }
 });
 
 router.post('/', auth, async (req: AuthRequest, res: Response) => {
   const userId = req.userId;
   if (!userId) {
-    res.status(401).json({ error: 'Unauthorized' });
+    jsonError(res, req, 401, 'Unauthorized');
     return;
   }
   const data = parseCreatePayload(req.body);
   if (!data) {
-    res.status(400).json({ error: 'Invalid MCP server payload' });
+    jsonError(res, req, 400, 'Invalid MCP server payload');
     return;
   }
 
@@ -185,40 +209,42 @@ router.post('/', auth, async (req: AuthRequest, res: Response) => {
     res.status(201).json({ server: serializeServer(created, userId) });
   } catch (err: unknown) {
     if (err instanceof UrlNotAllowedError) {
-      res.status(400).json({ error: err.message });
+      jsonError(res, req, 400, err.message);
       return;
     }
     if (typeof err === 'object' && err !== null && 'code' in err && (err as { code?: string }).code === 'P2002') {
-      res.status(409).json({ error: 'MCP server with this name already exists' });
+      jsonError(res, req, 409, 'MCP server with this name already exists');
       return;
     }
-    logger.error(`Failed to create MCP server: ${err instanceof Error ? err.message : String(err)}`);
-    res.status(500).json({ error: 'Failed to create MCP server' });
+    logger.error(
+      `Failed to create MCP server requestId=${req.id ?? 'none'}: ${err instanceof Error ? err.message : String(err)}`
+    );
+    jsonError(res, req, 500, 'Failed to create MCP server');
   }
 });
 
 router.put('/:id', auth, async (req: AuthRequest, res: Response) => {
   const userId = req.userId;
   if (!userId) {
-    res.status(401).json({ error: 'Unauthorized' });
+    jsonError(res, req, 401, 'Unauthorized');
     return;
   }
   const id = parseId(String(req.params.id));
   if (!id) {
-    res.status(400).json({ error: 'Invalid MCP server id' });
+    jsonError(res, req, 400, 'Invalid MCP server id');
     return;
   }
 
   const data = parseUpdatePayload(req.body);
   if (!data) {
-    res.status(400).json({ error: 'Invalid MCP server update' });
+    jsonError(res, req, 400, 'Invalid MCP server update');
     return;
   }
 
   try {
     const existing = await prisma.mcpServer.findFirst({ where: { id, userId } });
     if (!existing) {
-      res.status(404).json({ error: 'MCP server not found' });
+      jsonError(res, req, 404, 'MCP server not found');
       return;
     }
 
@@ -251,59 +277,63 @@ router.put('/:id', auth, async (req: AuthRequest, res: Response) => {
     res.json({ server: serializeServer(updated, userId) });
   } catch (err: unknown) {
     if (err instanceof UrlNotAllowedError) {
-      res.status(400).json({ error: err.message });
+      jsonError(res, req, 400, err.message);
       return;
     }
     if (typeof err === 'object' && err !== null && 'code' in err && (err as { code?: string }).code === 'P2002') {
-      res.status(409).json({ error: 'MCP server with this name already exists' });
+      jsonError(res, req, 409, 'MCP server with this name already exists');
       return;
     }
-    logger.error(`Failed to update MCP server: ${err instanceof Error ? err.message : String(err)}`);
-    res.status(500).json({ error: 'Failed to update MCP server' });
+    logger.error(
+      `Failed to update MCP server requestId=${req.id ?? 'none'}: ${err instanceof Error ? err.message : String(err)}`
+    );
+    jsonError(res, req, 500, 'Failed to update MCP server');
   }
 });
 
 router.delete('/:id', auth, async (req: AuthRequest, res: Response) => {
   const userId = req.userId;
   if (!userId) {
-    res.status(401).json({ error: 'Unauthorized' });
+    jsonError(res, req, 401, 'Unauthorized');
     return;
   }
   const id = parseId(String(req.params.id));
   if (!id) {
-    res.status(400).json({ error: 'Invalid MCP server id' });
+    jsonError(res, req, 400, 'Invalid MCP server id');
     return;
   }
 
   try {
     const deleted = await prisma.mcpServer.deleteMany({ where: { id, userId } });
     if (deleted.count === 0) {
-      res.status(404).json({ error: 'MCP server not found' });
+      jsonError(res, req, 404, 'MCP server not found');
       return;
     }
     res.json({ deleted: true, id });
   } catch (err: unknown) {
-    logger.error(`Failed to delete MCP server: ${err instanceof Error ? err.message : String(err)}`);
-    res.status(500).json({ error: 'Failed to delete MCP server' });
+    logger.error(
+      `Failed to delete MCP server requestId=${req.id ?? 'none'}: ${err instanceof Error ? err.message : String(err)}`
+    );
+    jsonError(res, req, 500, 'Failed to delete MCP server');
   }
 });
 
 router.post('/:id/test', auth, async (req: AuthRequest, res: Response) => {
   const userId = req.userId;
   if (!userId) {
-    res.status(401).json({ error: 'Unauthorized' });
+    jsonError(res, req, 401, 'Unauthorized');
     return;
   }
   const id = parseId(String(req.params.id));
   if (!id) {
-    res.status(400).json({ error: 'Invalid MCP server id' });
+    jsonError(res, req, 400, 'Invalid MCP server id');
     return;
   }
 
   try {
     const server = await prisma.mcpServer.findFirst({ where: { id, userId } });
     if (!server) {
-      res.status(404).json({ error: 'MCP server not found' });
+      jsonError(res, req, 404, 'MCP server not found');
       return;
     }
 
@@ -330,20 +360,21 @@ router.post('/:id/test', auth, async (req: AuthRequest, res: Response) => {
           lastError: message.slice(0, 1000),
         },
       });
-      res.status(502).json({
+      jsonError(res, req, 502, message, {
         ok: false,
-        error: message,
         server: serializeServer(updated, userId),
         tools: [],
       });
     }
   } catch (err: unknown) {
     if (err instanceof UrlNotAllowedError) {
-      res.status(400).json({ error: err.message });
+      jsonError(res, req, 400, err.message);
       return;
     }
-    logger.error(`Failed to test MCP server: ${err instanceof Error ? err.message : String(err)}`);
-    res.status(500).json({ error: 'Failed to test MCP server' });
+    logger.error(
+      `Failed to test MCP server requestId=${req.id ?? 'none'}: ${err instanceof Error ? err.message : String(err)}`
+    );
+    jsonError(res, req, 500, 'Failed to test MCP server');
   }
 });
 

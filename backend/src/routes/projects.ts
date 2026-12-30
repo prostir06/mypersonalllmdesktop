@@ -2,6 +2,7 @@ import express, { type Response } from 'express';
 import logger from '../logger';
 import auth from '../middleware/auth';
 import type { AuthRequest } from '../types/express';
+import { jsonError } from '../utils/httpJson';
 import {
   createProjectForUser,
   deleteProjectForUser,
@@ -92,26 +93,28 @@ function parseUpdate(body: unknown): ProjectUpdateInput | null {
 
 router.get('/', auth, async (req: AuthRequest, res: Response) => {
   if (!req.userId) {
-    res.status(401).json({ error: 'Unauthorized' });
+    jsonError(res, req, 401, 'Unauthorized');
     return;
   }
   try {
     const projects = await listProjectsForUser(req.userId);
     res.json({ projects });
   } catch (err: unknown) {
-    logger.error(`Failed to list projects: ${err instanceof Error ? err.message : String(err)}`);
-    res.status(500).json({ error: 'Failed to load projects' });
+    logger.error(
+      `Failed to list projects requestId=${req.id ?? 'none'}: ${err instanceof Error ? err.message : String(err)}`
+    );
+    jsonError(res, req, 500, 'Failed to load projects');
   }
 });
 
 router.post('/', auth, async (req: AuthRequest, res: Response) => {
   if (!req.userId) {
-    res.status(401).json({ error: 'Unauthorized' });
+    jsonError(res, req, 401, 'Unauthorized');
     return;
   }
   const input = parseCreate(req.body);
   if (!input) {
-    res.status(400).json({ error: 'Invalid project payload' });
+    jsonError(res, req, 400, 'Invalid project payload');
     return;
   }
   try {
@@ -119,74 +122,80 @@ router.post('/', auth, async (req: AuthRequest, res: Response) => {
     res.status(201).json({ project });
   } catch (err: unknown) {
     if (err instanceof ProjectValidationError) {
-      res.status(err.statusCode).json({ error: err.message });
+      jsonError(res, req, err.statusCode, err.message);
       return;
     }
     if (typeof err === 'object' && err !== null && 'code' in err && (err as { code?: string }).code === 'P2002') {
-      res.status(409).json({ error: 'Project with this name already exists' });
+      jsonError(res, req, 409, 'Project with this name already exists');
       return;
     }
-    logger.error(`Failed to create project: ${err instanceof Error ? err.message : String(err)}`);
-    res.status(500).json({ error: 'Failed to create project' });
+    logger.error(
+      `Failed to create project requestId=${req.id ?? 'none'}: ${err instanceof Error ? err.message : String(err)}`
+    );
+    jsonError(res, req, 500, 'Failed to create project');
   }
 });
 
 router.put('/:id', auth, async (req: AuthRequest, res: Response) => {
   if (!req.userId) {
-    res.status(401).json({ error: 'Unauthorized' });
+    jsonError(res, req, 401, 'Unauthorized');
     return;
   }
   const id = parseId(String(req.params.id));
   if (!id) {
-    res.status(400).json({ error: 'Invalid project id' });
+    jsonError(res, req, 400, 'Invalid project id');
     return;
   }
   const input = parseUpdate(req.body);
   if (!input) {
-    res.status(400).json({ error: 'Invalid project update' });
+    jsonError(res, req, 400, 'Invalid project update');
     return;
   }
   try {
     const project = await updateProjectForUser(req.userId, id, input);
     if (!project) {
-      res.status(404).json({ error: 'Project not found' });
+      jsonError(res, req, 404, 'Project not found');
       return;
     }
     res.json({ project });
   } catch (err: unknown) {
     if (err instanceof ProjectValidationError) {
-      res.status(err.statusCode).json({ error: err.message });
+      jsonError(res, req, err.statusCode, err.message);
       return;
     }
     if (typeof err === 'object' && err !== null && 'code' in err && (err as { code?: string }).code === 'P2002') {
-      res.status(409).json({ error: 'Project with this name already exists' });
+      jsonError(res, req, 409, 'Project with this name already exists');
       return;
     }
-    logger.error(`Failed to update project: ${err instanceof Error ? err.message : String(err)}`);
-    res.status(500).json({ error: 'Failed to update project' });
+    logger.error(
+      `Failed to update project requestId=${req.id ?? 'none'}: ${err instanceof Error ? err.message : String(err)}`
+    );
+    jsonError(res, req, 500, 'Failed to update project');
   }
 });
 
 router.delete('/:id', auth, async (req: AuthRequest, res: Response) => {
   if (!req.userId) {
-    res.status(401).json({ error: 'Unauthorized' });
+    jsonError(res, req, 401, 'Unauthorized');
     return;
   }
   const id = parseId(String(req.params.id));
   if (!id) {
-    res.status(400).json({ error: 'Invalid project id' });
+    jsonError(res, req, 400, 'Invalid project id');
     return;
   }
   try {
     const deleted = await deleteProjectForUser(req.userId, id);
     if (!deleted) {
-      res.status(404).json({ error: 'Project not found' });
+      jsonError(res, req, 404, 'Project not found');
       return;
     }
     res.json({ deleted: true, id });
   } catch (err: unknown) {
-    logger.error(`Failed to delete project: ${err instanceof Error ? err.message : String(err)}`);
-    res.status(500).json({ error: 'Failed to delete project' });
+    logger.error(
+      `Failed to delete project requestId=${req.id ?? 'none'}: ${err instanceof Error ? err.message : String(err)}`
+    );
+    jsonError(res, req, 500, 'Failed to delete project');
   }
 });
 
